@@ -1,0 +1,9 @@
+(APIServer pid=218) INFO 12-19 21:46:34 [startup.py:96] non-default args: {'model_tag': '/dev/shm/qwen3.8-27b', 'model': '/dev/shm/qwen3.8-27b', 'max_model_len': 4096, 'served_model_name': ['qwen3.8-27b'], 'generation_config': 'vllm', 'tensor_parallel_size': 4, 'gpu_memory_utilization': 0.9, 'enable_prefix_caching': False, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 4096, 'max_num_seqs': 256, 'async_scheduling': True}
+(EngineCore pid=754) INFO 12-19 21:49:31 [kv_cache_utils.py:1168] TPU KV cache size: 565,248 tokens, Maximum concurrency for 4,096 tokens per request: 138.00x
+(EngineCore pid=754) INFO 12-19 21:53:40 [core.py:451] init engine (profile, create kv cache, warmup model) took 369.69 s (compilation: 234.95 s)
+(EngineCore pid=754) INFO 12-19 21:53:44 [__init__.py:1813] Applied TPU patch: validate the model runner on TPU.
+(VllmWorker-0 pid=1064) INFO 12-19 21:47:07 [__init__.py:1813] Applied TPU patch: validate the model runner on TPU.
+(VllmWorker-1 pid=1065) INFO 12-19 21:47:07 [__init__.py:1813] Applied TPU patch: validate the model runner on TPU.
+(VllmWorker-2 pid=1066) INFO 12-19 21:47:07 [__init__.py:1813] Applied TPU patch: validate the model runner on TPU.
+(VllmWorker-3 pid=1067) INFO 12-19 21:47:07 [__init__.py:1813] Applied TPU patch: validate the model runner on TPU.
+(Worker_TP0 pid=1064) INFO 12-19 21:47:26 [default_loader.py:543] Loading weights took 7.66 seconds

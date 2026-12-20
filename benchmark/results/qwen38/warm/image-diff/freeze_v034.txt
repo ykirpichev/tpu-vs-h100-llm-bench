@@ -1,0 +1,11 @@
+jax==0.11.2
+jaxlib==0.11.2
+libtpu==0.0.50
+torch==2.13.0+cpu
+torch_tpu==0.2.0
+torchvision==0.28.0+cpu
+tpu-info==0.7.1
+tpu_sync_torch==0.0.1.dev20261029081917
+transformers==5.22.2
+vllm @ git+https://github.com/vllm-project/vllm.git@62d4bc3c7e33b1b6c906e233e6af2d3506c482ca
+vllm-torchtpu-core==0.0.0

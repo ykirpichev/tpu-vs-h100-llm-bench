@@ -5,6 +5,8 @@ export type Level = {
   tpu: number | null
   h100: number | null
   h100fp8: number | null
+  tpuCold: number | null
+  tpuWarm032: number | null
   tpuTtft: number | null
   h100Ttft: number | null
   h100fp8Ttft: number | null
@@ -17,98 +19,133 @@ export type Example = { file: string; source: string; tpu: string; h100: string 
 
 export type Quality = { images: number; exact_match: string; mean_char_similarity: number; mean_identical_prefix_frac: number; field_agreement: string }
 
-export type ModelData = { levels: Level[]; quality: { tpu?: Quality; fp8?: Quality }; examples: Example[]; promptTokens: number | null; h100Pending: boolean }
+export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality }; examples: Example[]; promptTokens: number | null; h100Pending: boolean }
 
 export const results: Record<string, ModelData> = {
   "cosmos3": {
     "levels": [
       {
         "concurrency": 1,
-        "tpu": 63.004,
+        "tpu": 64.796,
         "h100": 38.151,
         "h100fp8": 64.519,
+        "tpuCold": 63.004,
+        "tpuWarm032": 64.82,
         "tpuTtft": 0.141,
         "h100Ttft": 0.186,
         "h100fp8Ttft": 0.166,
-        "tpuTpot": 15.025,
+        "tpuTpot": 14.59,
         "h100Tpot": 25.136,
         "h100fp8Tpot": 14.487
       },
       {
         "concurrency": 8,
-        "tpu": 208.342,
+        "tpu": 390.468,
         "h100": 228.076,
         "h100fp8": null,
-        "tpuTtft": 0.703,
+        "tpuCold": 208.342,
+        "tpuWarm032": 384.862,
+        "tpuTtft": 0.531,
         "h100Ttft": 0.981,
         "h100fp8Ttft": null,
-        "tpuTpot": 19.173,
+        "tpuTpot": 17.285,
         "h100Tpot": 28.634,
         "h100fp8Tpot": null
       },
       {
         "concurrency": 16,
-        "tpu": 538.326,
+        "tpu": 647.045,
         "h100": 366.61,
         "h100fp8": null,
-        "tpuTtft": 0.884,
+        "tpuCold": 538.326,
+        "tpuWarm032": 643.028,
+        "tpuTtft": 0.649,
         "h100Ttft": 1.793,
         "h100fp8Ttft": null,
-        "tpuTpot": 22.203,
+        "tpuTpot": 20.511,
         "h100Tpot": 31.57,
         "h100fp8Tpot": null
       },
       {
         "concurrency": 32,
-        "tpu": 667.126,
+        "tpu": 930.91,
         "h100": 431.467,
         "h100fp8": 750.307,
-        "tpuTtft": 1.875,
+        "tpuCold": 667.126,
+        "tpuWarm032": 928.249,
+        "tpuTtft": 0.867,
         "h100Ttft": 2.887,
         "h100fp8Ttft": 1.709,
-        "tpuTpot": 38.129,
+        "tpuTpot": 28.411,
         "h100Tpot": 44.705,
         "h100fp8Tpot": 30.733
       },
       {
         "concurrency": 64,
-        "tpu": 828.434,
+        "tpu": 1205.33,
         "h100": 429.257,
         "h100fp8": 932.711,
-        "tpuTtft": 1.996,
+        "tpuCold": 828.434,
+        "tpuWarm032": 825.006,
+        "tpuTtft": 0.878,
         "h100Ttft": 12.312,
         "h100fp8Ttft": 1.756,
-        "tpuTpot": 66.856,
+        "tpuTpot": 46.477,
         "h100Tpot": 45.022,
         "h100fp8Tpot": 56.191
       },
       {
         "concurrency": 128,
-        "tpu": 740.219,
+        "tpu": 1250.208,
         "h100": 428.537,
         "h100fp8": 953.068,
-        "tpuTtft": 4.462,
+        "tpuCold": 740.219,
+        "tpuWarm032": 1249.433,
+        "tpuTtft": 2.001,
         "h100Ttft": 36.2,
         "h100fp8Ttft": 4.772,
-        "tpuTpot": 153.329,
+        "tpuTpot": 83.457,
         "h100Tpot": 45.073,
         "h100fp8Tpot": 95.075
       },
       {
+        "concurrency": 192,
+        "tpu": 1282.725,
+        "h100": null,
+        "h100fp8": null,
+        "tpuCold": null,
+        "tpuWarm032": 1279.922,
+        "tpuTtft": 8.324,
+        "h100Ttft": null,
+        "h100fp8Ttft": null,
+        "tpuTpot": 85.723,
+        "h100Tpot": null,
+        "h100fp8Tpot": null
+      },
+      {
         "concurrency": 256,
-        "tpu": null,
+        "tpu": 1084.126,
         "h100": null,
         "h100fp8": 948.811,
-        "tpuTtft": null,
+        "tpuCold": null,
+        "tpuWarm032": 1270.365,
+        "tpuTtft": 16.731,
         "h100Ttft": null,
         "h100fp8Ttft": 23.728,
-        "tpuTpot": null,
+        "tpuTpot": 86.602,
         "h100Tpot": null,
         "h100fp8Tpot": 95.139
       }
     ],
     "quality": {
       "tpu": {
+        "images": 24,
+        "exact_match": "7/24",
+        "mean_char_similarity": 0.926,
+        "mean_identical_prefix_frac": 0.659,
+        "field_agreement": "229/254 (90.2%)"
+      },
+      "tpu032": {
         "images": 24,
         "exact_match": "9/24",
         "mean_char_similarity": 0.895,
@@ -127,7 +164,7 @@ export const results: Record<string, ModelData> = {
       {
         "file": "000.jpg",
         "source": "000_02678d04_315969912349927217.jpg",
-        "tpu": "1. Environment and context\n- Road type: urban street\n- Setting: urban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, asphalt with some cracks\n\n2. Road layout and drivable space\n- Number of lanes visible: one lane in each direction\n- Ego lane position: center\n- Lane markings: double yellow lines in the center, solid white lines on the edges\n- Presence of crosswalks, stop lines, bike lanes, medians, curbs, shoulders, and on-street parking: none observed\n- Upcoming geometry: straight\n- Obstructions: none observed\n\n3. Traffic control\n- Traffic lights: yellow light ahead\n",
+        "tpu": "1. Environment and context\n- Road type: urban street\n- Setting: urban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, asphalt with some cracks\n\n2. Road layout and drivable space\n- Number of lanes visible: one lane in each direction\n- Ego lane position: center\n- Lane markings: double yellow lines separating opposing traffic\n- Presence of crosswalks, stop lines, bike lanes, medians, curbs, shoulders, and on-street parking: none observed\n- Upcoming geometry: straight\n- Obstructions: none observed\n\n3. Traffic control\n- Traffic lights: multiple traffic lights visible ahead, states not clearly discernible",
         "h100": "1. Environment and context\n- Road type: urban street\n- Setting: urban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, asphalt with some cracks\n\n2. Road layout and drivable space\n- Number of lanes visible: one lane in each direction\n- Ego lane position: center\n- Lane markings: double yellow lines in the center, solid white lines on the edges\n- Presence of crosswalks, stop lines, bike lanes, medians, curbs, shoulders, and on-street parking: none observed\n- Upcoming geometry: straight\n- Obstructions: none observed\n\n3. Traffic control\n- Traffic lights: yellow light ahead\n",
         "fp8": "1. Environment and context\n- Road type: urban street\n- Setting: urban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, cracked asphalt\n\n2. Road layout and drivable space\n- Number of lanes visible in the ego direction and in the opposing direction: one lane in each direction\n- Which lane the ego vehicle appears to occupy: right lane\n- Lane markings: double yellow lines separating opposing traffic\n- Presence of crosswalks, stop lines, bike lanes, medians, curbs, shoulders, and on-street parking: none observed\n- Upcoming geometry: straight\n- Any obstruction that reduces the drivable area: none observed\n\n3."
       },
@@ -146,73 +183,113 @@ export const results: Record<string, ModelData> = {
     "levels": [
       {
         "concurrency": 1,
-        "tpu": 78.144,
+        "tpu": 76.653,
         "h100": null,
         "h100fp8": null,
-        "tpuTtft": 0.134,
+        "tpuCold": 78.144,
+        "tpuWarm032": 78.091,
+        "tpuTtft": 0.131,
         "h100Ttft": null,
         "h100fp8Ttft": null,
-        "tpuTpot": 11.983,
+        "tpuTpot": 12.248,
         "h100Tpot": null,
         "h100fp8Tpot": null
       },
       {
         "concurrency": 8,
-        "tpu": 237.839,
+        "tpu": 454.892,
         "h100": null,
         "h100fp8": null,
-        "tpuTtft": 0.558,
+        "tpuCold": 237.839,
+        "tpuWarm032": 460.834,
+        "tpuTtft": 0.526,
         "h100Ttft": null,
         "h100fp8Ttft": null,
-        "tpuTpot": 13.846,
+        "tpuTpot": 14.118,
         "h100Tpot": null,
         "h100fp8Tpot": null
       },
       {
         "concurrency": 16,
-        "tpu": 581.453,
+        "tpu": 724.876,
         "h100": null,
         "h100fp8": null,
-        "tpuTtft": 0.789,
+        "tpuCold": 581.453,
+        "tpuWarm032": 731.584,
+        "tpuTtft": 0.757,
         "h100Ttft": null,
         "h100fp8Ttft": null,
-        "tpuTpot": 17.901,
+        "tpuTpot": 17.44,
         "h100Tpot": null,
         "h100fp8Tpot": null
       },
       {
         "concurrency": 32,
-        "tpu": 591.288,
+        "tpu": 1027.682,
         "h100": null,
         "h100fp8": null,
-        "tpuTtft": 2.103,
+        "tpuCold": 591.288,
+        "tpuWarm032": 1034.577,
+        "tpuTtft": 0.8,
         "h100Ttft": null,
         "h100fp8Ttft": null,
-        "tpuTpot": 42.221,
+        "tpuTpot": 25.786,
         "h100Tpot": null,
         "h100fp8Tpot": null
       },
       {
         "concurrency": 64,
-        "tpu": 568.409,
+        "tpu": 1292.09,
         "h100": null,
         "h100fp8": null,
-        "tpuTtft": 3.343,
+        "tpuCold": 568.409,
+        "tpuWarm032": 605.936,
+        "tpuTtft": 0.823,
         "h100Ttft": null,
         "h100fp8Ttft": null,
-        "tpuTpot": 104.278,
+        "tpuTpot": 42.691,
         "h100Tpot": null,
         "h100fp8Tpot": null
       },
       {
         "concurrency": 128,
-        "tpu": 644.426,
+        "tpu": 1474.122,
         "h100": null,
         "h100fp8": null,
-        "tpuTtft": 3.516,
+        "tpuCold": 644.426,
+        "tpuWarm032": 1078.811,
+        "tpuTtft": 1.051,
         "h100Ttft": null,
         "h100fp8Ttft": null,
-        "tpuTpot": 195.155,
+        "tpuTpot": 78.829,
+        "h100Tpot": null,
+        "h100fp8Tpot": null
+      },
+      {
+        "concurrency": 192,
+        "tpu": 1522.094,
+        "h100": null,
+        "h100fp8": null,
+        "tpuCold": null,
+        "tpuWarm032": null,
+        "tpuTtft": 1.101,
+        "h100Ttft": null,
+        "h100fp8Ttft": null,
+        "tpuTpot": 116.138,
+        "h100Tpot": null,
+        "h100fp8Tpot": null
+      },
+      {
+        "concurrency": 256,
+        "tpu": 1464.901,
+        "h100": null,
+        "h100fp8": null,
+        "tpuCold": null,
+        "tpuWarm032": null,
+        "tpuTtft": 3.532,
+        "h100Ttft": null,
+        "h100fp8Ttft": null,
+        "tpuTpot": 147.852,
         "h100Tpot": null,
         "h100fp8Tpot": null
       }
@@ -222,7 +299,7 @@ export const results: Record<string, ModelData> = {
       {
         "file": "000.jpg",
         "source": "000_02678d04_315969912349927217.jpg",
-        "tpu": "**Summary:** Urban street on a bridge with clear weather, light traffic, and a visible intersection ahead.\n\n1. **Environment and context**\n- Road type: Urban street\n- Setting: Urban\n- Time of day: Day\n- Weather and visibility: Clear, good visibility\n- Road surface: Dry, damaged (visible cracks and patching)\n\n2. **Road layout and drivable space**\n- Number of lanes: Two lanes visible in the ego direction, one in the opposing direction.\n- Ego lane: Rightmost lane.\n- Lane markings: Double yellow line separating opposing traffic; faded white lines separating ego lanes.\n- Features: Curbs on both sides, no visible bike lanes or on-st",
+        "tpu": "**Summary:** Urban street on a bridge with clear weather, light traffic, and a visible intersection ahead.\n\n1. **Environment and context**\n- Road type: Urban street\n- Setting: Urban\n- Time of day: Day\n- Weather and visibility: Clear, good visibility\n- Road surface: Dry, damaged (visible cracks and patching)\n\n2. **Road layout and drivable space**\n- Number of lanes: Two lanes visible in the ego direction, one lane in the opposing direction.\n- Ego lane: Rightmost lane.\n- Lane markings: Double yellow line separating opposing traffic; faded white lines separating ego lanes.\n- Features: Curbs on both sides, no visible bike lanes or med",
         "h100": null,
         "fp8": null
       },

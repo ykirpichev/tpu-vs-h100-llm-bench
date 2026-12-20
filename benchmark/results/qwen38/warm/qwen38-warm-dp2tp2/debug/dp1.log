@@ -1,0 +1,200 @@
+  tpu.eager_mode = tpu.EagerMode.DEFER_AND_FUSE
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091] WorkerProc failed to start.
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091] Traceback (most recent call last):
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 1057, in worker_main
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     worker = WorkerProc(*args, **kwargs)
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     return func(*args, **kwargs)
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]            ^^^^^^^^^^^^^^^^^^^^^
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 814, in __init__
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     self.worker.init_device()
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/worker/worker_base.py", line 387, in init_device
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     self.worker.init_device()  # type: ignore
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     ^^^^^^^^^^^^^^^^^^^^^^^^^
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/workspace/vllm-torchtpu/src/vllm_torchtpu/worker/tpu_worker.py", line 372, in init_device
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     os.environ["TORCH_TPU_TOPOLOGY"] = TpuPlatform._get_tpu_topology(
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/workspace/vllm-torchtpu/src/vllm_torchtpu/platforms/tpu_platform.py", line 885, in _get_tpu_topology
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     topology = hardware.get_tpu_topology(world_size)
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/usr/local/lib/python3.12/site-packages/torch_tpu/_internal/utils/hardware.py", line 354, in get_tpu_topology
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     raise RuntimeError(f"No TPU topology found for count: {target_size}")
+(Worker pid=2217) ERROR 12-19 21:35:08 [multiproc_executor.py:1091] RuntimeError: No TPU topology found for count: 2
+(VllmWorker-0 pid=2121) INFO 12-19 21:35:08 [tpu_platform.py:327] TorchTPU eager mode configured: DEFER_AND_FUSE (previous=DEFER_NEVER)
+(VllmWorker-0 pid=2121) INFO 12-19 21:35:08 [patch_registry.py:257] Completed TPU patch callbacks at worker_init: vllm_torchtpu.distributed.pallas_shapes:install_pallas_shape_conversion, vllm_torchtpu.layers.adapter.custom_ops:_register_custom_ops, vllm_torchtpu.compilation.aot_autograd_save_patch:patch_torchtpu_skip_unread_aot_autograd_save, vllm_torchtpu:_patch_vllm_aot_compile_cache_key, vllm_torchtpu:_patch_vllm_compile_all_ranges, vllm_torchtpu:_patch_vllm_compile_prefix_isolation, vllm_torchtpu:_patch_vllm_config_hash_ignore_diagnostics, vllm_torchtpu:_patch_vllm_disable_compile_ranges, vllm_torchtpu:_patch_vllm_piecewise_backend, vllm_torchtpu:_patch_vllm_reset_compile_wrapper, vllm_torchtpu:_patch_sequence_parallel_moe_admission, vllm_torchtpu:_patch_expert_map_host_lookup, vllm_torchtpu:_patch_moe_explicit_pcp_collectives, vllm_torchtpu:_patch_vllm_compact_mamba_streaming_input, vllm_torchtpu:_patch_vllm_hybrid_pcp_block_sizes, vllm_torchtpu:_patch_vllm_dcp_fine_prefix_hits, vllm_torchtpu:_patch_vllm_mamba_split_scheduler_block_size, vllm_torchtpu:_patch_vllm_offloading_config_build, vllm_torchtpu:_patch_vllm_offload_all_ranks_kv_bytes, vllm_torchtpu:_patch_vllm_offload_fine_prefix_alignment, vllm_torchtpu:_patch_vllm_hybrid_kv_load_failure_recovery, vllm_torchtpu:_patch_vllm_abort_on_preemption, vllm_torchtpu:_patch_vllm_raiden_pd_completion, vllm_torchtpu:_patch_vllm_same_step_prefix_hits, vllm_torchtpu:_patch_vllm_kimi_kda_layer_counts, vllm_torchtpu:_patch_multiproc_worker_global_rank_env, vllm_torchtpu:_patch_vllm_tpu_runner_validation, vllm_torchtpu.model_loader_patches:patch_default_loader_ep_weight_filter, vllm_torchtpu.model_loader_patches:patch_runai_sharded_expert_streaming, vllm_torchtpu.model_loader_patches:patch_default_model_loader_page_cache, vllm_torchtpu.model_loader_patches:patch_moe_expert_write_staging, vllm_torchtpu.model_loader_patches:patch_expert_placement_routers, vllm_torchtpu.model_loader_patches:patch_attn_out_relayout_tags, vllm_torchtpu:_patch_vllm_vocab_parallel_embedding, vllm_torchtpu.layers.adapter.dp_vocab_parallel:register_logits_processor, vllm_torchtpu:_patch_vllm_merge_multimodal_embeddings, vllm_torchtpu.layers.adapter.vision_attention, vllm_torchtpu.layers.adapter.rotary_embedding, vllm_torchtpu.platforms.tpu_platform:_configure_torchtpu_eager_mode, vllm_torchtpu.platforms.tpu_platform:_unwrap_dynamic_compile_fns, vllm_torchtpu.platforms.tpu_platform:_patch_api_server_kernel_reload_endpoint
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091] WorkerProc failed to start.
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091] Traceback (most recent call last):
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 1057, in worker_main
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     worker = WorkerProc(*args, **kwargs)
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     return func(*args, **kwargs)
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]            ^^^^^^^^^^^^^^^^^^^^^
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 814, in __init__
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     self.worker.init_device()
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/worker/worker_base.py", line 387, in init_device
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     self.worker.init_device()  # type: ignore
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     ^^^^^^^^^^^^^^^^^^^^^^^^^
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/workspace/vllm-torchtpu/src/vllm_torchtpu/worker/tpu_worker.py", line 372, in init_device
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     os.environ["TORCH_TPU_TOPOLOGY"] = TpuPlatform._get_tpu_topology(
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/workspace/vllm-torchtpu/src/vllm_torchtpu/platforms/tpu_platform.py", line 885, in _get_tpu_topology
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     topology = hardware.get_tpu_topology(world_size)
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]   File "/usr/local/lib/python3.12/site-packages/torch_tpu/_internal/utils/hardware.py", line 354, in get_tpu_topology
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091]     raise RuntimeError(f"No TPU topology found for count: {target_size}")
+(Worker pid=2121) ERROR 12-19 21:35:08 [multiproc_executor.py:1091] RuntimeError: No TPU topology found for count: 2
+(EngineCore_DP1 pid=999) INFO 12-19 21:35:10 [multiproc_executor.py:621] [shutdown] Executor: all workers exited gracefully
+(EngineCore_DP0 pid=998) INFO 12-19 21:35:10 [multiproc_executor.py:621] [shutdown] Executor: all workers exited gracefully
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757] EngineCore failed to start.
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757] Traceback (most recent call last):
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1728, in run_engine_core
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]     engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]     return func(*args, **kwargs)
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1399, in __init__
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]     super().__init__(
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 164, in __init__
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]     self.model_executor = executor_class(vllm_config)
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 154, in __init__
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]     super().__init__(vllm_config)
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]     return func(*args, **kwargs)
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/abstract.py", line 121, in __init__
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]     self._init_executor()
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]   File "/workspace/vllm-torchtpu/src/vllm_torchtpu/executors/tpu_multiproc_executor.py", line 35, in _init_executor
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]     super()._init_executor()
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 262, in _init_executor
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]     self.workers = WorkerProc.wait_for_ready(unready_workers)
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 950, in wait_for_ready
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757]     raise e from None
+(EngineCore_DP1 pid=999) ERROR 12-19 21:35:10 [core.py:1757] Exception: WorkerProc initialization failed due to an exception in a background process. See stack trace for root cause.
+Process EngineCore_DP1:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/usr/local/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/workspace/vllm-torchtpu/src/vllm_torchtpu/__init__.py", line 760, in _run_engine_core_with_tpu_patches
+    return original_run(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1761, in run_engine_core
+    raise e
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1728, in run_engine_core
+    engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1399, in __init__
+    super().__init__(
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 164, in __init__
+    self.model_executor = executor_class(vllm_config)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 154, in __init__
+    super().__init__(vllm_config)
+  File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/abstract.py", line 121, in __init__
+    self._init_executor()
+  File "/workspace/vllm-torchtpu/src/vllm_torchtpu/executors/tpu_multiproc_executor.py", line 35, in _init_executor
+    super()._init_executor()
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 262, in _init_executor
+    self.workers = WorkerProc.wait_for_ready(unready_workers)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 950, in wait_for_ready
+    raise e from None
+Exception: WorkerProc initialization failed due to an exception in a background process. See stack trace for root cause.
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757] EngineCore failed to start.
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757] Traceback (most recent call last):
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1728, in run_engine_core
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]     engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]     return func(*args, **kwargs)
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1399, in __init__
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]     super().__init__(
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 164, in __init__
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]     self.model_executor = executor_class(vllm_config)
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 154, in __init__
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]     super().__init__(vllm_config)
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]     return func(*args, **kwargs)
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/abstract.py", line 121, in __init__
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]     self._init_executor()
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]   File "/workspace/vllm-torchtpu/src/vllm_torchtpu/executors/tpu_multiproc_executor.py", line 35, in _init_executor
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]     super()._init_executor()
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 262, in _init_executor
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]     self.workers = WorkerProc.wait_for_ready(unready_workers)
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 950, in wait_for_ready
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757]     raise e from None
+(EngineCore_DP0 pid=998) ERROR 12-19 21:35:10 [core.py:1757] Exception: WorkerProc initialization failed due to an exception in a background process. See stack trace for root cause.
+Process EngineCore_DP0:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/usr/local/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/workspace/vllm-torchtpu/src/vllm_torchtpu/__init__.py", line 760, in _run_engine_core_with_tpu_patches
+    return original_run(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1761, in run_engine_core
+    raise e
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1728, in run_engine_core
+    engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1399, in __init__
+    super().__init__(
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 164, in __init__
+    self.model_executor = executor_class(vllm_config)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 154, in __init__
+    super().__init__(vllm_config)
+  File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/abstract.py", line 121, in __init__
+    self._init_executor()
+  File "/workspace/vllm-torchtpu/src/vllm_torchtpu/executors/tpu_multiproc_executor.py", line 35, in _init_executor
+    super()._init_executor()
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 262, in _init_executor
+    self.workers = WorkerProc.wait_for_ready(unready_workers)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 950, in wait_for_ready
+    raise e from None
+Exception: WorkerProc initialization failed due to an exception in a background process. See stack trace for root cause.
+Traceback (most recent call last):
+  File "/usr/local/bin/vllm", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/entrypoints/cli/main.py", line 117, in main
+    args.dispatch_function(args)
+  File "/usr/local/lib/python3.12/site-packages/vllm/entrypoints/cli/serve.py", line 152, in cmd
+    run_multi_api_server(args)
+  File "/usr/local/lib/python3.12/site-packages/vllm/entrypoints/cli/serve.py", line 341, in run_multi_api_server
+    with launch_core_engines(
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/contextlib.py", line 144, in __exit__
+    next(self.gen)
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/utils.py", line 1393, in launch_core_engines
+    wait_for_engine_startup(
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/utils.py", line 1477, in wait_for_engine_startup
+    raise RuntimeError(
+RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}
+(MainProcess pid=222) INFO 12-19 21:35:11 [utils.py:628] [shutdown] Process manager: send sigterm to process ApiServer_0
+(MainProcess pid=222) INFO 12-19 21:35:11 [utils.py:628] [shutdown] Process manager: send sigterm to process ApiServer_1
+(MainProcess pid=222) INFO 12-19 21:35:11 [utils.py:628] [shutdown] Process manager: send sigterm to process VLLM_DP_Coordinator

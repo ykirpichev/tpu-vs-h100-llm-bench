@@ -1,0 +1,15 @@
+jax==0.11.2
+jaxlib==0.11.2
+libtpu==0.0.50
+torch==2.13.0+cpu
+torch_tpu==0.2.0
+torchvision==0.28.0+cpu
+tpu-info==0.7.1
+tpu_sync_torch==0.0.1.dev20261012084241
+transformers==5.19.0
+transformers-cosmos3 @ file:///bench/pkgs/transformers-cosmos3
+vllm @ git+https://github.com/vllm-project/vllm.git@5df63a7203cdb9328d824a27b682e77c7b9928be
+vllm-cosmos3 @ file:///bench/pkgs/vllm-cosmos3
+vllm-torchtpu-core==0.0.0
+torchtpu-vllm
+vllm-torchtpu

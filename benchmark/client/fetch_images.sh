@@ -2,14 +2,16 @@
 # One ring_front_center frame (middle of each log) from the first 64 Argoverse 2 sensor val logs,
 # resized to 576x768. Public S3, no signup. Dataset license: CC BY-NC-SA 4.0.
 set -euo pipefail
+# Public S3 throttles bursts of listings ("SlowDown"); back off instead of failing.
+export AWS_RETRY_MODE=${AWS_RETRY_MODE:-adaptive} AWS_MAX_ATTEMPTS=${AWS_MAX_ATTEMPTS:-15}
 cd "$(dirname "$0")"
 mkdir -p images img576
 aws s3 ls --no-sign-request s3://argoverse/datasets/av2/sensor/val/ | awk '{print $2}' | head -64 > logs.txt
 i=0
 while read -r l; do
   l=${l%/}; p="s3://argoverse/datasets/av2/sensor/val/$l/sensors/cameras/ring_front_center/"
-  mapfile -t jp < <(aws s3 ls --no-sign-request "$p" | awk '{print $4}' | grep '\.jpg$' | sort)
-  f=${jp[$(( ${#jp[@]} / 2 ))]}
+  # Middle frame; no mapfile, so it also runs on macOS's bash 3.2.
+  f=$(aws s3 ls --no-sign-request "$p" | awk '{print $4}' | grep '\.jpg$' | sort | awk '{a[NR]=$0} END{print a[int(NR/2)+1]}')
   aws s3 cp --no-sign-request --quiet "$p$f" "images/$(printf %03d $i)_${l:0:8}_$f"
   i=$((i+1))
 done < logs.txt

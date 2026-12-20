@@ -1,0 +1,9 @@
+(APIServer pid=311) INFO 12-19 22:08:50 [startup.py:96] non-default args: {'model_tag': '/dev/shm/cosmos3-super-qwen3vl', 'model': '/dev/shm/cosmos3-super-qwen3vl', 'max_model_len': 4096, 'served_model_name': ['cosmos3-super-reasoner'], 'hf_overrides': {'architectures': ['Cosmos3ReasonerForConditionalGeneration']}, 'generation_config': 'vllm', 'tensor_parallel_size': 4, 'gpu_memory_utilization': 0.9, 'enable_prefix_caching': False, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 4096, 'max_num_seqs': 256, 'async_scheduling': True}
+(EngineCore pid=847) INFO 12-19 22:11:53 [kv_cache_utils.py:1168] TPU KV cache size: 200,192 tokens, Maximum concurrency for 4,096 tokens per request: 48.88x
+(EngineCore pid=847) INFO 12-19 22:17:12 [core.py:451] init engine (profile, create kv cache, warmup model) took 452.12 s (compilation: 306.18 s)
+(EngineCore pid=847) INFO 12-19 22:17:15 [__init__.py:1813] Applied TPU patch: validate the model runner on TPU.
+(VllmWorker-0 pid=1337) INFO 12-19 22:09:21 [__init__.py:1813] Applied TPU patch: validate the model runner on TPU.
+(VllmWorker-1 pid=1338) INFO 12-19 22:09:21 [__init__.py:1813] Applied TPU patch: validate the model runner on TPU.
+(VllmWorker-2 pid=1339) INFO 12-19 22:09:21 [__init__.py:1813] Applied TPU patch: validate the model runner on TPU.
+(VllmWorker-3 pid=1340) INFO 12-19 22:09:21 [__init__.py:1813] Applied TPU patch: validate the model runner on TPU.
+(Worker_TP0 pid=1337) INFO 12-19 22:09:37 [default_loader.py:543] Loading weights took 7.56 seconds

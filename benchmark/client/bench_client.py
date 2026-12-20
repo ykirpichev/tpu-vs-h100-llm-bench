@@ -1,7 +1,7 @@
 """Closed-loop concurrency sweep against an OpenAI-compatible vLLM server.
 
 Same client, images, prompt, and decoding settings on every backend.
-Each concurrency level gets an unscored warmup pass first.
+Each concurrency level gets --warmup-rounds unscored rounds first (default 1).
 """
 
 import argparse
@@ -88,13 +88,13 @@ async def one(session, url, payload):
     }
 
 
-async def run_level(url, model, prompt, images, conc, n_req, extra=None):
+async def run_level(urls, model, prompt, images, conc, n_req, extra=None):
     queue = list(range(n_req))
     results = []
     timeout = aiohttp.ClientTimeout(total=3600)
     async with aiohttp.ClientSession(timeout=timeout, connector=aiohttp.TCPConnector(limit=0)) as s:
 
-        async def worker():
+        async def worker(url):
             while queue:
                 i = queue.pop(0)
                 name, img = images[i % len(images)]
@@ -103,7 +103,7 @@ async def run_level(url, model, prompt, images, conc, n_req, extra=None):
                 results.append(res)
 
         t0 = time.perf_counter()
-        await asyncio.gather(*[worker() for _ in range(conc)])
+        await asyncio.gather(*[worker(urls[w % len(urls)]) for w in range(conc)])  # workers split evenly across servers
         wall = time.perf_counter() - t0
     return results, wall
 
@@ -155,13 +155,16 @@ async def wait_ready(base, timeout_s):
 
 async def main_async(a):
     prompt, images = load_inputs(a.images, a.prompt)
-    model = await wait_ready(a.base, a.ready_timeout)
-    url = a.base + "/v1/chat/completions"
+    bases = a.base.split(",")
+    models = [await wait_ready(b, a.ready_timeout) for b in bases]
+    model = models[0]
+    url = [b + "/v1/chat/completions" for b in bases]
     extra = json.loads(a.extra_body) if a.extra_body else None
     report = {"backend": a.label, "model": model, "n_images": len(images), "extra_body": extra, "levels": [], "samples": {}}
     for conc in [int(c) for c in a.concurrency.split(",")]:
         n_req = max(a.min_requests, a.rounds * conc)
-        await run_level(url, model, prompt, images, conc, conc, extra)  # unscored warmup
+        for _ in range(a.warmup_rounds):  # unscored warmup
+            await run_level(url, model, prompt, images, conc, conc, extra)
         res, wall = await run_level(url, model, prompt, images, conc, n_req, extra)
         summ = summarize(res, wall, conc)
         print(json.dumps(summ), flush=True)
@@ -177,11 +180,12 @@ async def main_async(a):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--base", default="http://127.0.0.1:8000")
+    p.add_argument("--base", default="http://127.0.0.1:8000", help="server URL, or a comma-separated list to spread workers across replicas")
     p.add_argument("--images", required=True)
     p.add_argument("--prompt", required=True)
     p.add_argument("--concurrency", default="1,8,16,32,64,128")
     p.add_argument("--rounds", type=int, default=3)
+    p.add_argument("--warmup-rounds", type=int, default=1, help="unscored rounds of `concurrency` requests before each level")
     p.add_argument("--min-requests", type=int, default=24)
     p.add_argument("--label", default="backend")
     p.add_argument("--out", default="result.json")

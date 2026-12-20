@@ -1,0 +1,115 @@
+'assume_32_bit_indexing': False}
+'backend': 'vllm_torchtpu.compilation.tpu_compiler.TpuCompilerAdaptor'
+'benchmark_combo_kernel': True}
+'cache_dir': ''
+'combo_kernels': True
+'compile_cache_save_format': 'binary'
+'compile_mm_encoder': False
+'compile_ranges_endpoints': [4096]
+'compile_sizes': [16
+'cudagraph_capture_sizes': None
+'cudagraph_copy_inputs': False
+'cudagraph_decoder_replay': True
+'cudagraph_mm_encoder': False
+'cudagraph_mode': <CUDAGraphMode.NONE: 0>
+'cudagraph_num_of_warmups': 0
+'cudagraph_specialize_lora': True
+'custom_ops': ['all']
+'debug_dump_path': None
+'decoder_replay_cudagraph_capture_sizes': []
+'decoder_replay_trim_threshold': 768
+'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>
+'eliminate_noops': False
+'enable_qk_norm_rope_fusion': False
+'encoder_cudagraph_max_frames_per_batch': None
+'encoder_cudagraph_max_vision_items_per_batch': 0
+'encoder_cudagraph_token_budgets': []
+'evaluate_guards': False
+'fast_moe_cold_start': False
+'fuse_act_padding': False
+'fuse_act_quant': False
+'fuse_allreduce_rms': False
+'fuse_attn_quant': False
+'fuse_qk_norm_rope_kvcache': False}
+'fuse_rope_kvcache_cat_mla': False
+'inductor_compile_config': {'enable_auto_functionalized_v2': False
+'inductor_passes': {}
+'ir_enable_torch_wrap': False
+'local_cache_dir': None
+'max_cudagraph_capture_size': None
+'native']
+'native']
+'pass_config': {'fuse_norm_quant': False
+'splitting_ops': []
+'static_all_moe_layers': []}
+'use_inductor_graph_partition': False
+1024
+128
+2048
+256
+32
+4096]
+512
+64
+aux_output_config=AuxOutputConfig(enable_return_routed_experts=False
+collect_detailed_traces=None
+compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>
+cudagraph_metrics=False
+custom_histogram_buckets=None
+data_parallel_size=1
+dcp_comm_backend=ag_rs
+decode_context_parallel_size=1
+device_config=tpu
+disable_additional_properties=False
+disable_any_whitespace=False
+disable_custom_all_reduce=True
+download_dir=None
+dtype=torch.bfloat16
+enable_chunked_prefill=True
+enable_cutedsl_warmup=True
+enable_flashinfer_autotune=True
+enable_in_reasoning=False)
+enable_jit_warmup=True
+enable_layerwise_nvtx_tracing=False
+enable_logging_iteration_details=False
+enable_mfu_metrics=False
+enable_mm_processor_stats=False
+enable_prefix_caching=False
+enable_rocm_segmented_attn_autotune=False
+enforce_eager=False
+fused_add_rms_norm=['tpu'
+gelu_and_mul_sparse=['native'])
+jit_monitor_mode='warn'
+jit_monitor_verbose=False)
+kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['tpu'
+kv_cache_dtype=auto
+kv_cache_metrics=False
+kv_cache_metrics_sample=0.01
+linear_backend='auto'
+linear_backend_per_quant=None)
+load_format=auto
+max_bytes=None)
+max_seq_len=4096
+model='/dev/shm/qwen3.8-27b'
+moe_backend='auto'
+observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None
+otlp_traces_endpoint=None
+per_request_spec_decode_metrics='none'
+pipeline_parallel_size=1
+pooler_config=None
+quantization=None
+quantization_config=None
+reasoning_parser=''
+reasoning_parser_plugin=''
+revision=None
+seed=0
+served_model_name=qwen3.8-27b
+skip_tokenizer_init=False
+sparse_indexer_topk_backend='auto'
+speculative_config=None
+structured_outputs_config=StructuredOutputsConfig(backend='auto'
+tensor_parallel_size=4
+tokenizer='/dev/shm/qwen3.8-27b'
+tokenizer_mode=auto
+tokenizer_revision=None
+trust_remote_code=False
