@@ -121,10 +121,11 @@ def bench(model_dir: str, served: str, server_args: list[str], label: str, concu
         res["vllm_image"] = os.environ.get("BENCH_VLLM_IMAGE", "")
         res["warm_pass"] = warm
         res["warm_pass_s"] = warm_s
+        keep = ("Model loading took", "torch.compile took", "Compiling a graph", "Graph capturing finished",
+                "GPU KV cache size", "Available KV cache memory", "init engine", "CUDA graph pool memory",
+                "JIT compilation during inference", "non-default args")
         res["vllm_startup_highlights"] = [l for l in open("/tmp/vllm.log").read().splitlines()
-                                          if any(k in l.lower() for k in ("graph capturing", "cuda graph", "torch.compile",
-                                                                          "compil", "kv cache", "memory profiling",
-                                                                          "init engine", "model loading took", "warming up"))][:200]
+                                          if any(k in l for k in keep)][:200]
         res["server_args"] = server_args
         res["vllm_log_tail"] = open("/tmp/vllm.log").read()[-8000:]
         res["nvidia_smi"] = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.used,memory.total", "--format=csv"],
