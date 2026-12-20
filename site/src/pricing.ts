@@ -2,12 +2,12 @@
 
 export type PeakKey = "cosmosTpu" | "cosmosTpuNov5" | "cosmosH100" | "cosmosFp8" | "qwenTpu" | "qwenTpuNov5"
 
-/** TPU peaks are warm sweeps on vLLM TorchTPU 0.34.0 (Dec 19, 2026), concurrency 1–128. *Nov5 = first published sweep. */
+/** Warm sweeps, concurrency 1–128: TPU on vLLM TorchTPU 0.34.0 (Dec 19, 2026), H100 on vLLM 0.32.0 (Dec 20). *Nov5 = first published TPU sweep. */
 export const PEAKS: Record<PeakKey, number> = {
   cosmosTpu: 1250.208,
   cosmosTpuNov5: 828.434,
-  cosmosH100: 431.467,
-  cosmosFp8: 953.068,
+  cosmosH100: 446.01,
+  cosmosFp8: 951.025,
   qwenTpu: 1474.122,
   qwenTpuNov5: 644.426,
 }
@@ -170,5 +170,10 @@ export const STUDY_SPEND = {
     label: "≈ $7.00",
     detail: "Dec 19 warm re-runs of both models, the 2-replica debugging and the concurrency 192/256 runs: ≈156 min of Spot v6e-4",
   },
-  total: { usd: 13.74, label: "≈ $13.70", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
+  h100Warm: {
+    usd: 5.5,
+    label: "≈ $5.50",
+    detail: "Dec 20 H100 warm re-runs on Modal (BF16 v0.32, BF16 v0.34, FP8): ≈57 container-minutes × $5.73/h",
+  },
+  total: { usd: 19.24, label: "≈ $19.20", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
 } as const

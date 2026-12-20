@@ -397,7 +397,7 @@ export default function App() {
               ],
               [
                 "What we re-ran",
-                "Both models on the same v0.32 image as Nov 5, which isolates the warm-up effect, and on v0.34, the current release. Plus concurrency 192 and 256.",
+                "Both models on the same v0.32 image as Nov 5, which isolates the warm-up effect, and on v0.34, the current release, plus concurrency 192 and 256. The H100 runs were repeated with the same warm pass.",
               ],
             ].map(([t, d]) => (
               <Card key={t}>
@@ -476,9 +476,10 @@ export default function App() {
                   session even when that is patched.
                 </li>
                 <li>
-                  <strong className="text-neutral-900">The H100 side was not re-run.</strong> vLLM on GPU compiles and
-                  captures CUDA graphs before it reports ready, so it should not have the same problem, but its numbers
-                  are still from Nov 5 on vLLM 0.32.
+                  <strong className="text-neutral-900">The H100 does not have this problem.</strong> We re-ran it with the
+                  same warm pass: vLLM on GPU runs torch.compile and captures CUDA graphs before it reports ready, so warm
+                  and cold agree within 1–3%. H100 BF16 peaks at 446 tok/s (431 published) and FP8 at 951 (953). vLLM
+                  0.34 was no faster on H100. The gap to the TPU grows from 1.9× to 2.8×.
                 </li>
               </ul>
             </CardContent>
@@ -586,6 +587,9 @@ export default function App() {
                   {STUDY_SPEND.warmReruns.label} — {STUDY_SPEND.warmReruns.detail}
                 </li>
                 <li>
+                  {STUDY_SPEND.h100Warm.label} — {STUDY_SPEND.h100Warm.detail}
+                </li>
+                <li>
                   <strong className="text-neutral-900">Total {STUDY_SPEND.total.label}</strong> — {STUDY_SPEND.total.detail}
                 </li>
               </ul>
@@ -600,8 +604,8 @@ export default function App() {
             <p className="max-w-3xl text-muted-foreground">
               Each point is a closed-loop run: <em>c</em> requests in flight at all times, each generating exactly 150
               tokens from a {data.promptTokens ? fmt(data.promptTokens) : "≈1,450"}-token image + text prompt. Throughput is
-              total output tokens divided by wall-clock time. TPU numbers come from a warmed-up server on vLLM TorchTPU
-              0.34. The H100 sweep stopped at 128.
+              total output tokens divided by wall-clock time. Both sides were measured after a warm pass: the TPU on vLLM
+              TorchTPU 0.34, the H100 on vLLM 0.32 (0.34 was no faster there). The H100 sweep stopped at 128.
             </p>
             <ModelSwitch value={modelId} onChange={setModelId} />
           </div>
@@ -1112,10 +1116,6 @@ modal run modal_app.py --variant fp8         # optional reference`}</Code>
                   for Qwen3.8-27B, 150 output tokens).
                 </li>
                 <li>Qwen3.8-27B has TPU v6e results only; its H100 sweep is pending.</li>
-                <li>
-                  The H100 side was not re-run with a warm pass and is still on vLLM 0.32. GPU vLLM compiles before it
-                  reports ready, so we do not expect a large change.
-                </li>
                 <li>Two replicas of two chips each could not run on v6e-4 with torch_tpu 0.2.0 and libtpu 0.0.50.</li>
                 <li>Outputs are capped at 150 tokens, so quality covers only the first three report sections.</li>
                 <li>Quality is agreement with H100 BF16, not accuracy against ground truth.</li>

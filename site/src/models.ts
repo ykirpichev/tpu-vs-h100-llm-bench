@@ -35,14 +35,14 @@ export const MODELS: Record<ModelInfo["id"], ModelInfo> = {
       title: "Why the TPU keeps scaling",
       body: [
         "Four v6e chips have 128 GB of HBM. After 65 GB of BF16 weights, vLLM's KV cache holds 200,448 tokens: about 120 of these 1,607-token requests at once.",
-        "One 80 GB H100 fits about 24 requests in BF16. Past concurrency 32 the extra requests just queue, so throughput stays flat at ≈430 tok/s and time to first token climbs to 36 s at 128.",
+        "One 80 GB H100 fits about 24 requests in BF16. Past concurrency 32 the extra requests just queue, so throughput stays flat at ≈445 tok/s and time to first token climbs to 35 s at 128.",
       ],
     },
     h100Edge: {
       title: "Where the H100 still wins",
       body: [
         "At concurrency 64 and above, per-token latency on the TPU rises (47 ms, then 83 ms at 128) because it is batching far more requests. The H100 stays at ≈45 ms per token, but only because it queues the rest.",
-        "In FP8, which v6e does not support in hardware, the H100 reaches 953 tok/s. FP8 is not validated by NVIDIA for this model, and its outputs drift further from BF16.",
+        "In FP8, which v6e does not support in hardware, the H100 reaches 951 tok/s. FP8 is not validated by NVIDIA for this model, and its outputs drift further from BF16.",
       ],
     },
     quote: "Field agreement with H100 BF16",
