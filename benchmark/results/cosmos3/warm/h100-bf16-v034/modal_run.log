@@ -1,0 +1,125 @@
+start 19:43:25
+✓ Initialized. View run at 
+https://modal.com/apps/ykirpichev/main/ap-5mK6ewkwLFLsBBMyj4AitN
+Building image im-N7ounadge8bAtQQRj08fLI
+
+=> Step 0: FROM base
+
+=> Step 1: ENTRYPOINT []
+Saving image...
+Image saved, took 2.12s
+
+Built image im-N7ounadge8bAtQQRj08fLI in 3.26s
+
+
+Building image im-VBfBv7suV3vrfO1ctPOVdj
+
+=> Step 0: FROM base
+
+=> Step 1: ENV BENCH_VLLM_IMAGE=vllm/vllm-openai:v0.34.0
+Saving image...
+Image saved, took 4.34s
+
+Built image im-VBfBv7suV3vrfO1ctPOVdj in 12.86s
+
+
+Building image im-2nxagUC10RK55yHGQ7YMPZ
+
+=> Step 0: FROM base
+
+=> Step 1: COPY . /
+Saving image...
+Image saved, took 2.45s
+
+Built image im-2nxagUC10RK55yHGQ7YMPZ in 4.10s
+
+
+Building image im-nsVPjboZ6WJHpzIXMXrceC
+
+=> Step 0: FROM base
+
+=> Step 1: RUN pip install --no-deps /pkgs/transformers-cosmos3 /pkgs/vllm-cosmos3
+Looking in indexes: http://pypi-mirror.modal.local:5555/simple
+Processing /pkgs/transformers-cosmos3
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Processing /pkgs/vllm-cosmos3
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: transformers-cosmos3, vllm-cosmos3
+  Building wheel for transformers-cosmos3 (pyproject.toml): started
+  Building wheel for transformers-cosmos3 (pyproject.toml): finished with status 'done'
+  Created wheel for transformers-cosmos3: filename=transformers_cosmos3-0.1.0-py3-none-any.whl size=4955 sha256=21a806894568df59b8619c5c23dd1dcc071ab6654692d3903f721a7586482d86
+  Stored in directory: /tmp/pip-ephem-wheel-cache-nqa5wtm3/wheels/cf/aa/93/a7a61b334fde7a395a365cdf4abbfde953282c245c6963a97c
+  Building wheel for vllm-cosmos3 (pyproject.toml): started
+  Building wheel for vllm-cosmos3 (pyproject.toml): finished with status 'done'
+  Created wheel for vllm-cosmos3: filename=vllm_cosmos3-0.1.0-py3-none-any.whl size=2754 sha256=5a5eb4005c226b03b74a140b880028807f0d0b0a51149bdc9ff6fb5a74bab6b4
+  Stored in directory: /tmp/pip-ephem-wheel-cache-nqa5wtm3/wheels/48/f6/b3/80d92a6bf8b4c626375bff31ef6820ed12233fa89ac19de218
+Successfully built transformers-cosmos3 vllm-cosmos3
+Installing collected packages: vllm-cosmos3, transformers-cosmos3
+
+Successfully installed transformers-cosmos3-0.1.0 vllm-cosmos3-0.1.0
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: python3.12 -m pip install --upgrade pip
+
+=> Step 2: RUN pip install aiohttp
+Looking in indexes: http://pypi-mirror.modal.local:5555/simple
+Requirement already satisfied: aiohttp in /usr/local/lib/python3.12/dist-packages (3.14.5)
+Requirement already satisfied: aiohappyeyeballs>=2.5.0 in /usr/local/lib/python3.12/dist-packages (from aiohttp) (2.7.1)
+Requirement already satisfied: aiosignal>=1.4.0 in /usr/local/lib/python3.12/dist-packages (from aiohttp) (1.4.0)
+Requirement already satisfied: attrs>=17.3.0 in /usr/local/lib/python3.12/dist-packages (from aiohttp) (26.1.0)
+Requirement already satisfied: frozenlist>=1.1.1 in /usr/local/lib/python3.12/dist-packages (from aiohttp) (1.8.0)
+Requirement already satisfied: multidict<8.0,>=4.5 in /usr/local/lib/python3.12/dist-packages (from aiohttp) (7.2.1)
+Requirement already satisfied: propcache>=0.2.0 in /usr/local/lib/python3.12/dist-packages (from aiohttp) (0.5.4)
+Requirement already satisfied: typing_extensions>=4.4 in /usr/local/lib/python3.12/dist-packages (from aiohttp) (4.16.0)
+Requirement already satisfied: yarl<2.0,>=1.25.1 in /usr/local/lib/python3.12/dist-packages (from aiohttp) (1.25.1)
+Requirement already satisfied: idna>=2.0 in /usr/local/lib/python3.12/dist-packages (from yarl<2.0,>=1.25.1->aiohttp) (3.20)
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: python3.12 -m pip install --upgrade pip
+Saving image...
+Image saved, took 2.03s
+
+Built image im-nsVPjboZ6WJHpzIXMXrceC in 18.71s
+
+
+✓ Created objects.
+├── 🔨 Created mount /private/tmp/bench/modal_app.py
+├── 🔨 Created mount /private/tmp/bench
+├── 🔨 Created function download.
+├── 🔨 Created mount /private/tmp/bench/pkgs
+└── 🔨 Created function bench.
+{"concurrency": 1, "requests": 24, "ok": 24, "errors": 0, "error_sample": [], "wall_s": 94.19555487699998, "req_per_s": 0.25478909308766284, "out_tok_per_s": 38.21836396314942, "mean_prompt_tokens": 1457, "mean_completion_tokens": 150.0, "ttft_mean_s": 0.20821272533333612, "ttft_p50_s": 0.19861991999999873, "ttft_p99_s": 0.4252208590000066, "tpot_mean_ms": 24.943266045581634, "tpot_p50_ms": 24.944392275167747, "tpot_p99_ms": 24.957370389261573}
+{"concurrency": 8, "requests": 24, "ok": 24, "errors": 0, "error_sample": [], "wall_s": 15.580252336000001, "req_per_s": 1.54041150826198, "out_tok_per_s": 231.061726239297, "mean_prompt_tokens": 1457, "mean_completion_tokens": 150.0, "ttft_mean_s": 1.0113811042916605, "ttft_p50_s": 1.0073123700000224, "ttft_p99_s": 1.382460693999974, "tpot_mean_ms": 28.010815704138807, "tpot_p50_ms": 27.864444053691294, "tpot_p99_ms": 32.81032754362425}
+{"concurrency": 16, "requests": 48, "ok": 48, "errors": 0, "error_sample": [], "wall_s": 19.556288138000014, "req_per_s": 2.4544535067843847, "out_tok_per_s": 368.1680260176577, "mean_prompt_tokens": 1457, "mean_completion_tokens": 150.0, "ttft_mean_s": 1.738085912812501, "ttft_p50_s": 1.9801903090000224, "ttft_p99_s": 2.572816165000006, "tpot_mean_ms": 31.965442252796418, "tpot_p50_ms": 30.72389642953024, "tpot_p99_ms": 41.89050680536901}
+{"concurrency": 32, "requests": 96, "ok": 96, "errors": 0, "error_sample": [], "wall_s": 33.197687777, "req_per_s": 2.8917676630030438, "out_tok_per_s": 433.7651494504566, "mean_prompt_tokens": 1457, "mean_completion_tokens": 150.0, "ttft_mean_s": 3.8896466026145795, "ttft_p50_s": 2.971511193000026, "ttft_p99_s": 10.31862867000001, "tpot_mean_ms": 44.023345655480966, "tpot_p50_ms": 43.413767140939534, "tpot_p99_ms": 79.72988391275173}
+{"concurrency": 64, "requests": 192, "ok": 192, "errors": 0, "error_sample": [], "wall_s": 66.789617147, "req_per_s": 2.8746983169168248, "out_tok_per_s": 431.2047475375237, "mean_prompt_tokens": 1457, "mean_completion_tokens": 150.0, "ttft_mean_s": 13.116082618114586, "ttft_p50_s": 12.445244538999987, "ttft_p99_s": 19.339195660999962, "tpot_mean_ms": 45.57366662748182, "tpot_p50_ms": 43.50189143624196, "tpot_p99_ms": 82.43535064429508}
+{"concurrency": 128, "requests": 384, "ok": 384, "errors": 0, "error_sample": [], "wall_s": 133.8661821, "req_per_s": 2.868536279858541, "out_tok_per_s": 430.28044197878114, "mean_prompt_tokens": 1457, "mean_completion_tokens": 150.0, "ttft_mean_s": 31.551143606377604, "ttft_p50_s": 36.21148727100001, "ttft_p99_s": 41.943879761000005, "tpot_mean_ms": 46.235429064667215, "tpot_p50_ms": 43.701852187919584, "tpot_p99_ms": 82.60130681879183}
+{"concurrency": 1, "requests": 24, "ok": 24, "errors": 0, "error_sample": [], "wall_s": 93.90375589899998, "req_per_s": 0.2555808313547508, "out_tok_per_s": 38.33712470321262, "mean_prompt_tokens": 1457, "mean_completion_tokens": 150.0, "ttft_mean_s": 0.19666963812500646, "ttft_p50_s": 0.19599677400003657, "ttft_p99_s": 0.20332305199997336, "tpot_mean_ms": 24.939150795301966, "tpot_p50_ms": 24.939572979866053, "tpot_p99_ms": 24.952015845637895}
+{"concurrency": 8, "requests": 24, "ok": 24, "errors": 0, "error_sample": [], "wall_s": 15.545889171999988, "req_per_s": 1.543816486433396, "out_tok_per_s": 231.5724729650094, "mean_prompt_tokens": 1457, "mean_completion_tokens": 150.0, "ttft_mean_s": 0.9837519651666421, "ttft_p50_s": 0.9711020229999576, "ttft_p99_s": 1.3422656750000215, "tpot_mean_ms": 28.123115192673527, "tpot_p50_ms": 28.068981127517144, "tpot_p99_ms": 32.95170653020186}
+{"concurrency": 16, "requests": 48, "ok": 48, "errors": 0, "error_sample": [], "wall_s": 19.58658558700006, "req_per_s": 2.4506568430108815, "out_tok_per_s": 367.59852645163227, "mean_prompt_tokens": 1457, "mean_completion_tokens": 150.0, "ttft_mean_s": 1.654617029937505, "ttft_p50_s": 1.8024547060000486, "ttft_p99_s": 2.5823372250000602, "tpot_mean_ms": 32.637175310682295, "tpot_p50_ms": 31.461841409395674, "tpot_p99_ms": 42.009285852349414}
+{"concurrency": 32, "requests": 96, "ok": 96, "errors": 0, "error_sample": [], "wall_s": 34.270876584999996, "req_per_s": 2.8012122701879822, "out_tok_per_s": 420.1818405281973, "mean_prompt_tokens": 1457, "mean_completion_tokens": 150.0, "ttft_mean_s": 4.174277015843753, "ttft_p50_s": 3.241812419999974, "ttft_p99_s": 11.151025953000044, "tpot_mean_ms": 44.44451140687912, "tpot_p50_ms": 43.63731626174499, "tpot_p99_ms": 78.28201545637526}
+{"concurrency": 64, "requests": 192, "ok": 192, "errors": 0, "error_sample": [], "wall_s": 67.08425395999996, "req_per_s": 2.86207252322554, "out_tok_per_s": 429.310878483831, "mean_prompt_tokens": 1457, "mean_completion_tokens": 150.0, "ttft_mean_s": 13.18290251702604, "ttft_p50_s": 12.526536576000012, "ttft_p99_s": 19.429758256000014, "tpot_mean_ms": 45.73801899003775, "tpot_p50_ms": 43.71018869127566, "tpot_p99_ms": 82.69102922818794}
+{"concurrency": 128, "requests": 384, "ok": 384, "errors": 0, "error_sample": [], "wall_s": 134.1013034120001, "req_per_s": 2.863506843182835, "out_tok_per_s": 429.52602647742526, "mean_prompt_tokens": 1457, "mean_completion_tokens": 150.0, "ttft_mean_s": 31.617985267593752, "ttft_p50_s": 36.29006223500005, "ttft_p99_s": 42.099033741000085, "tpot_mean_ms": 46.312845892145575, "tpot_p50_ms": 43.6631620201341, "tpot_p99_ms": 82.68844175838862}
+{"concurrency": 1, "ok": 24, "errors": 0, "out_tok_per_s": 38.33712470321262, "req_per_s": 0.2555808313547508, "ttft_p50_s": 0.19599677400003657, "tpot_p50_ms": 24.939572979866053}
+{"concurrency": 8, "ok": 24, "errors": 0, "out_tok_per_s": 231.5724729650094, "req_per_s": 1.543816486433396, "ttft_p50_s": 0.9711020229999576, "tpot_p50_ms": 28.068981127517144}
+{"concurrency": 16, "ok": 48, "errors": 0, "out_tok_per_s": 367.59852645163227, "req_per_s": 2.4506568430108815, "ttft_p50_s": 1.8024547060000486, "tpot_p50_ms": 31.461841409395674}
+{"concurrency": 32, "ok": 96, "errors": 0, "out_tok_per_s": 420.1818405281973, "req_per_s": 2.8012122701879822, "ttft_p50_s": 3.241812419999974, "tpot_p50_ms": 43.63731626174499}
+{"concurrency": 64, "ok": 192, "errors": 0, "out_tok_per_s": 429.310878483831, "req_per_s": 2.86207252322554, "ttft_p50_s": 12.526536576000012, "tpot_p50_ms": 43.71018869127566}
+{"concurrency": 128, "ok": 384, "errors": 0, "out_tok_per_s": 429.52602647742526, "req_per_s": 2.863506843182835, "ttft_p50_s": 36.29006223500005, "tpot_p50_ms": 43.6631620201341}
+warm pass (cold): [(1, 38), (8, 231), (16, 368), (32, 434), (64, 431), (128, 430)]
+ready_s 195.0891842842102 image vllm/vllm-openai:v0.34.0 -> result_h100-bf16-v034-warm.json
+Stopping app - local entrypoint completed.
+[modal-client] 2026-12-20T12:01:31-0800 Timed out waiting for final app logs.
+✓ App completed. View run at 
+https://modal.com/apps/ykirpichev/main/ap-5mK6ewkwLFLsBBMyj4AitN
+rc=0 20:01:31
