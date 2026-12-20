@@ -1,0 +1,16 @@
+level 1 before: log_compile_lines 405 
+level 1 after:  log_compile_lines 405 
+level 8 before: log_compile_lines 405 
+level 8 after:  log_compile_lines 405 
+level 16 before: log_compile_lines 405 
+level 16 after:  log_compile_lines 405 
+level 32 before: log_compile_lines 405 
+level 32 after:  log_compile_lines 405 
+level 64 before: log_compile_lines 405 
+level 64 after:  log_compile_lines 405 
+level 128 before: log_compile_lines 405 
+level 128 after:  log_compile_lines 405 
+level 192 before: log_compile_lines 405 
+level 192 after:  log_compile_lines 405 
+level 256 before: log_compile_lines 405 
+level 256 after:  log_compile_lines 405 

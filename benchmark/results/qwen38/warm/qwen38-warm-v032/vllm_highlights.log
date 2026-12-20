@@ -1,0 +1,17 @@
+(APIServer pid=229) INFO 12-19 18:58:58 [api_utils.py:286] non-default args: {'model_tag': '/dev/shm/qwen3.8-27b', 'model': '/dev/shm/qwen3.8-27b', 'max_model_len': 4096, 'served_model_name': ['qwen3.8-27b'], 'generation_config': 'vllm', 'tensor_parallel_size': 4, 'gpu_memory_utilization': 0.9, 'enable_prefix_caching': False, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 4096, 'max_num_seqs': 128, 'async_scheduling': True}
+(APIServer pid=229) INFO 12-19 18:59:09 [__init__.py:1738] Applied TPU patch: bypass V2 model runner Triton check.
+(APIServer pid=229) INFO 12-19 18:59:09 [__init__.py:1801] Applied TPU patch: force V1 model runner semantics on TPU.
+(EngineCore pid=765) INFO 12-19 19:01:30 [kv_cache_utils.py:2327] TPU KV cache size: 565,703 tokens, Maximum concurrency for 4,096 tokens per request: 138.11x
+(EngineCore pid=765) INFO 12-19 19:05:38 [core.py:395] init engine (profile, create kv cache, warmup model) took 344.76 s (compilation: 235.61 s)
+(EngineCore pid=765) INFO 12-19 19:05:43 [__init__.py:1738] Applied TPU patch: bypass V2 model runner Triton check.
+(EngineCore pid=765) INFO 12-19 19:05:43 [__init__.py:1801] Applied TPU patch: force V1 model runner semantics on TPU.
+(EngineCore pid=765) WARNING 12-19 19:05:43 [vllm.py:725] Model Runner V2 requires Triton; using the V1 model runner instead.
+(VllmWorker-0 pid=1071) INFO 12-19 18:59:33 [__init__.py:1738] Applied TPU patch: bypass V2 model runner Triton check.
+(VllmWorker-0 pid=1071) INFO 12-19 18:59:33 [__init__.py:1801] Applied TPU patch: force V1 model runner semantics on TPU.
+(VllmWorker-1 pid=1072) INFO 12-19 18:59:33 [__init__.py:1738] Applied TPU patch: bypass V2 model runner Triton check.
+(VllmWorker-1 pid=1072) INFO 12-19 18:59:33 [__init__.py:1801] Applied TPU patch: force V1 model runner semantics on TPU.
+(VllmWorker-2 pid=1073) INFO 12-19 18:59:33 [__init__.py:1738] Applied TPU patch: bypass V2 model runner Triton check.
+(VllmWorker-2 pid=1073) INFO 12-19 18:59:33 [__init__.py:1801] Applied TPU patch: force V1 model runner semantics on TPU.
+(VllmWorker-3 pid=1074) INFO 12-19 18:59:33 [__init__.py:1738] Applied TPU patch: bypass V2 model runner Triton check.
+(VllmWorker-3 pid=1074) INFO 12-19 18:59:33 [__init__.py:1801] Applied TPU patch: force V1 model runner semantics on TPU.
+(Worker_TP0 pid=1071) INFO 12-19 18:59:51 [default_loader.py:501] Loading weights took 8.28 seconds

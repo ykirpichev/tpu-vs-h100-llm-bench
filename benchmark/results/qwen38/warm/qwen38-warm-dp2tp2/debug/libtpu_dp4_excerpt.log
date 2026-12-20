@@ -1,0 +1,43 @@
+Log file created at: 2026/12/19 21:44:05
+Running on machine: bench-tpu
+Binary: Built on Oct 7 2026 00:47:01 (1791359221)
+Binary: Built at rbex-enqueue-targets@vnbhg8.prod.google.com:/google/src/cloud/buildrabbit-username/buildrabbit-client/g3     
+Binary: Built for gcc-4.X.Y-crosstool-v18-llvm-grtev4-k8.k8
+Log line format: [IWEF]mmdd hh:mm:ss.uuuuuu threadid file:line] msg
+E1219 21:44:05.129790   17659 tpu_hal_vxc_hardware_impl.cc:92] MaybeInitializeSliceBuilder failed: INTERNAL: GRPC_ERROR error message: START_SESSION failed. Contact GCE with UUID: 33162018867913864648807072999145474 if this is recurring. Max # of tries(=3) exhausted.
+=== Source Location Trace: ===
+platforms/xla/megascale/runtime/common/grpc_to_absl_status.cc:15
+platforms/deepsea/software/superpod/common/lib/waiter.cc:86
+platforms/deepsea/software/superpod/routing/tpunetd_client/lib/session_manager.cc:115
+platforms/deepsea/software/superpod/routing/tpunetd_client/tpunetd_client.cc:290
+learning/45eac/tpu/runtime/hal/internal/vxc/tpu_hal_vxc_common_helper.cc:429
+E1219 21:44:07.448952   17659 tpu_hal.cc:272] Failed to initialize TPU system with error: INTERNAL: GRPC_ERROR error message: START_SESSION failed. Contact GCE with UUID: 33162018867913864648807072999145474 if this is recurring. Max # of tries(=3) exhausted.
+=== Source Location Trace: ===
+platforms/xla/megascale/runtime/common/grpc_to_absl_status.cc:15
+platforms/deepsea/software/superpod/common/lib/waiter.cc:86
+platforms/deepsea/software/superpod/routing/tpunetd_client/lib/session_manager.cc:115
+platforms/deepsea/software/superpod/routing/tpunetd_client/tpunetd_client.cc:290
+learning/45eac/tpu/runtime/hal/internal/vxc/tpu_hal_vxc_common_helper.cc:429
+learning/45eac/tpu/runtime/hal/tpu_hal.cc:184
+I1219 21:43:03.324710   15690 b295d63588a.cc:909] argv[11]: '--deepsea_chips_per_host_bounds=1,1,1'
+I1219 21:43:03.324710   15690 b295d63588a.cc:909] argv[12]: '--deepsea_host_bounds=2,1,1'
+I1219 21:43:03.900396   15690 device_util.cc:89] Found 4 TPU v6 lite chips.
+I1219 21:43:03.900401   15690 device_util.cc:91] After filtering devices, we have 1 chip(s) available.
+I1219 21:43:03.901601   15690 device_util.cc:91] After filtering devices, we have 1 chip(s) available.
+I1219 21:43:03.902801   15690 device_util.cc:91] After filtering devices, we have 1 chip(s) available.
+I1219 21:43:03.904760   17659 device_util.cc:91] After filtering devices, we have 1 chip(s) available.
+I1219 21:43:03.906006   17659 device_util.cc:91] After filtering devices, we have 1 chip(s) available.
+I1219 21:43:04.618886   17659 tpunetd_client.cc:289] Session manager starting a new session...
+I1219 21:43:04.619584   17660 broadcast_barrier.cc:289] BroadcastWaitForReady(barrier_id=PRE_START_SESSION_BARRIER) finished with status: OK
+I1219 21:43:04.619624   17660 broadcast_barrier.cc:140] All instances are ready for PRE_START_SESSION_BARRIER, broadcasting notification...
+E1219 21:44:05.129790   17659 tpu_hal_vxc_hardware_impl.cc:92] MaybeInitializeSliceBuilder failed: INTERNAL: GRPC_ERROR error message: START_SESSION failed. Contact GCE with UUID: 33162018867913864648807072999145474 if this is recurring. Max # of tries(=3) exhausted.
+platforms/deepsea/software/superpod/routing/tpunetd_client/lib/session_manager.cc:115
+I1219 21:44:05.129892   17659 tpunetd_client.cc:432] Session master stopping the session...
+I1219 21:44:05.130384   17780 session_worker_service.cc:115] Session master notifies the worker to disconnect from session <invalid>
+I1219 21:44:05.130657   17659 tpunetd_client.cc:434] Session master stopped the session.
+I1219 21:44:05.130659   17659 tpunetd_client.cc:439] Session manager stopping the session...
+I1219 21:44:05.131185   17660 broadcast_barrier.cc:289] BroadcastWaitForReady(barrier_id=PRE_STOP_SESSION_BARRIER) finished with status: OK
+I1219 21:44:05.131212   17660 broadcast_barrier.cc:140] All instances are ready for PRE_STOP_SESSION_BARRIER, broadcasting notification...
+I1219 21:44:06.773802   17659 tpunetd_client.cc:441] Session manager stopped the session.
+E1219 21:44:07.448952   17659 tpu_hal.cc:272] Failed to initialize TPU system with error: INTERNAL: GRPC_ERROR error message: START_SESSION failed. Contact GCE with UUID: 33162018867913864648807072999145474 if this is recurring. Max # of tries(=3) exhausted.
+platforms/deepsea/software/superpod/routing/tpunetd_client/lib/session_manager.cc:115

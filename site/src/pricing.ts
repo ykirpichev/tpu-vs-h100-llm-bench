@@ -1,12 +1,15 @@
 /** List prices as of Nov 5, 2026. $/1M uses each model's measured peak output tok/s. */
 
-export type PeakKey = "cosmosTpu" | "cosmosH100" | "cosmosFp8" | "qwenTpu"
+export type PeakKey = "cosmosTpu" | "cosmosTpuNov5" | "cosmosH100" | "cosmosFp8" | "qwenTpu" | "qwenTpuNov5"
 
+/** TPU peaks are warm sweeps on vLLM TorchTPU 0.34.0 (Dec 19, 2026), concurrency 1–128. *Nov5 = first published sweep. */
 export const PEAKS: Record<PeakKey, number> = {
-  cosmosTpu: 828.434,
+  cosmosTpu: 1250.208,
+  cosmosTpuNov5: 828.434,
   cosmosH100: 431.467,
   cosmosFp8: 953.068,
-  qwenTpu: 644.426,
+  qwenTpu: 1474.122,
+  qwenTpuNov5: 644.426,
 }
 
 export type PriceTier = {
@@ -162,5 +165,10 @@ export const STUDY_SPEND = {
     detail:
       "Cosmos3 H100 BF16+FP8 active time (server_ready + sweep walls) × Modal $5.73/h container; excludes weight download",
   },
-  total: { usd: 6.74, label: "≈ $6.70", detail: "Sum of the three estimates above; labeled estimate, not a billing export" },
+  warmReruns: {
+    usd: 7.0,
+    label: "≈ $7.00",
+    detail: "Dec 19 warm re-runs of both models, the 2-replica debugging and the concurrency 192/256 runs: ≈156 min of Spot v6e-4",
+  },
+  total: { usd: 13.74, label: "≈ $13.70", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
 } as const

@@ -1,0 +1,20 @@
+18:57:10 pod requested (vllm/vllm-torchtpu:v0.32.0)
+18:58:12 pod running on gke-tpu-873302cd-mf8h
+18:58:38 weights downloaded in 22 s
+18:58:53 serve started
+19:05:49 server ready after 416 s
+19:05:51 warm pass start (levels 1 8 16 32 64 128, unscored)
+19:10:18 warm pass done in 267 s: "out_tok_per_s": 70.54909723347292 "out_tok_per_s": 168.8584481827203 "out_tok_per_s": 472.31735724986896 "out_tok_per_s": 513.3146395650782 "out_tok_per_s": 621.8121087269966 "out_tok_per_s": 559.4914765775221 
+19:10:19 level 1 start
+19:11:09 level 1 done: {"concurrency": 1, "requests": 24, "ok": 24, "errors": 0, "error_sample": [], "wall_s": 46.10026520500003, "req_per_s": 0.5206043803278807, "out_tok_per_s": 78.09065704918211, "mean_prompt_tokens": 14
+19:11:12 level 8 start
+19:11:24 level 8 done: {"concurrency": 8, "requests": 24, "ok": 24, "errors": 0, "error_sample": [], "wall_s": 7.811928093000006, "req_per_s": 3.0722248994464705, "out_tok_per_s": 460.83373491697057, "mean_prompt_tokens": 1
+19:11:27 level 16 start
+19:11:43 level 16 done: {"concurrency": 16, "requests": 48, "ok": 48, "errors": 0, "error_sample": [], "wall_s": 9.841655198000012, "req_per_s": 4.877228376153068, "out_tok_per_s": 731.5842564229602, "mean_prompt_tokens": 14
+19:11:45 level 32 start
+19:12:06 level 32 done: {"concurrency": 32, "requests": 96, "ok": 96, "errors": 0, "error_sample": [], "wall_s": 13.918733749000012, "req_per_s": 6.897179135055809, "out_tok_per_s": 1034.5768702583714, "mean_prompt_tokens": 
+19:12:09 level 64 start
+19:13:06 level 64 done: {"concurrency": 64, "requests": 192, "ok": 192, "errors": 0, "error_sample": [], "wall_s": 47.52979279600004, "req_per_s": 4.039571576170602, "out_tok_per_s": 605.9357364255903, "mean_prompt_tokens": 
+19:13:09 level 128 start
+19:14:18 level 128 done: {"concurrency": 128, "requests": 384, "ok": 384, "errors": 0, "error_sample": [], "wall_s": 53.39212986299992, "req_per_s": 7.192071209470653, "out_tok_per_s": 1078.8106814205978, "mean_prompt_tokens"
+19:14:19 all levels done

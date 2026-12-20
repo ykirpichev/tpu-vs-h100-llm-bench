@@ -10,6 +10,9 @@ TPU_IMAGE=${TPU_IMAGE:-vllm/vllm-torchtpu:v0.32.0}
 LEVELS=${LEVELS:-"1 8 16 32 64 128"}
 MAX_NUM_SEQS=${MAX_NUM_SEQS:-128}
 MAX_BATCHED=${MAX_BATCHED:-4096}
+TP=${TP:-4}; DP=${DP:-1}            # DP=2 TP=2 serves two replicas on the 4 chips
+WARM_PASS=${WARM_PASS:-0}           # 1: one unscored pass over all LEVELS before any scored level
+WARMUP_ROUNDS=${WARMUP_ROUNDS:-1}   # unscored rounds per level, right before it is scored
 # shellcheck source=/dev/null
 source "$KIT/models/$PROFILE.sh"
 OUT=$KIT/out/$LABEL; mkdir -p "$OUT"
@@ -18,13 +21,16 @@ ex() { $K exec bench-tpu -- bash -lc "$1"; }
 log() { echo "$(date -u +%T) $*" | tee -a "$OUT/driver.log"; }
 pod_ok() { [ "$($K get pod bench-tpu -o jsonpath='{.status.phase}' 2>/dev/null)" = "Running" ]; }
 ready() { ex "curl -s -m 5 localhost:8000/v1/models" 2>/dev/null | grep -q "$SERVED_NAME"; }
+# Compile-related Prometheus counters, so each level records whether XLA compiled during it.
+compile_metrics() { ex "curl -s -m 5 localhost:8000/metrics | grep -iE '^[a-z_:]*(compil|graph)[a-z_:]*' || true; echo log_compile_lines \$(grep -ciE 'compil' /bench/vllm_tpu.log)" 2>/dev/null; }
+client() { ex "cd /bench && python bench_client.py --images /bench/img576 --prompt /bench/prompt.txt --rounds 3 --label $LABEL --extra-body \"\$(cat /bench/extra_body.json)\" $1"; }
 
 cat > "$KIT/serve.sh" <<EOF
 #!/bin/bash
 export VLLM_ENGINE_READY_TIMEOUT_S=7200 VLLM_XLA_CACHE_PATH=/dev/shm/xla_cache ${TPU_ENV:-}
 cd /bench
 exec vllm serve $MODEL_DIR --served-model-name $SERVED_NAME $MODEL_ARGS \\
-  --generation-config vllm --tensor-parallel-size 4 --max-model-len 4096 \\
+  --generation-config vllm --tensor-parallel-size $TP $( [ "$DP" != 1 ] && echo "--data-parallel-size $DP") --max-model-len 4096 \\
   --limit-mm-per-prompt '{"image": 1, "video": 0}' --no-enable-prefix-caching --mm-processor-cache-gb 0 \\
   --max-num-seqs $MAX_NUM_SEQS --max-num-batched-tokens $MAX_BATCHED --gpu-memory-utilization 0.90 \\
   --async-scheduling --port 8000 ${EXTRA_SERVE_ARGS:-}
@@ -55,7 +61,7 @@ bring_up() {
     until ready; do
       pod_ok || return 1
       if ex "grep -qE 'Traceback|EngineCore failed' /bench/vllm_tpu.log" 2>/dev/null; then
-        sleep 10; ex "tail -120 /bench/vllm_tpu.log" > "$OUT/vllm_fail.log"; log "vllm failed, see vllm_fail.log"; exit 3
+        sleep 10; ex "cat /bench/vllm_tpu.log" > "$OUT/vllm_fail.log"; ex "dmesg 2>/dev/null | tail -50" > "$OUT/dmesg_fail.log" 2>&1; log "vllm failed, see vllm_fail.log"; exit 3
       fi
       sleep 30
     done
@@ -67,10 +73,20 @@ bring_up() {
 for c in $LEVELS; do
   [ -s "$OUT/level_$c.json" ] && continue
   until bring_up; do log "bring-up interrupted, retrying"; sleep 20; done
+  if [ "$WARM_PASS" = 1 ] && ! ex "test -f /bench/.warm" 2>/dev/null; then
+    t0=$(date +%s)
+    log "warm pass start (levels $LEVELS, unscored)"
+    client "--concurrency ${LEVELS// /,} --warmup-rounds 0 --out /bench/warm_pass.json" > "$OUT/warm_pass.stdout" 2>&1 || { log "warm pass interrupted"; exec bash "$0" "$@"; }
+    ex "touch /bench/.warm"
+    log "warm pass done in $(( $(date +%s) - t0 )) s: $(grep -o '\"out_tok_per_s\": [0-9.]*' "$OUT/warm_pass.stdout" | tr '\n' ' ')"
+  fi
+  compile_metrics > "$OUT/level_$c.metrics_before"
   log "level $c start"
-  if ex "cd /bench && python bench_client.py --images /bench/img576 --prompt /bench/prompt.txt --concurrency $c --rounds 3 --label $LABEL --extra-body \"\$(cat /bench/extra_body.json)\" --out /bench/level_$c.json" > "$OUT/level_$c.stdout" 2>&1 \
+  if client "--concurrency $c --warmup-rounds $WARMUP_ROUNDS --out /bench/level_$c.json" > "$OUT/level_$c.stdout" 2>&1 \
      && $K cp bench-tpu:/bench/level_$c.json "$OUT/level_$c.json" >/dev/null 2>&1 && [ -s "$OUT/level_$c.json" ]; then
+    compile_metrics > "$OUT/level_$c.metrics_after"
     log "level $c done: $(tail -1 "$OUT/level_$c.stdout" | cut -c1-200)"
+    diff -q "$OUT/level_$c.metrics_before" "$OUT/level_$c.metrics_after" >/dev/null || log "level $c: compile metrics changed during the level"
   else
     log "level $c lost (pod state: $($K get pod bench-tpu -o jsonpath='{.status.phase}' 2>/dev/null))"
     rm -f "$OUT/level_$c.json"

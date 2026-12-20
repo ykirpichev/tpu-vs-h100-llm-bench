@@ -2,27 +2,51 @@
 
 A TPU Builders study. We served two vision-language models on a 4-chip Cloud TPU v6e with vLLM TorchTPU and on a single NVIDIA H100 with vLLM: NVIDIA's Cosmos3-Super Reasoner, a dense 33B model, and Qwen3.8-27B, a hybrid Gated DeltaNet and full-attention model. Both sides run in BF16 with the same flags, images, prompt and load generator. The Qwen3.8-27B H100 run is still pending, so that model has TPU results only.
 
-**Site (one page):** https://ykirpichev.github.io/tpu-vs-h100-llm-bench/ — TLDR, pricing tiers, setup, method, results, and lessons, with a switch between the two models.
+**Site (one page):** https://ykirpichev.github.io/tpu-vs-h100-llm-bench/ — TLDR, the Dec 19 update, pricing tiers, results, setup, method and lessons, with a switch between the two models.
 
 ## TLDR
 
-- **Cosmos3-Super:** TPU v6e-4 peaks at **828 tok/s** (concurrency 64) vs **431 tok/s** on 1× H100 BF16. Best measured cost is **$0.90 / 1M** output tokens on v6e Spot ($0.671/chip-h → $2.68/h) vs **$2.54 / 1M** on Modal H100 GPU-only ($3.949/h). Field agreement with H100 BF16: **92.9%**.
-- **Qwen3.8-27B:** TPU v6e-4 peaks at **644 tok/s** (concurrency 128) → **$1.16 / 1M** on Spot. **H100 pending** — no invented H100 numbers.
-- **Overall study spend (estimate):** **≈ $6.70** — Cosmos TPU ≈ $3.40 (Spot, all attempts), Qwen TPU ≈ $1.31 (≈29 min Spot from driver log), Cosmos H100 Modal ≈ $2.03 (BF16+FP8 server_ready + sweep walls × $5.73/h container). Estimates from logs/JSON × list prices, not a billing export.
+- **Cosmos3-Super:** TPU v6e-4 reaches **1,250 tok/s** (concurrency 128) vs **431 tok/s** on 1× H100 BF16, 2.9×. That is **$0.60 / 1M** output tokens on v6e Spot ($0.671/chip-h → $2.68/h) vs **$2.54 / 1M** on Modal H100 GPU-only ($3.949/h).
+- **Qwen3.8-27B:** TPU v6e-4 reaches **1,474 tok/s** (concurrency 128) → **$0.51 / 1M** on Spot. The H100 run is still pending.
+- **Updated Dec 19, 2026:** the first published numbers (828 and 644 tok/s) were measured while TorchTPU was still compiling. All TPU numbers now come from a warmed-up server on vLLM TorchTPU 0.34. See [Update: warm XLA cache](#update-warm-xla-cache-dec-19-2026).
+- **Overall study spend (estimate):** **≈ $13.70** — Cosmos TPU ≈ $3.40, Qwen TPU ≈ $1.31, Cosmos H100 Modal ≈ $2.03 (Nov 5), and ≈ $7.00 of Spot v6e-4 for the Dec 19 re-runs. Estimates from logs and result JSON × list prices, not a billing export.
+
+## Update: warm XLA cache (Dec 19, 2026)
+
+**Credit: Ivan Bogatyy (Cotidal).** Ivan works on the TPU inference stack at Cotidal. He reproduced our Qwen3.8-27B benchmark (~700 tok/s, close to our 644) and pointed out that the first pass is slowed by XLA compilation. Once every graph was compiled, he measured ~1,450 tok/s on vLLM TorchTPU 0.34. His numbers: <https://cotidal-ai.github.io/tpu-v6e-inference/#warm-up>. Thank you, Ivan.
+
+**What went wrong.** TorchTPU compiles a program the first time it sees each batch shape. The Nov 5 sweep started scoring as soon as the server answered, so its six levels (under 6 minutes) overlapped those compiles.
+
+**What changed.** Every sweep now runs one unscored pass over all concurrency levels before scoring (`WARM_PASS=1` in `drive_gke_resumable.sh`). Compile counters are recorded before and after each scored level, and no scored level compiled anything. We re-ran both models on the same v0.32 image as Nov 5, which isolates the warm-up effect, and on v0.34, the current release.
+
+Peak output tok/s at concurrency ≤ 128, TPU v6e-4, BF16:
+
+| Model | Published Nov 5 (v0.32, compiling) | Warm, v0.32 | Warm, v0.34 | Spot $/1M, warm v0.34 |
+| --- | ---: | ---: | ---: | ---: |
+| Cosmos3-Super | 828 | 1,249 | **1,250** | $0.60 (was $0.90) |
+| Qwen3.8-27B | 644 | 1,079 | **1,474** | $0.51 (was $1.16) |
+
+- **Warm-up alone** (same v0.32 image) is worth +51% on Cosmos and +68% on Qwen. **Moving to v0.34** adds another +37% on Qwen and removes a dip at concurrency 64 on both models (Cosmos 825 → 1,205, Qwen 606 → 1,292). Our 1,474 matches Ivan's ~1,450 to within 2%.
+- **Why v0.34 is faster:** both images ship the same jax 0.11.2, libtpu 0.0.50, torch 2.13 and torch_tpu 0.2.0. The main change is the model runner: v0.32 runs vLLM's GPU runner with TPU patches, and v0.34 runs TorchTPU's own. Engine settings and KV cache size are identical. This is the likely cause, not a bisected one.
+- **Above 128 does not help.** Qwen gives 1,522 tok/s at 192 (+3%) and 1,465 at 256, while per-token latency goes from 79 ms to 116 and 148 ms; the chips are compute-bound. Cosmos fits about 124 requests in its KV cache, so 192 and 256 only queue (time to first token 8–17 s at ~1,280 tok/s).
+- **"Two cores per chip" does not apply to v6e.** A v6e chip has one TensorCore (v4, v5p and v7x have two). The nearest idea on a v6e-4, two replicas of two chips each (DP=2 × TP=2), cannot start: torch_tpu 0.2.0 only knows 1-, 4- and 8-chip v6e slices, and libtpu refuses a 2-chip session even when that is patched.
+- **The H100 side was not re-run.** vLLM on GPU compiles and captures CUDA graphs before it reports ready, so it should not have the same problem, but its numbers are still from Nov 5 on vLLM 0.32.
+
+Per-level tables, compile checks, image diffs and the 2-replica debug logs are in [`benchmark/results/qwen38/warm/`](benchmark/results/qwen38/warm/) and [`benchmark/results/cosmos3/warm/`](benchmark/results/cosmos3/warm/).
 
 ## Pricing tiers (list, Nov 5, 2026)
 
-$/1M = hourly ÷ (peak tok/s × 3600) × 1e6 at this study's measured peaks. Cite region/source; mark unverified.
+$/1M = hourly ÷ (peak tok/s × 3600) × 1e6 at this study's measured peaks (TPU: warm, vLLM TorchTPU 0.34, concurrency ≤ 128).
 
 ### TPU v6e-4 (4 chips)
 
-| Tier | $/hr | Cosmos $/1M @ 828 tok/s | Qwen $/1M @ 644 tok/s | Region / source |
+| Tier | $/hr | Cosmos $/1M @ 1,250 tok/s | Qwen $/1M @ 1,474 tok/s | Region / source |
 | --- | ---: | ---: | ---: | --- |
-| Spot | $2.684 | $0.90 | $1.16 | us-east1 Americas Spot $0.671112/chip-h · [TPU pricing](https://cloud.google.com/tpu/pricing) / catalog SKU `9A7C-D787-1EFD` |
-| Flex-start / DWS | $5.40 | $1.81 | $2.33 | $1.35/chip-h · [DWS pricing](https://cloud.google.com/products/dws/pricing); no Flex-start SKU in us-east1 |
-| 3-year CUD | $4.88 | $1.64 | $2.10 | us-east1/us-east5 $1.22/chip-h · [TPU pricing](https://cloud.google.com/tpu/pricing) Commitment column |
-| 1-year CUD | $7.56 | $2.53 | $3.26 | us-east1/us-east5 $1.89/chip-h · same page |
-| On-demand | $10.80 | $3.62 | $4.66 | us-east1 $2.70/chip-h · SKU `446F-AA1E-245D` |
+| Spot | $2.684 | $0.60 | $0.51 | us-east1 Americas Spot $0.671112/chip-h · [TPU pricing](https://cloud.google.com/tpu/pricing) / catalog SKU `9A7C-D787-1EFD` |
+| Flex-start / DWS | $5.40 | $1.20 | $1.02 | $1.35/chip-h · [DWS pricing](https://cloud.google.com/products/dws/pricing); no Flex-start SKU in us-east1 |
+| 3-year CUD | $4.88 | $1.08 | $0.92 | us-east1/us-east5 $1.22/chip-h · [TPU pricing](https://cloud.google.com/tpu/pricing) Commitment column |
+| 1-year CUD | $7.56 | $1.68 | $1.42 | us-east1/us-east5 $1.89/chip-h · same page |
+| On-demand | $10.80 | $2.40 | $2.04 | us-east1 $2.70/chip-h · SKU `446F-AA1E-245D` |
 
 CUD rows need a Cloud Sales / reservation commitment; this study ran Spot. Flex-start prices were flagged by Google for a Nov 2026 update.
 
@@ -46,13 +70,15 @@ Full A3 machine price includes vCPU, memory, and Local SSD. These GCP H100 tiers
 
 ## Results: Cosmos3-Super
 
-| | TPU v6e-4, BF16 | 1x H100, BF16 | 1x H100, FP8 (reference) |
+| | TPU v6e-4, BF16 (warm, TorchTPU 0.34) | 1x H100, BF16 | 1x H100, FP8 (reference) |
 | --- | --- | --- | --- |
-| Peak output throughput | **828 tok/s** at concurrency 64 | 431 tok/s at concurrency 32 | 953 tok/s at concurrency 128 |
-| Time to first token, p50, concurrency 64 | 2.0 s | 12.3 s | 1.8 s |
+| Peak output throughput (concurrency ≤ 128) | **1,250 tok/s** at concurrency 128 | 431 tok/s at concurrency 32 | 953 tok/s at concurrency 128 |
+| Time to first token, p50, concurrency 64 | 0.88 s | 12.3 s | 1.8 s |
 | Price per hour | $2.68 Spot | $3.95 (GPU only) | $3.95 (GPU only) |
-| Cost per 1M output tokens | **$0.90** | $2.54 | $1.15 |
-| Structured fields matching H100 BF16 | **92.9%** | reference | 73.8% |
+| Cost per 1M output tokens | **$0.60** | $2.54 | $1.15 |
+| Structured fields matching H100 BF16 | **90.2%** (92.9% on TorchTPU 0.32) | reference | 73.8% |
+
+The Nov 5 TPU sweep, measured while TorchTPU was still compiling, peaked at 828 tok/s ($0.90 / 1M). Greedy outputs changed slightly between TorchTPU 0.32 and 0.34, which moves field agreement from 92.9% to 90.2%.
 
 The v6e-4 has 128 GB of HBM, so with 65 GB of weights its KV cache holds about 120 concurrent requests. One H100 holds about 24 in BF16 and queues the rest, so its throughput stops rising after concurrency 32.
 
@@ -60,16 +86,16 @@ Getting capacity was harder than getting the software to work. Three Spot TPU VM
 
 ## Results: Qwen3.8-27B (TPU v6e only, H100 pending)
 
-| Concurrency | TPU v6e-4 BF16, tok/s | TTFT p50 | Per-token p50 | 1x H100, BF16 |
-| --- | --- | --- | --- | --- |
-| 1 | 78 | 0.13 s | 12.0 ms | pending |
-| 8 | 238 | 0.56 s | 13.8 ms | pending |
-| 16 | 581 | 0.79 s | 17.9 ms | pending |
-| 32 | 591 | 2.10 s | 42.2 ms | pending |
-| 64 | 568 | 3.34 s | 104.3 ms | pending |
-| 128 | **644** | 3.52 s | 195.2 ms | pending |
+| Concurrency | TPU v6e-4 BF16, warm (TorchTPU 0.34), tok/s | TTFT p50 | Per-token p50 | Nov 5, compiling (0.32), tok/s | 1x H100, BF16 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 77 | 0.13 s | 12.2 ms | 78 | pending |
+| 8 | 455 | 0.53 s | 14.1 ms | 238 | pending |
+| 16 | 725 | 0.76 s | 17.4 ms | 581 | pending |
+| 32 | 1,028 | 0.80 s | 25.8 ms | 591 | pending |
+| 64 | 1,292 | 0.82 s | 42.7 ms | 568 | pending |
+| 128 | **1,474** | 1.05 s | 78.8 ms | 644 | pending |
 
-The TPU peaks at 644 output tok/s at concurrency 128, which is $1.16 per 1M output tokens at the $2.68/h Spot price. Prompts were 1,492 tokens, and all 768 requests succeeded. Only the 16 full-attention layers hold a KV cache, and vLLM reported 565,703 tokens of TPU KV cache, so memory never limited the sweep. The server was ready 431 s after start, of which 236 s was TorchTPU compilation. Requests disable thinking with `chat_template_kwargs: {enable_thinking: false}` so every response is 150 tokens of report.
+The warm TPU peaks at 1,474 output tok/s at concurrency 128, which is $0.51 per 1M output tokens at the $2.68/h Spot price (the Nov 5 sweep gave 644 and $1.16). Prompts were 1,492 tokens. Only the 16 full-attention layers hold a KV cache, and vLLM reported 565,703 tokens of TPU KV cache, so memory never limited the sweep. The server was ready 431–448 s after start, of which about 4 minutes was TorchTPU compilation; the warm-up pass then compiles the remaining shapes in about 4.5 minutes. Requests disable thinking with `chat_template_kwargs: {enable_thinking: false}` so every response is 150 tokens of report.
 
 The H100 BF16 sweep for this model has not been run yet. There are no H100 throughput, cost or output-agreement numbers for Qwen3.8-27B until it is. Raw data is in `benchmark/results/qwen38/`.
 
@@ -81,11 +107,13 @@ benchmark/
   client/                  bench_client.py, prompt.txt, the image list and fetch_images.sh
   pkgs/                    NVIDIA's transformers-cosmos3 and vllm-cosmos3 plugins (OpenMDW-1.1),
                            vendored from cosmos-framework at commit 98c35ed
-  tpu-gke/                 GKE pod spec, a resumable Spot driver, and a Spot vs Flex-start race script
+  tpu-gke/                 GKE pod spec, a resumable Spot driver (WARM_PASS, TP/DP options), a Spot vs
+                           Flex-start race script, and run_warm_sweeps.sh for the Dec 19 re-runs
   tpu-vm/                  tpu_remote.sh and a driver for Cloud TPU API VMs
   h100-modal/              modal_app.py for the H100 side
   tools/compare_quality.py compares greedy outputs between backends
-  results/                 raw sweep JSON for every backend (outputs are in the `samples` field)
+  results/                 raw sweep JSON for every backend (outputs are in the `samples` field);
+                           <model>/warm/ holds the Dec 19 warm re-runs
 site/                      the study website (Vite, React, Tailwind, shadcn/ui, Recharts)
 ```
 
@@ -103,7 +131,8 @@ gcloud container node-pools create tpu --project=$PROJECT --location=$ZONE --clu
   --node-locations=$ZONE --machine-type=ct6e-standard-4t --num-nodes=1 --spot
 gcloud container clusters get-credentials cosmos-spot --project=$PROJECT --location=$ZONE
 
-bash /tmp/bench/k8s/drive_gke_resumable.sh gke_${PROJECT}_${ZONE}_cosmos-spot v6e-4-bf16
+WARM_PASS=1 TPU_IMAGE=vllm/vllm-torchtpu:v0.34.0 \
+  bash /tmp/bench/k8s/drive_gke_resumable.sh gke_${PROJECT}_${ZONE}_cosmos-spot v6e-4-bf16
 gcloud container clusters delete cosmos-spot --project=$PROJECT --location=$ZONE --quiet
 
 cd /tmp/bench && modal run modal_app.py --mode download && modal run modal_app.py --variant bf16
@@ -131,5 +160,8 @@ The `Deploy site` workflow builds `site/` and publishes it to the `gh-pages` bra
 - Quality is measured as agreement with H100 BF16, not accuracy against ground truth, and only covers the first 150 tokens of each report.
 - The comparison is a four-chip TPU slice against one GPU, so cost per token is the fairer headline than raw speed.
 - Prices are list prices on Nov 5, 2026; Spot and Flex-start change often.
+- The H100 side was not re-run with a warm pass and is still on vLLM 0.32. GPU vLLM compiles before it reports ready, so we do not expect a large change.
+- Cosmos3-Super warm runs used `max-num-seqs 256` (Nov 5: 128) so that levels above 128 could run.
+- Two replicas of two chips each could not run on v6e-4 with torch_tpu 0.2.0 and libtpu 0.0.50.
 
 Test images come from Argoverse 2 (CC BY-NC-SA 4.0). The models are [nvidia/Cosmos3-Super](https://huggingface.co/nvidia/Cosmos3-Super) (OpenMDW-1.1) and [Qwen/Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B).

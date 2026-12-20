@@ -41,7 +41,7 @@ export const MODELS: Record<ModelInfo["id"], ModelInfo> = {
     h100Edge: {
       title: "Where the H100 still wins",
       body: [
-        "At concurrency 64 and above, per-token latency on the TPU rises (67 ms, then 153 ms) because it is batching far more requests. The H100 stays at ≈45 ms per token, but only because it queues the rest.",
+        "At concurrency 64 and above, per-token latency on the TPU rises (47 ms, then 83 ms at 128) because it is batching far more requests. The H100 stays at ≈45 ms per token, but only because it queues the rest.",
         "In FP8, which v6e does not support in hardware, the H100 reaches 953 tok/s. FP8 is not validated by NVIDIA for this model, and its outputs drift further from BF16.",
       ],
     },
@@ -65,14 +65,14 @@ export const MODELS: Record<ModelInfo["id"], ModelInfo> = {
       title: "How the TPU scales",
       body: [
         "Only the 16 full-attention layers keep a KV cache; the 48 Gated DeltaNet layers keep a fixed-size state. After the weights, vLLM reported a TPU KV cache of 565,703 tokens, 138 concurrent 4,096-token requests, so memory never limits this sweep.",
-        "Throughput climbs to 581 tok/s at concurrency 16, stays between 568 and 591 tok/s up to 64, and peaks at 644 tok/s at 128. Per-token latency rises from 12 ms at concurrency 1 to 195 ms at 128.",
+        "With a warm server, throughput climbs steadily: 455 tok/s at 8, 1,028 at 32, 1,292 at 64 and 1,474 at 128. Per-token latency rises from 12 ms at concurrency 1 to 79 ms at 128. Past 128 it flattens (1,522 at 192) while latency keeps rising.",
       ],
     },
     h100Edge: {
       title: "H100 comparison: pending",
       body: [
         "The H100 BF16 sweep for Qwen3.8-27B has not been run yet, so there is no H100 throughput, H100 cost or output-agreement figure for this model. Those columns show \"pending\" until the run lands.",
-        "Server start on the TPU took 431 s, including 236 s of TorchTPU compilation. Two earlier bring-up attempts on the Spot pool were interrupted before the server was ready.",
+        "Server start on the TPU took 431–448 s, of which about 4 minutes is TorchTPU compilation, and the warm-up pass compiles the remaining shapes in about 4.5 minutes more.",
       ],
     },
     quote: "Field agreement with H100 BF16",

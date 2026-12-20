@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react"
-import { ArrowUpRight, Check, Copy, Cpu, DollarSign, Gauge, ShieldCheck } from "lucide-react"
+import { ArrowUpRight, Check, Copy, Cpu, DollarSign, Flame, Gauge, ShieldCheck } from "lucide-react"
 
-import { CostChart, SweepChart, costRowsFor } from "@/components/charts"
+import { CostChart, SweepChart, WarmChart, costRowsFor, peakOf } from "@/components/charts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -15,6 +15,7 @@ import { PEAKS, STUDY_SPEND, TIERS, fmtMoney, perMillion } from "@/pricing"
 
 const NAV = [
   ["tldr", "TLDR"],
+  ["update", "Dec 19 update"],
   ["pricing", "Pricing"],
   ["results", "Results"],
   ["setup", "Setup"],
@@ -222,13 +223,18 @@ function ModelSwitch({ value, onChange }: { value: ModelInfo["id"]; onChange: (v
   )
 }
 
-const TPU_TIME: Record<ModelInfo["id"], { label: string; value: string; detail: string }> = {
-  cosmos3: { label: "TPU spend for this model", value: "≈ $3.40", detail: "Spot v6e-4 time, all attempts" },
-  qwen38: {
-    label: "TPU pod time for this model",
-    value: "29 min",
-    detail: "Pod request to last sweep level, including two interrupted bring-ups",
-  },
+const COTIDAL_URL = "https://cotidal-ai.github.io/tpu-v6e-inference/#warm-up"
+
+/** Per-model notes for the Dec 19 warm-cache update. */
+const UPDATE_NOTES: Record<ModelInfo["id"], string[]> = {
+  cosmos3: [
+    "Warm-up alone (same v0.32 image) takes the peak from 828 to 1,249 tok/s. v0.34 matches that at concurrency 128 and removes a dip at 64 (825 → 1,205 tok/s).",
+    "About 124 of these requests fit in the KV cache, so concurrency 192 and 256 only queue: throughput stays near 1,280 tok/s while time to first token rises from 2 s to 8–17 s.",
+  ],
+  qwen38: [
+    "Warm-up alone (same v0.32 image) takes the peak from 644 to 1,079 tok/s. Moving to v0.34 adds another 37%, to 1,474 tok/s. Cotidal measured ~1,450 on v0.34, within 2% of ours.",
+    "Above 128 the chips are compute-bound, not memory-bound: 1,522 tok/s at 192 (+3%) and 1,465 at 256, while per-token latency goes from 79 ms to 116 and 148 ms.",
+  ],
 }
 
 export default function App() {
@@ -239,14 +245,15 @@ export default function App() {
   const pending = data.h100Pending
   const levels = data.levels
   const costRows = costRowsFor(levels)
-  const peakTpu = Math.max(...levels.map((l) => l.tpu ?? 0))
-  const peakH100 = Math.max(...levels.map((l) => l.h100 ?? 0))
-  const peakFp8 = Math.max(0, ...levels.map((l) => l.h100fp8 ?? 0))
+  const { value: peakTpu, at: peakTpuAt } = peakOf(levels, "tpu")
+  const { value: peakH100, at: peakH100At } = peakOf(levels, "h100")
+  const { value: peakFp8, at: peakFp8At } = peakOf(levels, "h100fp8")
+  const { value: peakCold, at: peakColdAt } = peakOf(levels, "tpuCold")
+  const { value: peak032, at: peak032At } = peakOf(levels, "tpuWarm032")
   const tpuSpot = costRows.find((r) => r.short === "v6e-4 Spot")
   const h100Gpu = costRows.find((r) => r.short === "H100 BF16")
   const agreeTpu = parsePct(data.quality.tpu?.field_agreement)
   const agreeFp8 = parsePct(data.quality.fp8?.field_agreement)
-  const peakAt = (k: "tpu" | "h100" | "h100fp8", v: number) => levels.find((l) => l[k] === v)?.concurrency
 
   return (
     <div className="min-h-screen bg-white text-neutral-900">
@@ -277,8 +284,8 @@ export default function App() {
                 <section id="tldr" className="scroll-mt-20 pt-12 pb-8 sm:pt-16">
           <div className="flex flex-wrap gap-2">
             <Badge variant="secondary">Benchmark study</Badge>
-            <Badge variant="secondary">Nov 4 – 5, 2026</Badge>
-            <Badge variant="secondary">vLLM 0.32 · TorchTPU</Badge>
+            <Badge variant="secondary">Nov 4 – 5, 2026 · updated Dec 19, 2026</Badge>
+            <Badge variant="secondary">vLLM TorchTPU 0.34</Badge>
             <Badge variant="secondary">{available.length} models</Badge>
           </div>
           <p className="mt-4 text-sm font-medium tracking-wide text-blue-700 uppercase">TLDR</p>
@@ -287,26 +294,29 @@ export default function App() {
           </h1>
           <div className="mt-6 max-w-3xl space-y-3 rounded-lg border border-blue-100 bg-blue-50/50 p-5 text-base leading-relaxed">
             <p>
-              <strong>Cosmos3-Super:</strong> TPU v6e-4 peaks at <strong>{fmt(PEAKS.cosmosTpu)} tok/s</strong> (concurrency
-              64) vs <strong>{fmt(PEAKS.cosmosH100)} tok/s</strong> on 1× H100 BF16. Best measured cost is{" "}
+              <strong>Cosmos3-Super:</strong> TPU v6e-4 reaches <strong>{fmt(PEAKS.cosmosTpu)} tok/s</strong> at
+              concurrency 128 vs <strong>{fmt(PEAKS.cosmosH100)} tok/s</strong> on 1× H100 BF16 (
+              {(PEAKS.cosmosTpu / PEAKS.cosmosH100).toFixed(1)}×). That is{" "}
               <strong>{fmtMoney(perMillion(2.684448, PEAKS.cosmosTpu))}/1M</strong> output tokens on v6e Spot vs{" "}
-              <strong>{fmtMoney(perMillion(3.949, PEAKS.cosmosH100))}/1M</strong> on Modal H100 GPU-only. Field agreement
-              with H100 BF16: 92.9%.
+              <strong>{fmtMoney(perMillion(3.949, PEAKS.cosmosH100))}/1M</strong> on Modal H100 GPU-only.
             </p>
             <p>
-              <strong>Qwen3.8-27B:</strong> TPU v6e-4 peaks at <strong>{fmt(PEAKS.qwenTpu)} tok/s</strong> (concurrency
-              128) → <strong>{fmtMoney(perMillion(2.684448, PEAKS.qwenTpu))}/1M</strong> on Spot. H100 for this model is
-              still pending — no H100 throughput, cost, or agreement numbers are invented.
+              <strong>Qwen3.8-27B:</strong> TPU v6e-4 reaches <strong>{fmt(PEAKS.qwenTpu)} tok/s</strong> at concurrency
+              128, <strong>{fmtMoney(perMillion(2.684448, PEAKS.qwenTpu))}/1M</strong> on Spot. The H100 run for this
+              model is still pending.
             </p>
             <p>
-              <strong>Overall study spend (estimate):</strong> {STUDY_SPEND.total.label} — Cosmos TPU {STUDY_SPEND.cosmosTpu.label},
-              Qwen TPU {STUDY_SPEND.qwenTpu.label}, Cosmos H100 Modal {STUDY_SPEND.h100Modal.label}. Derived from driver /
-              result wall times × list prices, not a billing export.
+              <strong>Updated Dec 19:</strong> the Nov 5 numbers ({fmt(PEAKS.cosmosTpuNov5)} and{" "}
+              {fmt(PEAKS.qwenTpuNov5)} tok/s) were measured while TorchTPU was still compiling. Every TPU number on this page
+              now comes from a warmed-up server. Thanks to Ivan Bogatyy (Cotidal) for spotting it.{" "}
+              <a href="#update" className="font-medium text-blue-700 underline">
+                What changed
+              </a>
             </p>
           </div>
           <p className="mt-5 max-w-3xl text-lg text-pretty text-muted-foreground">
             Same vLLM server, images, prompt, and load generator on a 4-chip Cloud TPU v6e and a single NVIDIA H100, for
-            two architectures: dense Cosmos3-Super and hybrid Gated DeltaNet Qwen3.8-27B. One shareable page covers the
+            two architectures: dense Cosmos3-Super and hybrid Gated DeltaNet Qwen3.8-27B. One page covers the
             TLDR, every pricing tier we can cite, and the full method and results.
           </p>
 
@@ -321,14 +331,14 @@ export default function App() {
                 icon={<Gauge className="size-4" />}
                 label="Peak TPU throughput"
                 value={`${fmt(peakTpu)} tok/s`}
-                detail={`v6e-4 BF16 at concurrency ${peakAt("tpu", peakTpu)}; H100 run pending`}
+                detail={`v6e-4 BF16, warm, at concurrency ${peakTpuAt}; H100 run pending`}
               />
             ) : (
               <Stat
                 icon={<Gauge className="size-4" />}
                 label="Peak throughput, TPU vs H100"
                 value={`${(peakTpu / peakH100).toFixed(1)}x`}
-                detail={`${fmt(peakTpu)} vs ${fmt(peakH100)} output tok/s, both BF16`}
+                detail={`${fmt(peakTpu)} vs ${fmt(peakH100)} output tok/s, both BF16, concurrency ≤ 128`}
               />
             )}
             <Stat
@@ -349,18 +359,149 @@ export default function App() {
                     : "of structured fields match H100 BF16"
               }
             />
-            <Stat icon={<Cpu className="size-4" />} {...TPU_TIME[modelId]} />
+            <Stat
+              icon={<Flame className="size-4" />}
+              label="Warm vs first published"
+              value={`${(peakTpu / peakCold).toFixed(1)}x`}
+              detail={`${fmt(peakTpu)} tok/s warm vs ${fmt(peakCold)} published Nov 5`}
+            />
           </div>
         </section>
 
         <Separator />
 
+        <Section id="update" eyebrow="Update · Dec 19, 2026" title="With a warm compile cache, the TPU is faster than we first reported">
+          <Card className="border-blue-200 bg-blue-50/40">
+            <CardContent className="space-y-2 text-sm leading-relaxed">
+              <p>
+                <strong>Credit: Ivan Bogatyy (Cotidal).</strong> Ivan works on the TPU inference stack at Cotidal. He
+                reproduced our Qwen3.8-27B benchmark (~700 tok/s, close to our 644) and pointed out that the first pass is
+                slowed by XLA compilation. Once every graph was compiled, he measured ~1,450 tok/s on vLLM TorchTPU 0.34.
+                His numbers:{" "}
+                <a className="font-medium text-blue-700 underline" href={COTIDAL_URL} target="_blank" rel="noreferrer">
+                  cotidal-ai.github.io/tpu-v6e-inference
+                </a>
+                . Thank you, Ivan.
+              </p>
+            </CardContent>
+          </Card>
+          <div className="grid gap-4 md:grid-cols-3">
+            {[
+              [
+                "What went wrong",
+                "TorchTPU compiles a program the first time it sees each batch shape. Our Nov 5 sweep started scoring as soon as the server answered, so its six levels (under 6 minutes) overlapped those compiles.",
+              ],
+              [
+                "What we changed",
+                "Every sweep now runs one unscored pass over all concurrency levels, then scores. Compile counters are recorded before and after each level; no scored level compiled anything.",
+              ],
+              [
+                "What we re-ran",
+                "Both models on the same v0.32 image as Nov 5, which isolates the warm-up effect, and on v0.34, the current release. Plus concurrency 192 and 256.",
+              ],
+            ].map(([t, d]) => (
+              <Card key={t}>
+                <CardHeader>
+                  <CardTitle className="text-base">{t}</CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm text-muted-foreground">{d}</CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-xl font-semibold">Published vs warm, TPU v6e-4 · {model.short}</h3>
+            <ModelSwitch value={modelId} onChange={setModelId} />
+          </div>
+          <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+            <Card>
+              <CardContent>
+                <WarmChart levels={levels} />
+              </CardContent>
+            </Card>
+            <div className="space-y-4">
+              <div className="overflow-x-auto rounded-lg border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Peak, concurrency ≤ 128</TableHead>
+                      <TableHead className="text-right">tok/s</TableHead>
+                      <TableHead className="text-right">Spot $/1M</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(
+                      [
+                        ["Published Nov 5 (v0.32, compiling)", peakCold, peakColdAt, ""],
+                        ["Warm, v0.32 (warm-up effect)", peak032, peak032At, ""],
+                        ["Warm, v0.34 (current)", peakTpu, peakTpuAt, "font-semibold text-blue-700"],
+                      ] as const
+                    ).map(([name, v, at, cls]) => (
+                      <TableRow key={name}>
+                        <TableCell className="whitespace-normal">
+                          {name}
+                          <div className="text-xs text-muted-foreground">at concurrency {at}</div>
+                        </TableCell>
+                        <TableCell className={`text-right ${cls}`}>{fmt(v)}</TableCell>
+                        <TableCell className={`text-right ${cls}`}>{fmtMoney(perMillion(2.684448, v))}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+                {UPDATE_NOTES[modelId].map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <Card className="bg-neutral-50">
+            <CardHeader>
+              <CardTitle className="text-base">Other findings from the re-run</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              <ul className="list-disc space-y-2 pl-5">
+                <li>
+                  <strong className="text-neutral-900">Why v0.34 is faster.</strong> Both images ship the same jax, libtpu,
+                  torch and torch_tpu. The main change is the model runner: v0.32 runs vLLM's GPU runner with TPU patches,
+                  and v0.34 runs TorchTPU's own. Engine settings and KV cache size are identical. This is the likely cause,
+                  not a bisected one.
+                </li>
+                <li>
+                  <strong className="text-neutral-900">"Two cores per chip" does not apply to v6e.</strong> A v6e chip has
+                  one TensorCore (v4, v5p and v7x have two). The nearest idea on a v6e-4, two replicas of two chips each,
+                  cannot start: torch_tpu 0.2.0 only knows 1-, 4- and 8-chip v6e slices, and libtpu refuses a 2-chip
+                  session even when that is patched.
+                </li>
+                <li>
+                  <strong className="text-neutral-900">The H100 side was not re-run.</strong> vLLM on GPU compiles and
+                  captures CUDA graphs before it reports ready, so it should not have the same problem, but its numbers
+                  are still from Nov 5 on vLLM 0.32.
+                </li>
+              </ul>
+            </CardContent>
+          </Card>
+          <p className="text-sm text-muted-foreground">
+            Raw data, compile checks and debug logs:{" "}
+            <a className="underline" href={`${REPO_URL}/tree/main/benchmark/results/qwen38/warm`} target="_blank" rel="noreferrer">
+              qwen38/warm
+            </a>{" "}
+            and{" "}
+            <a className="underline" href={`${REPO_URL}/tree/main/benchmark/results/cosmos3/warm`} target="_blank" rel="noreferrer">
+              cosmos3/warm
+            </a>
+            .
+          </p>
+        </Section>
+
         <Separator />
 
         <Section id="pricing" eyebrow="Pricing tiers" title="Hourly rate and $/1M at measured peak tok/s">
           <p className="max-w-3xl text-muted-foreground">
-            Every tier below uses the same peak throughput from this study (Cosmos3 TPU {fmt(PEAKS.cosmosTpu)} tok/s,
-            Cosmos3 H100 BF16 {fmt(PEAKS.cosmosH100)} tok/s, Qwen3.8 TPU {fmt(PEAKS.qwenTpu)} tok/s). Prices are list
+            Every tier below uses the same peak throughput from this study (Cosmos3 TPU {fmt(PEAKS.cosmosTpu)} tok/s warm,
+            Cosmos3 H100 BF16 {fmt(PEAKS.cosmosH100)} tok/s, Qwen3.8 TPU {fmt(PEAKS.qwenTpu)} tok/s warm). Prices are list
             prices read on Nov 5, 2026. Unverified or commitment-only rows are marked. H100 columns for Qwen stay empty
             until that sweep runs.
           </p>
@@ -442,6 +583,9 @@ export default function App() {
                   {STUDY_SPEND.h100Modal.label} — {STUDY_SPEND.h100Modal.detail}
                 </li>
                 <li>
+                  {STUDY_SPEND.warmReruns.label} — {STUDY_SPEND.warmReruns.detail}
+                </li>
+                <li>
                   <strong className="text-neutral-900">Total {STUDY_SPEND.total.label}</strong> — {STUDY_SPEND.total.detail}
                 </li>
               </ul>
@@ -456,7 +600,8 @@ export default function App() {
             <p className="max-w-3xl text-muted-foreground">
               Each point is a closed-loop run: <em>c</em> requests in flight at all times, each generating exactly 150
               tokens from a {data.promptTokens ? fmt(data.promptTokens) : "≈1,450"}-token image + text prompt. Throughput is
-              total output tokens divided by wall-clock time.
+              total output tokens divided by wall-clock time. TPU numbers come from a warmed-up server on vLLM TorchTPU
+              0.34. The H100 sweep stopped at 128.
             </p>
             <ModelSwitch value={modelId} onChange={setModelId} />
           </div>
@@ -486,7 +631,7 @@ export default function App() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Concurrency</TableHead>
-                  <TableHead className="text-right">v6e-4 tok/s</TableHead>
+                  <TableHead className="text-right">v6e-4 tok/s (warm)</TableHead>
                   <TableHead className="text-right">H100 BF16 tok/s</TableHead>
                   <TableHead className="text-right">H100 FP8 tok/s</TableHead>
                   <TableHead className="text-right">TTFT p50, v6e-4 / H100 BF16</TableHead>
@@ -503,14 +648,22 @@ export default function App() {
                         {fmt(l.tpu)}
                       </TableCell>
                       <TableCell className={`text-right ${l.h100 === peakH100 ? "font-semibold text-[#5b8f00]" : ""}`}>
-                        {pending ? <span className="text-muted-foreground">pending</span> : fmt(l.h100)}
+                        {pending ? (
+                          <span className="text-muted-foreground">pending</span>
+                        ) : l.concurrency > 128 ? (
+                          <span className="text-muted-foreground">not run</span>
+                        ) : (
+                          fmt(l.h100)
+                        )}
                       </TableCell>
-                      <TableCell className="text-right text-muted-foreground">{pending ? "pending" : fmt(l.h100fp8)}</TableCell>
-                      <TableCell className="text-right">
-                        {fmt(l.tpuTtft, 2)} s / {pending ? "pending" : `${fmt(l.h100Ttft, 2)} s`}
+                      <TableCell className="text-right text-muted-foreground">
+                        {pending ? "pending" : l.concurrency > 128 ? "not run" : fmt(l.h100fp8)}
                       </TableCell>
                       <TableCell className="text-right">
-                        {fmt(l.tpuTpot, 1)} ms / {pending ? "pending" : `${fmt(l.h100Tpot, 1)} ms`}
+                        {fmt(l.tpuTtft, 2)} s / {pending ? "pending" : l.h100Ttft == null ? "–" : `${fmt(l.h100Ttft, 2)} s`}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {fmt(l.tpuTpot, 1)} ms / {pending ? "pending" : l.h100Tpot == null ? "–" : `${fmt(l.h100Tpot, 1)} ms`}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -518,9 +671,10 @@ export default function App() {
             </Table>
           </div>
           <p className="text-sm text-muted-foreground">
-            Peaks: v6e-4 {fmt(peakTpu)} tok/s at concurrency {peakAt("tpu", peakTpu)};{" "}
-            {pending ? "H100 BF16 run pending" : `H100 BF16 ${fmt(peakH100)} tok/s at ${peakAt("h100", peakH100)}`}
-            {peakFp8 > 0 ? `; H100 FP8 ${fmt(peakFp8)} tok/s at ${peakAt("h100fp8", peakFp8)}` : ""}.
+            Peaks within concurrency 1–128: v6e-4 {fmt(peakTpu)} tok/s at {peakTpuAt};{" "}
+            {pending ? "H100 BF16 run pending" : `H100 BF16 ${fmt(peakH100)} tok/s at ${peakH100At}`}
+            {peakFp8 > 0 ? `; H100 FP8 ${fmt(peakFp8)} tok/s at ${peakFp8At}` : ""}. Rows above 128 ran with max-num-seqs
+            256 and are not used for the headline or cost.
           </p>
 
           {(model.scaling.body.length > 0 || model.h100Edge.body.length > 0) && (
@@ -544,7 +698,8 @@ export default function App() {
 
           <h3 className="pt-6 text-xl font-semibold">Cost per million output tokens</h3>
           <p className="max-w-3xl text-muted-foreground">
-            Hourly price divided by each setup's best measured throughput. Prices are list prices on the day of the run.
+            Hourly price divided by each setup's best measured throughput at concurrency 1–128. Prices are list prices on
+            Nov 5, 2026.
             {pending && " H100 rows appear once the H100 sweep for this model has run."}
           </p>
           <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
@@ -581,7 +736,7 @@ export default function App() {
               We compared the greedy outputs for {data.quality.tpu.images} frames against H100 BF16. "Field agreement"
               parses the <code className="rounded bg-neutral-100 px-1">- Field: value</code> lines of the scene report and
               checks whether both backends wrote the same value. This measures agreement between backends, not accuracy
-              against ground truth.
+              against ground truth. Greedy outputs changed slightly between TorchTPU 0.32 and 0.34, so both are shown.
             </p>
           ) : (
             <p className="max-w-3xl text-muted-foreground">
@@ -603,7 +758,10 @@ export default function App() {
               </TableHeader>
               <TableBody>
                 {[
-                  { name: "TPU v6e-4, BF16", q: data.quality.tpu, strong: true },
+                  { name: "TPU v6e-4, BF16, TorchTPU 0.34", q: data.quality.tpu, strong: true },
+                  ...(data.quality.tpu032
+                    ? [{ name: "TPU v6e-4, BF16, TorchTPU 0.32 (Nov 5)", q: data.quality.tpu032, strong: false }]
+                    : []),
                   ...(data.quality.fp8 ? [{ name: "H100, FP8", q: data.quality.fp8, strong: false }] : []),
                 ].map(({ name, q, strong }) => (
                   <TableRow key={name}>
@@ -680,12 +838,15 @@ export default function App() {
                   </dd>
                   <dt className="text-muted-foreground">Image</dt>
                   <dd>
-                    <code>vllm/vllm-torchtpu:v0.32.0</code>
+                    <code>vllm/vllm-torchtpu:v0.34.0</code> (Nov 5: <code>v0.32.0</code>)
                   </dd>
                   <dt className="text-muted-foreground">Parallelism</dt>
                   <dd>Tensor parallel 4</dd>
                   <dt className="text-muted-foreground">Batching</dt>
-                  <dd>max-num-seqs 128, max-num-batched-tokens 4096, memory utilization 0.90</dd>
+                  <dd>
+                    max-num-seqs 128 (256 for the Cosmos warm runs and for concurrency above 128), max-num-batched-tokens
+                    4096, memory utilization 0.90
+                  </dd>
                   <dt className="text-muted-foreground">Price</dt>
                   <dd>$0.671 per chip-hour Spot = $2.68/h</dd>
                 </dl>
@@ -768,8 +929,12 @@ export default function App() {
                 "BF16 on both. TPU v6e has no FP8 hardware and NVIDIA validates this model only in BF16. H100 FP8 is shown as a reference, not as the comparison.",
               ],
               [
-                "Same server and plugin",
-                "vLLM 0.32.0 on both, with the same vendored vllm-cosmos3 plugin and the same model override and serving flags.",
+                "Same flags and plugin",
+                "The same vendored vllm-cosmos3 plugin, model override and serving flags on both sides. The H100 ran vLLM 0.32.0; TPU numbers use vLLM TorchTPU 0.34.0, with 0.32.0 shown in the update.",
+              ],
+              [
+                "Warm before scoring",
+                "One unscored pass over every concurrency level compiles all TPU programs first. Compile counters are checked before and after each scored level.",
               ],
               [
                 "Same workload",
@@ -781,7 +946,7 @@ export default function App() {
               ],
               [
                 "Same load generator",
-                "bench_client.py: streaming /v1/chat/completions, closed loop. Each level has an unscored warmup of c requests, then max(24, 3c) scored requests.",
+                "bench_client.py: streaming /v1/chat/completions, closed loop. After the warm pass, each level has an unscored round of c requests, then max(24, 3c) scored requests.",
               ],
               [
                 "Best-vs-best cost",
@@ -876,7 +1041,8 @@ gcloud container node-pools create tpu --project=$PROJECT --location=$ZONE \\
   --cluster=cosmos-spot --node-locations=$ZONE \\
   --machine-type=ct6e-standard-4t --num-nodes=1 --spot
 gcloud container clusters get-credentials cosmos-spot --project=$PROJECT --location=$ZONE`}</Code>
-          <Code title="3. Run the resumable TPU sweep, then delete the cluster">{`bash /tmp/bench/k8s/drive_gke_resumable.sh \\
+          <Code title="3. Run the resumable TPU sweep with a warm pass, then delete the cluster">{`WARM_PASS=1 TPU_IMAGE=vllm/vllm-torchtpu:v0.34.0 \\
+  bash /tmp/bench/k8s/drive_gke_resumable.sh \\
   gke_\${PROJECT}_\${ZONE}_cosmos-spot v6e-4-bf16
 # results: /tmp/bench/out/v6e-4-bf16/result_v6e-4-bf16.json
 gcloud container clusters delete cosmos-spot --project=$PROJECT --location=$ZONE --quiet`}</Code>
@@ -907,8 +1073,12 @@ modal run modal_app.py --variant fp8         # optional reference`}</Code>
                 "Checkpoint results per step, detach long-running servers from kubectl exec, and make drivers idempotent so they resume instead of restart.",
               ],
               [
+                "Warm up before you measure",
+                "A ready server has not compiled every batch shape yet. Run one unscored pass over all load levels and check the compile counters before scoring; for us it moved the peaks by 1.5x and 2.3x.",
+              ],
+              [
                 "Cache compilation",
-                "TorchTPU compilation is ~6.5 minutes of a ~12 minute start. Put the cache on a persistent disk or GCS before you rely on Spot.",
+                "TorchTPU compiles for several minutes at start and again for each new shape. Put the cache on a persistent disk or GCS before you rely on Spot.",
               ],
               [
                 "Memory headroom is a TPU advantage for VLM serving",
@@ -942,6 +1112,11 @@ modal run modal_app.py --variant fp8         # optional reference`}</Code>
                   for Qwen3.8-27B, 150 output tokens).
                 </li>
                 <li>Qwen3.8-27B has TPU v6e results only; its H100 sweep is pending.</li>
+                <li>
+                  The H100 side was not re-run with a warm pass and is still on vLLM 0.32. GPU vLLM compiles before it
+                  reports ready, so we do not expect a large change.
+                </li>
+                <li>Two replicas of two chips each could not run on v6e-4 with torch_tpu 0.2.0 and libtpu 0.0.50.</li>
                 <li>Outputs are capped at 150 tokens, so quality covers only the first three report sections.</li>
                 <li>Quality is agreement with H100 BF16, not accuracy against ground truth.</li>
                 <li>

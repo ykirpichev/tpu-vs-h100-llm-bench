@@ -1,0 +1,30 @@
+Applied TPU patch: DCP single-group fine-grained prefix hits.
+Applied TPU patch: EP weight filter covers .weight/.weight_packed/.weight_scale/.weight_scale_inv/.weight_scale_2/.scale, skips unused checkpoint tensors before
+Applied TPU patch: EP-sharded Run:AI weight streaming (fetch only local experts when the EP weight filter is on).
+Applied TPU patch: MultiprocExecutor worker binding env.
+Applied TPU patch: PCP-aware OffloadingConfig build.
+Applied TPU patch: PiecewiseBackend tensor-dim-0 bucket dispatch.
+Applied TPU patch: accurate layer counts for Kimi-K3 / KDA hybrid models.
+Applied TPU patch: align Mamba prefill splits to scheduler blocks.
+Applied TPU patch: all-ranks KV bytes per block for offloading.
+Applied TPU patch: chunk-aligned offload loads under fine prefix hits.
+Applied TPU patch: disable dynamic compile_ranges (static compile_sizes only).
+Applied TPU patch: exclude diagnostics-only additional_config keys ['phased_profiler_decode_only_kv_len_threshold', 'phased_profiler_prefill_only_kv_len_thresho
+Applied TPU patch: expert parameters are staged on the host and written to the device once each.
+Applied TPU patch: host-built expert map with host-side reads.
+Applied TPU patch: hybrid KV cache load failure recovery (vLLM #50388).
+Applied TPU patch: hybrid full-attention + Mamba PCP block sizes.
+Applied TPU patch: include compiler hash in AOT cache key.
+Applied TPU patch: no prefix-cache hits on blocks the current step has not written.
+Applied TPU patch: per-instance compile-artifact cache isolation (compile_prefix keyed off self.prefix).
+Applied TPU patch: recursive reset_compile_wrapper for per-layer compilation.
+Applied TPU patch: register shard index bounds as buffers in VocabParallelEmbedding
+Applied TPU patch: sequence-parallel MoE disabled.
+Applied TPU patch: static _merge_multimodal_embeddings
+Applied TPU patch: use explicit PCP collectives unless MoE chunk pipelining owns them.
+Applied TPU patch: validate the model runner on TPU.
+Applied TPU patch: worker spawn env RANK=0 LOCAL_RANK=0 WORLD_SIZE=4 LOCAL_WORLD_SIZE=4 (rank=0 local_rank=0 dp_rank=0 dp_size=1 offset=0 init_local_rank=0)
+Applied TPU patch: worker spawn env RANK=1 LOCAL_RANK=1 WORLD_SIZE=4 LOCAL_WORLD_SIZE=4 (rank=1 local_rank=1 dp_rank=0 dp_size=1 offset=0 init_local_rank=1)
+Applied TPU patch: worker spawn env RANK=2 LOCAL_RANK=2 WORLD_SIZE=4 LOCAL_WORLD_SIZE=4 (rank=2 local_rank=2 dp_rank=0 dp_size=1 offset=0 init_local_rank=2)
+Applied TPU patch: worker spawn env RANK=3 LOCAL_RANK=3 WORLD_SIZE=4 LOCAL_WORLD_SIZE=4 (rank=3 local_rank=3 dp_rank=0 dp_size=1 offset=0 init_local_rank=3)
+buckets=None, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_

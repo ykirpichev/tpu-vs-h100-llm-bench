@@ -1,0 +1,24 @@
+21:05:41 pod requested (vllm/vllm-torchtpu:v0.32.0)
+21:06:42 pod running on gke-tpu-9b9bf8ef-5gcs
+21:07:36 weights downloaded in 40 s
+21:07:51 serve started
+21:16:19 server ready after 508 s
+21:16:21 warm pass start (levels 1 8 16 32 64 128 192 256, unscored)
+21:24:08 warm pass done in 467 s: "out_tok_per_s": 58.99652371712199 "out_tok_per_s": 141.0092657381229 "out_tok_per_s": 494.5008153254941 "out_tok_per_s": 579.9750240038978 "out_tok_per_s": 778.4779850152806 "out_tok_per_s": 683.2831589474404 "out_tok_per_s": 789.378638016764 "out_tok_per_s": 1061.817614183893 
+21:24:09 level 1 start
+21:25:09 level 1 done: {"concurrency": 1, "requests": 24, "ok": 24, "errors": 0, "error_sample": [], "wall_s": 55.53850821600008, "req_per_s": 0.4321326008012193, "out_tok_per_s": 64.81989012018289, "mean_prompt_tokens": 14
+21:25:11 level 8 start
+21:25:26 level 8 done: {"concurrency": 8, "requests": 24, "ok": 24, "errors": 0, "error_sample": [], "wall_s": 9.35401435499989, "req_per_s": 2.565743336407386, "out_tok_per_s": 384.8615004611079, "mean_prompt_tokens": 1457
+21:25:28 level 16 start
+21:25:45 level 16 done: {"concurrency": 16, "requests": 48, "ok": 48, "errors": 0, "error_sample": [], "wall_s": 11.197025326999892, "req_per_s": 4.286852855843367, "out_tok_per_s": 643.0279283765051, "mean_prompt_tokens": 1
+21:25:48 level 32 start
+21:26:11 level 32 done: {"concurrency": 32, "requests": 96, "ok": 96, "errors": 0, "error_sample": [], "wall_s": 15.513080398000056, "req_per_s": 6.188326079479115, "out_tok_per_s": 928.2489119218673, "mean_prompt_tokens": 1
+21:26:13 level 64 start
+21:26:59 level 64 done: {"concurrency": 64, "requests": 192, "ok": 192, "errors": 0, "error_sample": [], "wall_s": 34.908851297999945, "req_per_s": 5.500037751485692, "out_tok_per_s": 825.0056627228538, "mean_prompt_tokens":
+21:27:01 level 128 start
+21:28:06 level 128 done: {"concurrency": 128, "requests": 384, "ok": 384, "errors": 0, "error_sample": [], "wall_s": 46.100926440999956, "req_per_s": 8.329550610906786, "out_tok_per_s": 1249.4325916360178, "mean_prompt_tokens
+21:28:08 level 192 start
+21:29:41 level 192 done: {"concurrency": 192, "requests": 576, "ok": 576, "errors": 0, "error_sample": [], "wall_s": 67.50412761000007, "req_per_s": 8.53281155380299, "out_tok_per_s": 1279.9217330704485, "mean_prompt_tokens":
+21:29:43 level 256 start
+21:31:49 level 256 done: {"concurrency": 256, "requests": 768, "ok": 768, "errors": 0, "error_sample": [], "wall_s": 90.68258632999982, "req_per_s": 8.469101192209033, "out_tok_per_s": 1270.3651788313548, "mean_prompt_tokens"
+21:31:50 all levels done

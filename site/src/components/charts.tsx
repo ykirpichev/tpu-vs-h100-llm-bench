@@ -18,8 +18,19 @@ import { perMillion } from "@/pricing"
 
 export const COLORS = {
   tpu: "#1a73e8",
+  tpu032: "#8ab4f8",
+  cold: "#d97706",
   h100: "#5b8f00",
   fp8: "#9ca3af",
+}
+
+/** Headline peaks use the same concurrency range as the H100 sweep (1–128). */
+export const HEADLINE_MAX_CONCURRENCY = 128
+
+export function peakOf(levels: Level[], key: keyof Level) {
+  const inRange = levels.filter((l) => l.concurrency <= HEADLINE_MAX_CONCURRENCY && l[key] != null)
+  const best = inRange.reduce<Level | null>((b, l) => (b == null || (l[key] ?? 0) > (b[key] ?? 0) ? l : b), null)
+  return { value: best ? Number(best[key]) : 0, at: best?.concurrency }
 }
 
 type Metric = "throughput" | "ttft" | "tpot"
@@ -52,7 +63,7 @@ export function SweepChart({ metric, levels }: { metric: Metric; levels: Level[]
           <Line
             type="monotone"
             dataKey={m.keys[0]}
-            name="TPU v6e-4, BF16"
+            name="TPU v6e-4, BF16 (warm)"
             stroke={COLORS.tpu}
             strokeWidth={2.5}
             dot={{ r: 3 }}
@@ -84,6 +95,42 @@ export function SweepChart({ metric, levels }: { metric: Metric; levels: Level[]
   )
 }
 
+/** TPU only: the Nov 5 cold sweep against warm sweeps on vLLM TorchTPU 0.32.0 and 0.34.0. */
+export function WarmChart({ levels }: { levels: Level[] }) {
+  const data = levels.filter((l) => l.tpuCold != null || l.tpuWarm032 != null).map((l) => ({ ...l, label: String(l.concurrency) }))
+  return (
+    <div className="h-80 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data} margin={{ top: 10, right: 16, bottom: 24, left: 4 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+          <XAxis
+            dataKey="label"
+            tick={{ fontSize: 12 }}
+            label={{ value: "Concurrent requests", position: "insideBottom", offset: -14, fontSize: 12 }}
+          />
+          <YAxis tick={{ fontSize: 12 }} width={48} />
+          <Tooltip
+            formatter={(v, name) => [v == null ? "not run" : `${Number(v).toLocaleString()} tok/s`, name]}
+            labelFormatter={(l) => `Concurrency ${l}`}
+          />
+          <Legend verticalAlign="top" height={32} wrapperStyle={{ fontSize: 12 }} />
+          <Line
+            type="monotone"
+            dataKey="tpuCold"
+            name="Published Nov 5 (v0.32, compiling)"
+            stroke={COLORS.cold}
+            strokeWidth={2}
+            strokeDasharray="5 4"
+            dot={{ r: 3 }}
+          />
+          <Line type="monotone" dataKey="tpuWarm032" name="Warm, v0.32" stroke={COLORS.tpu032} strokeWidth={2.5} dot={{ r: 3 }} />
+          <Line type="monotone" dataKey="tpu" name="Warm, v0.34" stroke={COLORS.tpu} strokeWidth={2.5} dot={{ r: 3 }} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
 export type CostRow = { setup: string; short: string; hourly: number; tps: number; color: string; perM: number }
 
 export const PRICES = {
@@ -97,7 +144,7 @@ export const PRICES = {
 }
 
 export function costRowsFor(levels: Level[]): CostRow[] {
-  const best = (k: "tpu" | "h100" | "h100fp8") => Math.max(0, ...levels.map((l) => l[k] ?? 0))
+  const best = (k: "tpu" | "h100" | "h100fp8") => peakOf(levels, k).value
   const tpu = best("tpu")
   const h100 = best("h100")
   const fp8 = best("h100fp8")

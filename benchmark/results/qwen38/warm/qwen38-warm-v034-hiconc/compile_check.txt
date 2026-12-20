@@ -1,0 +1,6 @@
+level 128 before: log_compile_lines 395 
+level 128 after:  log_compile_lines 395 
+level 192 before: log_compile_lines 395 
+level 192 after:  log_compile_lines 395 
+level 256 before: log_compile_lines 395 
+level 256 after:  log_compile_lines 395 

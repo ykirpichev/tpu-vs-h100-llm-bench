@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Creates one Spot v6e-4 GKE cluster, runs warm-pass sweeps (WARM_PASS=1), and ALWAYS deletes the cluster,
+# including on failure, Ctrl-C or when TPU_BUDGET_S runs out. Needs bash 4+, gcloud, kubectl and a staged
+# kit in /tmp/bench (bash benchmark/stage.sh).
+#   PROJECT=my-project bash benchmark/tpu-gke/run_warm_sweeps.sh
+set -u
+PROJECT=${PROJECT:?set PROJECT to your GCP project id}
+CLUSTER=cosmos-spot
+ZONES=${ZONES:-"us-east1-d us-east5-b us-east5-a us-central1-b us-south1-a"}
+LOG=/tmp/bench/orchestrate.log
+DRIVER=/tmp/bench/k8s/drive_gke_resumable.sh
+STOCK_DEADLINE=$(( $(date +%s) + 30*60 ))
+TPU_BUDGET_S=${TPU_BUDGET_S:-$((150*60))}
+ZONE=""
+log() { echo "$(date -u +%T) $*" | tee -a "$LOG"; }
+
+cleanup() {
+  trap - EXIT INT TERM
+  [ -n "${WATCHDOG:-}" ] && kill "$WATCHDOG" 2>/dev/null
+  pkill -f drive_gke_resumable.sh 2>/dev/null
+  if [ -n "$ZONE" ]; then
+    log "deleting cluster $CLUSTER in $ZONE"
+    for i in 1 2 3; do
+      gcloud container clusters delete $CLUSTER --project=$PROJECT --location=$ZONE --quiet >>"$LOG" 2>&1 && break
+      sleep 30
+    done
+  fi
+  log "clusters remaining in $PROJECT:"
+  gcloud container clusters list --project=$PROJECT 2>&1 | tee -a "$LOG"
+  log "orchestrator exit"
+}
+trap cleanup EXIT INT TERM
+
+# ---- get a cluster with a Spot v6e-4 node ----
+for z in $ZONES; do
+  [ "$(date +%s)" -gt "$STOCK_DEADLINE" ] && { log "no stock within 30 min"; exit 2; }
+  log "trying zone $z"
+  ZONE=$z
+  if ! gcloud container clusters create $CLUSTER --project=$PROJECT --location=$z \
+       --node-locations=$z --machine-type=e2-medium --num-nodes=1 >>"$LOG" 2>&1; then
+    log "cluster create failed in $z"
+    gcloud container clusters describe $CLUSTER --project=$PROJECT --location=$z >/dev/null 2>&1 || ZONE=""
+    [ -n "$ZONE" ] && { gcloud container clusters delete $CLUSTER --project=$PROJECT --location=$z --quiet >>"$LOG" 2>&1; ZONE=""; }
+    continue
+  fi
+  TPU_T0=$(date +%s)
+  if gcloud container node-pools create tpu --project=$PROJECT --location=$z --cluster=$CLUSTER \
+       --node-locations=$z --machine-type=ct6e-standard-4t --num-nodes=1 --spot >>"$LOG" 2>&1; then
+    log "TPU node pool up in $z after $(( $(date +%s) - TPU_T0 )) s"
+    break
+  fi
+  log "TPU node pool failed in $z; deleting cluster"
+  gcloud container clusters delete $CLUSTER --project=$PROJECT --location=$z --quiet >>"$LOG" 2>&1
+  ZONE=""
+done
+[ -z "$ZONE" ] && { log "no zone worked"; exit 2; }
+TPU_START=$(date +%s)
+echo "$TPU_START" > /tmp/bench/tpu_start
+
+# hard budget watchdog: kill everything (trap deletes cluster) after TPU_BUDGET_S
+( sleep "$TPU_BUDGET_S"; echo "$(date -u +%T) BUDGET REACHED, aborting" >> "$LOG"; pkill -f drive_gke_resumable.sh; kill -TERM $$ ) &
+WATCHDOG=$!
+
+gcloud container clusters get-credentials $CLUSTER --project=$PROJECT --location=$ZONE >>"$LOG" 2>&1
+CTX=gke_${PROJECT}_${ZONE}_${CLUSTER}
+K="kubectl --context $CTX"
+
+run() { # label, model profile, env...
+  local label=$1 profile=$2; shift 2
+  log "=== run $label ($profile $*) start"
+  $K delete pod bench-tpu --ignore-not-found --wait=true >/dev/null 2>&1
+  local t0=$(date +%s)
+  env "$@" WARM_PASS=1 bash $DRIVER "$CTX" "$label" "$profile" >>"$LOG" 2>&1
+  log "=== run $label exit=$? in $(( $(date +%s) - t0 )) s"
+}
+
+# The runs behind the Dec 19, 2026 update. Each gets a fresh server.
+run qwen38-warm-v032 qwen38 TPU_IMAGE=vllm/vllm-torchtpu:v0.32.0
+run qwen38-warm-v034 qwen38 TPU_IMAGE=vllm/vllm-torchtpu:v0.34.0
+run qwen38-warm-v034-hiconc qwen38 TPU_IMAGE=vllm/vllm-torchtpu:v0.34.0 MAX_NUM_SEQS=256 "LEVELS=128 192 256"
+run cosmos3-warm-v032 cosmos3 TPU_IMAGE=vllm/vllm-torchtpu:v0.32.0 MAX_NUM_SEQS=256 "LEVELS=1 8 16 32 64 128 192 256"
+run cosmos3-warm-v034 cosmos3 TPU_IMAGE=vllm/vllm-torchtpu:v0.34.0 MAX_NUM_SEQS=256 "LEVELS=1 8 16 32 64 128 192 256"
+log "TPU wall time $(( $(date +%s) - TPU_START )) s"

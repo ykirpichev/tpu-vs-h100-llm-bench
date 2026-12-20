@@ -1,0 +1,12 @@
+level 1 before: log_compile_lines 334 
+level 1 after:  log_compile_lines 334 
+level 8 before: log_compile_lines 334 
+level 8 after:  log_compile_lines 334 
+level 16 before: log_compile_lines 334 
+level 16 after:  log_compile_lines 334 
+level 32 before: log_compile_lines 334 
+level 32 after:  log_compile_lines 334 
+level 64 before: log_compile_lines 334 
+level 64 after:  log_compile_lines 334 
+level 128 before: log_compile_lines 334 
+level 128 after:  log_compile_lines 334 

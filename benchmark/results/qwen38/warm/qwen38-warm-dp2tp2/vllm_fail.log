@@ -1,0 +1,120 @@
+    self.run()
+  File "/usr/local/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/workspace/vllm-torchtpu/src/vllm_torchtpu/__init__.py", line 760, in _run_engine_core_with_tpu_patches
+    return original_run(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1761, in run_engine_core
+    raise e
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1728, in run_engine_core
+    engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1399, in __init__
+    super().__init__(
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 164, in __init__
+    self.model_executor = executor_class(vllm_config)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 154, in __init__
+    super().__init__(vllm_config)
+  File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/abstract.py", line 121, in __init__
+    self._init_executor()
+  File "/workspace/vllm-torchtpu/src/vllm_torchtpu/executors/tpu_multiproc_executor.py", line 35, in _init_executor
+    super()._init_executor()
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 262, in _init_executor
+    self.workers = WorkerProc.wait_for_ready(unready_workers)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 950, in wait_for_ready
+    raise e from None
+Exception: WorkerProc initialization failed due to an exception in a background process. See stack trace for root cause.
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757] EngineCore failed to start.
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757] Traceback (most recent call last):
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1728, in run_engine_core
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]     engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]     return func(*args, **kwargs)
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1399, in __init__
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]     super().__init__(
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 164, in __init__
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]     self.model_executor = executor_class(vllm_config)
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 154, in __init__
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]     super().__init__(vllm_config)
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]     return func(*args, **kwargs)
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]            ^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/abstract.py", line 121, in __init__
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]     self._init_executor()
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]   File "/workspace/vllm-torchtpu/src/vllm_torchtpu/executors/tpu_multiproc_executor.py", line 35, in _init_executor
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]     super()._init_executor()
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 262, in _init_executor
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]     self.workers = WorkerProc.wait_for_ready(unready_workers)
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]   File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 950, in wait_for_ready
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757]     raise e from None
+(EngineCore_DP0 pid=1016) ERROR 12-19 19:48:13 [core.py:1757] Exception: WorkerProc initialization failed due to an exception in a background process. See stack trace for root cause.
+Process EngineCore_DP0:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/usr/local/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/workspace/vllm-torchtpu/src/vllm_torchtpu/__init__.py", line 760, in _run_engine_core_with_tpu_patches
+    return original_run(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1761, in run_engine_core
+    raise e
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1728, in run_engine_core
+    engine_core = EngineCoreProc(*args, engine_index=dp_rank, **kwargs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 1399, in __init__
+    super().__init__(
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/core.py", line 164, in __init__
+    self.model_executor = executor_class(vllm_config)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 154, in __init__
+    super().__init__(vllm_config)
+  File "/usr/local/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/abstract.py", line 121, in __init__
+    self._init_executor()
+  File "/workspace/vllm-torchtpu/src/vllm_torchtpu/executors/tpu_multiproc_executor.py", line 35, in _init_executor
+    super()._init_executor()
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 262, in _init_executor
+    self.workers = WorkerProc.wait_for_ready(unready_workers)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/executor/multiproc_executor.py", line 950, in wait_for_ready
+    raise e from None
+Exception: WorkerProc initialization failed due to an exception in a background process. See stack trace for root cause.
+Traceback (most recent call last):
+  File "/usr/local/bin/vllm", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/vllm/entrypoints/cli/main.py", line 117, in main
+    args.dispatch_function(args)
+  File "/usr/local/lib/python3.12/site-packages/vllm/entrypoints/cli/serve.py", line 152, in cmd
+    run_multi_api_server(args)
+  File "/usr/local/lib/python3.12/site-packages/vllm/entrypoints/cli/serve.py", line 341, in run_multi_api_server
+    with launch_core_engines(
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/contextlib.py", line 144, in __exit__
+    next(self.gen)
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/utils.py", line 1393, in launch_core_engines
+    wait_for_engine_startup(
+  File "/usr/local/lib/python3.12/site-packages/vllm/v1/engine/utils.py", line 1477, in wait_for_engine_startup
+    raise RuntimeError(
+RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}
+(MainProcess pid=224) INFO 12-19 19:48:14 [utils.py:628] [shutdown] Process manager: send sigterm to process ApiServer_0
+(MainProcess pid=224) INFO 12-19 19:48:14 [utils.py:628] [shutdown] Process manager: send sigterm to process ApiServer_1
+(MainProcess pid=224) INFO 12-19 19:48:14 [utils.py:628] [shutdown] Process manager: send sigterm to process VLLM_DP_Coordinator
