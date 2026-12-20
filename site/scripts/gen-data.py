@@ -18,8 +18,8 @@ MODELS = {
         "tpu": "warm/cosmos3-warm-v034/result_cosmos3-warm-v034.json",
         "tpu032": "warm/cosmos3-warm-v032/result_cosmos3-warm-v032.json",
         "cold": "result_v6e-4-bf16.json",
-        "h100": "result_h100_bf16.json",
-        "fp8": "result_h100_fp8.json",
+        "h100": "warm/h100-bf16-v032/result_h100-bf16-v032-warm.json",
+        "fp8": "warm/h100-fp8-v032/result_h100-fp8-v032-warm.json",
         "examples": ["000_02678d04_315969912349927217.jpg", "012_15ec0778_315970267899927219.jpg"],
     },
     "qwen38": {

@@ -1,6 +1,6 @@
 start 19:43:25
 ✓ Initialized. View run at 
-https://modal.com/apps/ykirpichev/main/ap-5mK6ewkwLFLsBBMyj4AitN
+<modal app url>
 Building image im-N7ounadge8bAtQQRj08fLI
 
 => Step 0: FROM base
@@ -121,5 +121,5 @@ ready_s 195.0891842842102 image vllm/vllm-openai:v0.34.0 -> result_h100-bf16-v03
 Stopping app - local entrypoint completed.
 [modal-client] 2026-12-20T12:01:31-0800 Timed out waiting for final app logs.
 ✓ App completed. View run at 
-https://modal.com/apps/ykirpichev/main/ap-5mK6ewkwLFLsBBMyj4AitN
+<modal app url>
 rc=0 20:01:31

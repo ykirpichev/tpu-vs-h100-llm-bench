@@ -1,6 +1,6 @@
 start 20:01:54
 ✓ Initialized. View run at 
-https://modal.com/apps/ykirpichev/main/ap-l48yoNYhdLaa6RSB8fMYUU
+<modal app url>
 ✓ Created objects.
 ├── 🔨 Created mount /private/tmp/bench/modal_app.py
 ├── 🔨 Created mount /private/tmp/bench
@@ -30,5 +30,5 @@ ready_s 270.1071231365204 image vllm/vllm-openai:v0.32.0 -> result_h100-fp8-v032
 Stopping app - local entrypoint completed.
 Runner terminated.
 ✓ App completed. View run at 
-https://modal.com/apps/ykirpichev/main/ap-l48yoNYhdLaa6RSB8fMYUU
+<modal app url>
 rc=0 20:13:45

@@ -1,6 +1,6 @@
 start 19:16:49
 ✓ Initialized. View run at 
-https://modal.com/apps/ykirpichev/main/ap-XvnMcKx0MF9DUEMqWUXUqQ
+<modal app url>
 ✓ Created objects.
 ├── 🔨 Created mount /private/tmp/bench/modal_app.py
 ├── 🔨 Created mount /private/tmp/bench
@@ -29,5 +29,5 @@ warm pass (cold): [(1, 39), (8, 238), (16, 378), (32, 445), (64, 444), (128, 444
 ready_s 750.2149968147278 image vllm/vllm-openai:v0.32.0 -> result_h100-bf16-v032-warm.json
 Stopping app - local entrypoint completed.
 ✓ App completed. View run at 
-https://modal.com/apps/ykirpichev/main/ap-XvnMcKx0MF9DUEMqWUXUqQ
+<modal app url>
 rc=0 19:43:01
