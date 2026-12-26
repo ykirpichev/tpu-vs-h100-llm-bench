@@ -55,7 +55,7 @@ run_one() {
   source "$REPO/benchmark/models/$model.sh"
   local weights=/weights/${MODEL_REPO##*/}
   local aiter=$AITER conc=$CONCURRENCY
-  local vargs="--max-num-seqs ${MAX_NUM_SEQS:-256}" shuffle=0 warm_rounds=$ROUNDS
+  local vargs="--max-num-seqs ${MAX_NUM_SEQS:-256}" warm_rounds=$ROUNDS
   local fa="--attention-backend ROCM_AITER_FA" big="--max-num-batched-tokens 32768 --max-num-seqs 512"
   case $variant in
     bf16|bf16tanh) ;;
@@ -63,18 +63,19 @@ run_one() {
     fp8) vargs="$vargs --quantization fp8" ;;
     # Tuning. vLLM picks ROCM_ATTN for the decoder by default; these select AMD's AITER flash attention.
     bf16fa) vargs="$vargs $fa" ;;
-    bf16fabig) vargs="$fa $big" shuffle=1 ;;
-    fp8fabig) vargs="$fa $big --quantization fp8" shuffle=1 ;;
+    # VLLM_ROCM_SHUFFLE_KV_CACHE_LAYOUT=1, which AMD suggests here, crashes both models at startup on 0.34.
+    bf16fabig) vargs="$fa $big" ;;
+    fp8fabig) vargs="$fa $big --quantization fp8" ;;
     # The client cycles the same 64 images, so after the warm pass whole prompts are cached. Best case, not typical.
-    bf16cache) vargs="$fa $big --enable-prefix-caching" shuffle=1 ;;
+    bf16cache) vargs="$fa $big --enable-prefix-caching" ;;
     *) log "unknown variant $variant"; return 1 ;;
   esac
   case $variant in *fa*|*cache) conc=${TUNE_CONCURRENCY:-1,64,128,256} warm_rounds=1 ;; esac
-  [ "$variant" = bf16fabig ] && conc=$conc,512
+  [ "$model:$variant" = qwen38:bf16fabig ] && conc=$conc,512
   docker rm -f "$NAME" >/dev/null 2>&1
   docker run -d --name "$NAME" --device=/dev/kfd --device=/dev/dri --group-add video \
     --security-opt seccomp=unconfined --ipc=host \
-    -e VLLM_ROCM_USE_AITER="$aiter" -e VLLM_ROCM_SHUFFLE_KV_CACHE_LAYOUT="$shuffle" \
+    -e VLLM_ROCM_USE_AITER="$aiter" \
     -v "$WORK/weights:/weights" -v "$WORK/kit:/bench:ro" -v "$dir:/out" \
     --entrypoint sleep "$image" infinity >/dev/null || return 1
   in_container pip install -q aiohttp || return 1

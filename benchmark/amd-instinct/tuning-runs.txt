@@ -2,8 +2,8 @@
 qwen38:bf16fa:v0.34.0
 cosmos3:bf16fa:v0.34.0
 qwen38:bf16fabig:v0.34.0
-cosmos3:bf16fabig:v0.34.0
 qwen38:bf16cache:v0.34.0
-cosmos3:bf16cache:v0.34.0
 qwen38:fp8fabig:v0.34.0
 cosmos3:fp8fabig:v0.34.0
+cosmos3:bf16cache:v0.34.0
+cosmos3:bf16fabig:v0.34.0
