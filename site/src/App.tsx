@@ -15,7 +15,8 @@ import { PEAKS, STUDY_SPEND, TIERS, fmtMoney, perMillion } from "@/pricing"
 
 const NAV = [
   ["tldr", "TLDR"],
-  ["update", "Dec 19 update"],
+  ["amd", "AMD"],
+  ["update", "Warm-up"],
   ["pricing", "Pricing"],
   ["results", "Results"],
   ["setup", "Setup"],
@@ -101,6 +102,7 @@ function ExampleViewer({ examples }: { examples: Example[] }) {
       color: "border-t-[#5b8f00]",
     },
     { title: "TPU v6e-4, BF16", text: ex.tpu, color: "border-t-[#1a73e8]" },
+    ...(ex.amd ? [{ title: "MI325X, BF16", text: ex.amd, color: "border-t-[#c5221f]" }] : []),
     ...(ex.fp8 ? [{ title: "H100, FP8", text: ex.fp8, color: "border-t-neutral-400" }] : []),
   ]
   const label = (e: Example) =>
@@ -116,7 +118,7 @@ function ExampleViewer({ examples }: { examples: Example[] }) {
         <CardDescription>
           {ex.h100 != null
             ? "Lines that differ from the H100 BF16 output are highlighted. Outputs stop at 150 tokens by design."
-            : "TPU output only; the H100 BF16 reference for this model has not been run yet. Outputs stop at 150 tokens by design."}
+            : "The H100 BF16 reference for this model has not been run yet, so nothing is highlighted. Outputs stop at 150 tokens by design."}
         </CardDescription>
         <div className="flex flex-wrap gap-2 pt-2">
           {examples.map((e, idx) => (
@@ -138,7 +140,7 @@ function ExampleViewer({ examples }: { examples: Example[] }) {
             Argoverse 2 sensor val, ring_front_center, {ex.source}
           </figcaption>
         </figure>
-        <div className={`grid gap-3 ${panes.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+        <div className={`grid gap-3 ${panes.length === 3 ? "md:grid-cols-3" : panes.length === 4 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-2"}`}>
           {panes.map((p) => (
             <div key={p.title} className={`rounded-md border border-t-4 ${p.color} bg-neutral-50`}>
               <p className="border-b px-3 py-2 text-xs font-medium">{p.title}</p>
@@ -216,7 +218,7 @@ function ModelSwitch({ value, onChange }: { value: ModelInfo["id"]; onChange: (v
           }`}
         >
           {MODELS[id].short}
-          {results[id].h100Pending && <span className="ml-1.5 text-xs font-normal text-muted-foreground">TPU only</span>}
+          {results[id].h100Pending && <span className="ml-1.5 text-xs font-normal text-muted-foreground">no H100 yet</span>}
         </button>
       ))}
     </div>
@@ -224,6 +226,14 @@ function ModelSwitch({ value, onChange }: { value: ModelInfo["id"]; onChange: (v
 }
 
 const COTIDAL_URL = "https://cotidal-ai.github.io/tpu-v6e-inference/#warm-up"
+
+/** Peak output tok/s of the Dec 26 MI325X tuning runs: name, Cosmos3-Super, Qwen3.8-27B. */
+const AMD_TUNING: [string, number, number][] = [
+  ["BF16, vLLM defaults (headline run)", PEAKS.cosmosAmd, PEAKS.qwenAmd],
+  ["BF16, AITER attention", 716, 810],
+  ["BF16, AITER attention, 32,768-token batch", 703, 831],
+  ["FP8, AITER attention, 32,768-token batch", 1050, 1163],
+]
 
 /** Per-model notes for the Dec 19 warm-cache update. */
 const UPDATE_NOTES: Record<ModelInfo["id"], string[]> = {
@@ -248,6 +258,8 @@ export default function App() {
   const { value: peakTpu, at: peakTpuAt } = peakOf(levels, "tpu")
   const { value: peakH100, at: peakH100At } = peakOf(levels, "h100")
   const { value: peakFp8, at: peakFp8At } = peakOf(levels, "h100fp8")
+  const { value: peakAmd, at: peakAmdAt } = peakOf(levels, "amd")
+  const { value: peakAmdFp8, at: peakAmdFp8At } = peakOf(levels, "amdFp8")
   const { value: peakCold, at: peakColdAt } = peakOf(levels, "tpuCold")
   const { value: peak032, at: peak032At } = peakOf(levels, "tpuWarm032")
   const tpuSpot = costRows.find((r) => r.short === "v6e-4 Spot")
@@ -262,7 +274,7 @@ export default function App() {
           <a href="#top" className="flex items-center gap-2 font-semibold">
             <Cpu className="size-5 text-blue-700" />
             <span className="hidden sm:inline">TPU Builders</span>
-            <span className="text-muted-foreground">/ TPU v6e vs H100</span>
+            <span className="text-muted-foreground">/ TPU vs GPUs</span>
           </a>
           <nav className="hidden items-center gap-5 text-sm text-muted-foreground lg:flex">
             {NAV.map(([id, label]) => (
@@ -284,13 +296,13 @@ export default function App() {
                 <section id="tldr" className="scroll-mt-20 pt-12 pb-8 sm:pt-16">
           <div className="flex flex-wrap gap-2">
             <Badge variant="secondary">Benchmark study</Badge>
-            <Badge variant="secondary">Nov 4 – 5, 2026 · updated Dec 19, 2026</Badge>
+            <Badge variant="secondary">Nov 4 – 5, 2026 · updated Dec 26, 2026</Badge>
             <Badge variant="secondary">vLLM TorchTPU 0.34</Badge>
             <Badge variant="secondary">{available.length} models</Badge>
           </div>
           <p className="mt-4 text-sm font-medium tracking-wide text-blue-700 uppercase">TLDR</p>
           <h1 className="mt-1 max-w-4xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-            Serving vision-language models on a TPU v6e-4, and how it compares with an H100
+            Serving vision-language models on a TPU v6e-4, and how it compares with an NVIDIA H100 and an AMD MI325X
           </h1>
           <div className="mt-6 max-w-3xl space-y-3 rounded-lg border border-blue-100 bg-blue-50/50 p-5 text-base leading-relaxed">
             <p>
@@ -306,6 +318,15 @@ export default function App() {
               model is still pending.
             </p>
             <p>
+              <strong>New on Dec 26, AMD Instinct MI325X:</strong> one GPU reaches <strong>{fmt(PEAKS.cosmosAmd)} tok/s</strong>{" "}
+              on Cosmos3-Super and <strong>{fmt(PEAKS.qwenAmd)} tok/s</strong> on Qwen3.8-27B in BF16, or{" "}
+              <strong>{fmtMoney(perMillion(3.8, PEAKS.cosmosAmd))}</strong> and{" "}
+              <strong>{fmtMoney(perMillion(3.8, PEAKS.qwenAmd))}/1M</strong> at $3.80/h on-demand.{" "}
+              <a href="#amd" className="font-medium text-blue-700 underline">
+                AMD results
+              </a>
+            </p>
+            <p>
               <strong>Updated Dec 19:</strong> the Nov 5 numbers ({fmt(PEAKS.cosmosTpuNov5)} and{" "}
               {fmt(PEAKS.qwenTpuNov5)} tok/s) were measured while TorchTPU was still compiling. Every TPU number on this page
               now comes from a warmed-up server. Thanks to Ivan Bogatyy (Cotidal) for spotting it.{" "}
@@ -315,7 +336,7 @@ export default function App() {
             </p>
           </div>
           <p className="mt-5 max-w-3xl text-lg text-pretty text-muted-foreground">
-            Same vLLM server, images, prompt, and load generator on a 4-chip Cloud TPU v6e and a single NVIDIA H100, for
+            Same vLLM server, images, prompt, and load generator on a 4-chip Cloud TPU v6e, a single NVIDIA H100 and a single AMD Instinct MI325X, for
             two architectures: dense Cosmos3-Super and hybrid Gated DeltaNet Qwen3.8-27B. One page covers the
             TLDR, every pricing tier we can cite, and the full method and results.
           </p>
@@ -367,6 +388,107 @@ export default function App() {
             />
           </div>
         </section>
+
+        <Separator />
+
+        <Section id="amd" eyebrow="Update · Dec 26, 2026" title="AMD Instinct MI325X: 1.4x one H100 in BF16, and cheaper per token than on-demand TPU">
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Peak, concurrency ≤ 128</TableHead>
+                  <TableHead className="text-right">Cosmos3-Super tok/s</TableHead>
+                  <TableHead className="text-right">Cosmos3-Super $/1M</TableHead>
+                  <TableHead className="text-right">Qwen3.8-27B tok/s</TableHead>
+                  <TableHead className="text-right">Qwen3.8-27B $/1M</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(
+                  [
+                    ["1x MI325X, BF16, on-demand ($3.80/h)", 3.8, PEAKS.cosmosAmd, PEAKS.qwenAmd],
+                    ["1x MI325X, FP8, on-demand (reference)", 3.8, PEAKS.cosmosAmdFp8, null],
+                    ["1x H100, BF16, Modal GPU only ($3.95/h)", 3.949, PEAKS.cosmosH100, null],
+                    ["TPU v6e-4, BF16, on-demand ($10.80/h)", 10.8, PEAKS.cosmosTpu, PEAKS.qwenTpu],
+                    ["TPU v6e-4, BF16, Spot ($2.68/h)", 2.684448, PEAKS.cosmosTpu, PEAKS.qwenTpu],
+                  ] as [string, number, number, number | null][]
+                ).map(([name, hourly, cosmos, qwen]) => (
+                  <TableRow key={name}>
+                    <TableCell className="font-medium">{name}</TableCell>
+                    <TableCell className="text-right">{fmt(cosmos)}</TableCell>
+                    <TableCell className="text-right">{fmtMoney(perMillion(hourly, cosmos))}</TableCell>
+                    <TableCell className="text-right">{qwen == null ? "not run" : fmt(qwen)}</TableCell>
+                    <TableCell className="text-right">{qwen == null ? "–" : fmtMoney(perMillion(hourly, qwen))}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {[
+              [
+                "Memory is not the limit",
+                "256 GB of HBM leaves about 170 GiB for the KV cache with Cosmos3-Super in BF16, so all 128 requests fit. The H100 fits about 24, which is why its throughput stops rising at 32 and the MI325X keeps climbing.",
+              ],
+              [
+                "Prompt processing is",
+                "Each request brings about 1,450 prompt tokens for 150 output tokens. The server log shows prompt processing topping out near 8,000 tokens/s on Cosmos3-Super, and time to first token at concurrency 8 to 32 is no better than on the H100 (1.1 to 3.0 s).",
+              ],
+              [
+                "Use vLLM 0.34 on AMD",
+                "Speed is the same on 0.32 and 0.34, but on 0.32 only 69% of Cosmos3-Super fields matched the H100. Turning off AMD's AITER kernels raised that to 94%. On 0.34 it is 91% with them on, level with a second H100 run (92%).",
+              ],
+            ].map(([t, d]) => (
+              <Card key={t}>
+                <CardHeader>
+                  <CardTitle className="text-base">{t}</CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm text-muted-foreground">{d}</CardContent>
+              </Card>
+            ))}
+          </div>
+          <h3 className="text-xl font-semibold">Tuning the MI325X</h3>
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Best level of each sweep, vLLM 0.34</TableHead>
+                  <TableHead className="text-right">Cosmos3-Super tok/s</TableHead>
+                  <TableHead className="text-right">Cosmos3-Super $/1M</TableHead>
+                  <TableHead className="text-right">Qwen3.8-27B tok/s</TableHead>
+                  <TableHead className="text-right">Qwen3.8-27B $/1M</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {AMD_TUNING.map(([name, cosmos, qwen]) => (
+                  <TableRow key={name}>
+                    <TableCell className="whitespace-normal font-medium">{name}</TableCell>
+                    <TableCell className="text-right">{fmt(cosmos)}</TableCell>
+                    <TableCell className="text-right">{fmtMoney(perMillion(3.8, cosmos))}</TableCell>
+                    <TableCell className="text-right">{fmt(qwen)}</TableCell>
+                    <TableCell className="text-right">{fmtMoney(perMillion(3.8, qwen))}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <p className="max-w-3xl text-sm text-muted-foreground">
+            Bigger batches add little because prompt processing is the limit. FP8 is the largest gain, but it changes
+            more of the output. The tuning sweeps went to 256 concurrent requests, or 512 for Qwen3.8-27B
+            with the bigger batch.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            At on-demand prices the MI325X costs about 30% less per token than the v6e-4. TPU Spot is far cheaper than both, but Spot capacity can be reclaimed. Raw data:{" "}
+            <a className="underline" href={`${REPO_URL}/tree/main/benchmark/results/cosmos3/amd-mi325x`} target="_blank" rel="noreferrer">
+              cosmos3/amd-mi325x
+            </a>{" "}
+            and{" "}
+            <a className="underline" href={`${REPO_URL}/tree/main/benchmark/results/qwen38/amd-mi325x`} target="_blank" rel="noreferrer">
+              qwen38/amd-mi325x
+            </a>
+            .
+          </p>
+        </Section>
 
         <Separator />
 
@@ -503,7 +625,7 @@ export default function App() {
           <p className="max-w-3xl text-muted-foreground">
             Every tier below uses the same peak throughput from this study (Cosmos3 TPU {fmt(PEAKS.cosmosTpu)} tok/s warm,
             Cosmos3 H100 BF16 {fmt(PEAKS.cosmosH100)} tok/s, Qwen3.8 TPU {fmt(PEAKS.qwenTpu)} tok/s warm). Prices are list
-            prices read on Nov 5, 2026. Unverified or commitment-only rows are marked. H100 columns for Qwen stay empty
+            prices read on Nov 5, 2026 (AMD: Dec 26, 2026). Unverified or commitment-only rows are marked. H100 columns for Qwen stay empty
             until that sweep runs.
           </p>
           <Tabs defaultValue="tpu">
@@ -511,12 +633,14 @@ export default function App() {
               <TabsTrigger value="tpu">TPU v6e-4</TabsTrigger>
               <TabsTrigger value="h100-modal">H100 Modal</TabsTrigger>
               <TabsTrigger value="h100-gcp">GCP A3 H100</TabsTrigger>
+              <TabsTrigger value="amd">AMD MI325X</TabsTrigger>
             </TabsList>
             {(
               [
                 ["tpu", "tpu", PEAKS.cosmosTpu, PEAKS.qwenTpu] as const,
                 ["h100-modal", "h100-modal", PEAKS.cosmosH100, null] as const,
                 ["h100-gcp", "h100-gcp", PEAKS.cosmosH100, null] as const,
+                ["amd", "amd", PEAKS.cosmosAmd, PEAKS.qwenAmd] as const,
               ] as const
             ).map(([tab, group, cosmosPeak, qwenPeak]) => (
               <TabsContent key={tab} value={tab} className="pt-4">
@@ -570,7 +694,7 @@ export default function App() {
           <Card className="bg-neutral-50">
             <CardHeader>
               <CardTitle className="text-base">Study spend estimate</CardTitle>
-              <CardDescription>From result JSON / driver logs × list prices. Not a GCP or Modal invoice.</CardDescription>
+              <CardDescription>From result JSON / driver logs × list prices. Not a GCP, Modal or DigitalOcean invoice.</CardDescription>
             </CardHeader>
             <CardContent>
               <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
@@ -590,6 +714,9 @@ export default function App() {
                   {STUDY_SPEND.h100Warm.label} — {STUDY_SPEND.h100Warm.detail}
                 </li>
                 <li>
+                  {STUDY_SPEND.amd.label} — {STUDY_SPEND.amd.detail}
+                </li>
+                <li>
                   <strong className="text-neutral-900">Total {STUDY_SPEND.total.label}</strong> — {STUDY_SPEND.total.detail}
                 </li>
               </ul>
@@ -604,8 +731,9 @@ export default function App() {
             <p className="max-w-3xl text-muted-foreground">
               Each point is a closed-loop run: <em>c</em> requests in flight at all times, each generating exactly 150
               tokens from a {data.promptTokens ? fmt(data.promptTokens) : "≈1,450"}-token image + text prompt. Throughput is
-              total output tokens divided by wall-clock time. Both sides were measured after a warm pass: the TPU on vLLM
-              TorchTPU 0.34, the H100 on vLLM 0.32 (0.34 was no faster there). The H100 sweep stopped at 128.
+              total output tokens divided by wall-clock time. All were measured after a warm pass: the TPU on vLLM
+              TorchTPU 0.34, the H100 on vLLM 0.32 (0.34 was no faster there), the MI325X on vLLM 0.34 (its FP8 run on
+              0.32). The GPU sweeps stopped at 128.
             </p>
             <ModelSwitch value={modelId} onChange={setModelId} />
           </div>
@@ -638,8 +766,10 @@ export default function App() {
                   <TableHead className="text-right">v6e-4 tok/s (warm)</TableHead>
                   <TableHead className="text-right">H100 BF16 tok/s</TableHead>
                   <TableHead className="text-right">H100 FP8 tok/s</TableHead>
-                  <TableHead className="text-right">TTFT p50, v6e-4 / H100 BF16</TableHead>
-                  <TableHead className="text-right">Per-token p50, v6e-4 / H100 BF16</TableHead>
+                  <TableHead className="text-right">MI325X BF16 tok/s</TableHead>
+                  {peakAmdFp8 > 0 && <TableHead className="text-right">MI325X FP8 tok/s</TableHead>}
+                  <TableHead className="text-right whitespace-normal">TTFT p50 in s, v6e-4 / H100 / MI325X (BF16)</TableHead>
+                  <TableHead className="text-right whitespace-normal">Per-token p50 in ms, v6e-4 / H100 / MI325X (BF16)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -663,11 +793,21 @@ export default function App() {
                       <TableCell className="text-right text-muted-foreground">
                         {pending ? "pending" : l.concurrency > 128 ? "not run" : fmt(l.h100fp8)}
                       </TableCell>
+                      <TableCell className={`text-right ${l.amd != null && l.amd === peakAmd ? "font-semibold text-[#c5221f]" : ""}`}>
+                        {l.amd == null ? <span className="text-muted-foreground">not run</span> : fmt(l.amd)}
+                      </TableCell>
+                      {peakAmdFp8 > 0 && (
+                        <TableCell className="text-right text-muted-foreground">
+                          {l.amdFp8 == null ? "not run" : fmt(l.amdFp8)}
+                        </TableCell>
+                      )}
                       <TableCell className="text-right">
-                        {fmt(l.tpuTtft, 2)} s / {pending ? "pending" : l.h100Ttft == null ? "–" : `${fmt(l.h100Ttft, 2)} s`}
+                        {fmt(l.tpuTtft, 2)} / {pending ? "pending" : l.h100Ttft == null ? "–" : fmt(l.h100Ttft, 2)} /{" "}
+                        {l.amdTtft == null ? "–" : fmt(l.amdTtft, 2)}
                       </TableCell>
                       <TableCell className="text-right">
-                        {fmt(l.tpuTpot, 1)} ms / {pending ? "pending" : l.h100Tpot == null ? "–" : `${fmt(l.h100Tpot, 1)} ms`}
+                        {fmt(l.tpuTpot, 1)} / {pending ? "pending" : l.h100Tpot == null ? "–" : fmt(l.h100Tpot, 1)} /{" "}
+                        {l.amdTpot == null ? "–" : fmt(l.amdTpot, 1)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -677,7 +817,9 @@ export default function App() {
           <p className="text-sm text-muted-foreground">
             Peaks within concurrency 1–128: v6e-4 {fmt(peakTpu)} tok/s at {peakTpuAt};{" "}
             {pending ? "H100 BF16 run pending" : `H100 BF16 ${fmt(peakH100)} tok/s at ${peakH100At}`}
-            {peakFp8 > 0 ? `; H100 FP8 ${fmt(peakFp8)} tok/s at ${peakFp8At}` : ""}. Rows above 128 ran with max-num-seqs
+            {peakFp8 > 0 ? `; H100 FP8 ${fmt(peakFp8)} tok/s at ${peakFp8At}` : ""}
+            {peakAmd > 0 ? `; MI325X BF16 ${fmt(peakAmd)} tok/s at ${peakAmdAt}` : ""}
+            {peakAmdFp8 > 0 ? `; MI325X FP8 ${fmt(peakAmdFp8)} tok/s at ${peakAmdFp8At}` : ""}. Rows above 128 ran with max-num-seqs
             256 and are not used for the headline or cost.
           </p>
 
@@ -703,7 +845,7 @@ export default function App() {
           <h3 className="pt-6 text-xl font-semibold">Cost per million output tokens</h3>
           <p className="max-w-3xl text-muted-foreground">
             Hourly price divided by each setup's best measured throughput at concurrency 1–128. Prices are list prices on
-            Nov 5, 2026.
+            Nov 5, 2026 (MI325X: Dec 26, 2026).
             {pending && " H100 rows appear once the H100 sweep for this model has run."}
           </p>
           <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
@@ -744,8 +886,8 @@ export default function App() {
             </p>
           ) : (
             <p className="max-w-3xl text-muted-foreground">
-              Output agreement is measured against H100 BF16, and that run is still pending for {model.short}. The TPU
-              outputs below are the raw greedy results from the sweep.
+              Output agreement is measured against H100 BF16, and that run is still pending for {model.short}. The TPU and
+              MI325X outputs below are the raw greedy results from the sweep.
             </p>
           )}
           {data.quality.tpu && (
@@ -767,6 +909,14 @@ export default function App() {
                     ? [{ name: "TPU v6e-4, BF16, TorchTPU 0.32 (Nov 5)", q: data.quality.tpu032, strong: false }]
                     : []),
                   ...(data.quality.fp8 ? [{ name: "H100, FP8", q: data.quality.fp8, strong: false }] : []),
+                  ...(data.quality.amd ? [{ name: "MI325X, BF16, vLLM 0.34", q: data.quality.amd, strong: true }] : []),
+                  ...(data.quality.amdFp8 ? [{ name: "MI325X, FP8, vLLM 0.32", q: data.quality.amdFp8, strong: false }] : []),
+                  ...(data.quality.amd032
+                    ? [{ name: "MI325X, BF16, vLLM 0.32 (see AMD section)", q: data.quality.amd032, strong: false }]
+                    : []),
+                  ...(data.quality.h100v034
+                    ? [{ name: "H100, BF16, vLLM 0.34 (same GPU, newer vLLM)", q: data.quality.h100v034, strong: false }]
+                    : []),
                 ].map(({ name, q, strong }) => (
                   <TableRow key={name}>
                     <TableCell className={strong ? "font-medium" : ""}>{name}</TableCell>
@@ -787,7 +937,7 @@ export default function App() {
 
         <Separator />
 
-        <Section id="setup" eyebrow="Setup" title="Two serving stacks, two models">
+        <Section id="setup" eyebrow="Setup" title="Three serving stacks, two models">
           <div className="grid gap-4 md:grid-cols-2">
             {(Object.values(MODELS) as ModelInfo[])
               .filter((m) => results[m.id])
@@ -880,11 +1030,37 @@ export default function App() {
                 </dl>
               </CardContent>
             </Card>
+            <Card className="border-t-4 border-t-[#c5221f]">
+              <CardHeader>
+                <CardTitle>AMD side</CardTitle>
+                <CardDescription>DigitalOcean GPU VM, on-demand</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-sm">
+                  <dt className="text-muted-foreground">Hardware</dt>
+                  <dd>1x AMD Instinct MI325X, 256 GB HBM3E</dd>
+                  <dt className="text-muted-foreground">VM</dt>
+                  <dd>
+                    <code>gpu-mi325x1-256gb</code>, 20 vCPU, 160 GB RAM, nyc2
+                  </dd>
+                  <dt className="text-muted-foreground">Image</dt>
+                  <dd>
+                    <code>vllm/vllm-openai-rocm:v0.34.0</code> (FP8 and checks: <code>v0.32.0</code>)
+                  </dd>
+                  <dt className="text-muted-foreground">Parallelism</dt>
+                  <dd>Single GPU</dd>
+                  <dt className="text-muted-foreground">Batching</dt>
+                  <dd>max-num-seqs 256, max-num-batched-tokens 8192, memory utilization 0.95</dd>
+                  <dt className="text-muted-foreground">Price</dt>
+                  <dd>$3.80/h for the whole VM</dd>
+                </dl>
+              </CardContent>
+            </Card>
           </div>
 
           <Card>
             <CardHeader>
-              <CardTitle>Serving flags shared by both sides and both models</CardTitle>
+              <CardTitle>Serving flags shared by all backends and both models</CardTitle>
               <CardDescription>
                 Prefix caching and the multimodal processor cache are off so every request does full prefill work. Only
                 the model path and the model-specific flags above change between models.
@@ -930,11 +1106,11 @@ export default function App() {
             {[
               [
                 "Same precision",
-                "BF16 on both. TPU v6e has no FP8 hardware and NVIDIA validates this model only in BF16. H100 FP8 is shown as a reference, not as the comparison.",
+                "BF16 on all three. TPU v6e has no FP8 hardware and NVIDIA validates this model only in BF16. FP8 on the GPUs is shown as a reference, not as the comparison.",
               ],
               [
                 "Same flags and plugin",
-                "The same vendored vllm-cosmos3 plugin, model override and serving flags on both sides. The H100 ran vLLM 0.32.0; TPU numbers use vLLM TorchTPU 0.34.0, with 0.32.0 shown in the update.",
+                "The same vendored vllm-cosmos3 plugin, model override and serving flags everywhere. The H100 ran vLLM 0.32.0, the MI325X 0.34.0; TPU numbers use vLLM TorchTPU 0.34.0, with 0.32.0 shown in the update.",
               ],
               [
                 "Warm before scoring",
@@ -1054,7 +1230,9 @@ gcloud container clusters delete cosmos-spot --project=$PROJECT --location=$ZONE
 modal run modal_app.py --mode download       # 129 GB of shards into a Modal Volume
 modal run modal_app.py --variant bf16        # writes result_h100_bf16.json
 modal run modal_app.py --variant fp8         # optional reference`}</Code>
-          <Code title="5. Compare outputs">{`python benchmark/tools/compare_quality.py \\
+          <Code title="5. Run the AMD side on a one-GPU ROCm VM with Docker">{`RUNS="cosmos3:bf16:v0.34.0 qwen38:bf16:v0.34.0" bash benchmark/amd-instinct/run_amd.sh
+# results: /mnt/bench/results; destroy the VM afterwards, it bills even when powered off`}</Code>
+          <Code title="6. Compare outputs">{`python benchmark/tools/compare_quality.py \\
   benchmark/results/result_h100_bf16.json \\
   benchmark/results/result_v6e-4-bf16.json benchmark/results/result_h100_fp8.json`}</Code>
           <p className="text-sm text-muted-foreground">
@@ -1115,7 +1293,8 @@ modal run modal_app.py --variant fp8         # optional reference`}</Code>
                   One run per backend, one workload shape (single image, 1,457 prompt tokens for Cosmos3-Super and 1,492
                   for Qwen3.8-27B, 150 output tokens).
                 </li>
-                <li>Qwen3.8-27B has TPU v6e results only; its H100 sweep is pending.</li>
+                <li>Qwen3.8-27B has TPU v6e and MI325X results; its H100 sweep is pending.</li>
+                <li>The MI325X FP8 run is on vLLM 0.32, where BF16 outputs also drifted from the H100, so treat its quality figure with care.</li>
                 <li>Two replicas of two chips each could not run on v6e-4 with torch_tpu 0.2.0 and libtpu 0.0.50.</li>
                 <li>Outputs are capped at 150 tokens, so quality covers only the first three report sections.</li>
                 <li>Quality is agreement with H100 BF16, not accuracy against ground truth.</li>
@@ -1123,7 +1302,7 @@ modal run modal_app.py --variant fp8         # optional reference`}</Code>
                   A v6e-4 (four chips) is compared with one H100; the per-chip picture is different, and the cost per token
                   is the fairer headline.
                 </li>
-                <li>Prices are list prices on Nov 5, 2026 and change often, especially Spot.</li>
+                <li>Prices are list prices on Nov 5, 2026 (AMD: Dec 26, 2026) and change often, especially Spot.</li>
               </ul>
             </CardContent>
           </Card>

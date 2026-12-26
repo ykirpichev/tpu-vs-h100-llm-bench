@@ -22,6 +22,8 @@ export const COLORS = {
   cold: "#d97706",
   h100: "#5b8f00",
   fp8: "#9ca3af",
+  amd: "#c5221f",
+  amdFp8: "#e8a09e",
 }
 
 /** Headline peaks use the same concurrency range as the H100 sweep (1–128). */
@@ -35,15 +37,16 @@ export function peakOf(levels: Level[], key: keyof Level) {
 
 type Metric = "throughput" | "ttft" | "tpot"
 
-const METRICS: Record<Metric, { keys: [string, string, string]; unit: string; label: string }> = {
-  throughput: { keys: ["tpu", "h100", "h100fp8"], unit: "tok/s", label: "Output tokens per second" },
-  ttft: { keys: ["tpuTtft", "h100Ttft", "h100fp8Ttft"], unit: "s", label: "Time to first token, p50 (seconds)" },
-  tpot: { keys: ["tpuTpot", "h100Tpot", "h100fp8Tpot"], unit: "ms", label: "Time per output token, p50 (ms)" },
+const METRICS: Record<Metric, { keys: [string, string, string, string, string]; unit: string; label: string }> = {
+  throughput: { keys: ["tpu", "h100", "h100fp8", "amd", "amdFp8"], unit: "tok/s", label: "Output tokens per second" },
+  ttft: { keys: ["tpuTtft", "h100Ttft", "h100fp8Ttft", "amdTtft", "amdFp8Ttft"], unit: "s", label: "Time to first token, p50 (seconds)" },
+  tpot: { keys: ["tpuTpot", "h100Tpot", "h100fp8Tpot", "amdTpot", "amdFp8Tpot"], unit: "ms", label: "Time per output token, p50 (ms)" },
 }
 
 export function SweepChart({ metric, levels }: { metric: Metric; levels: Level[] }) {
   const m = METRICS[metric]
   const data = levels.map((l) => ({ ...l, label: String(l.concurrency) }))
+  const has = (k: string) => levels.some((l) => l[k as keyof Level] != null)
   return (
     <div className="h-80 w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -88,6 +91,29 @@ export function SweepChart({ metric, levels }: { metric: Metric; levels: Level[]
             dot={{ r: 3 }}
             connectNulls
           />
+          {has(m.keys[3]) && (
+            <Line
+              type="monotone"
+              dataKey={m.keys[3]}
+              name="1x MI325X, BF16"
+              stroke={COLORS.amd}
+              strokeWidth={2.5}
+              dot={{ r: 3 }}
+              connectNulls
+            />
+          )}
+          {has(m.keys[4]) && (
+            <Line
+              type="monotone"
+              dataKey={m.keys[4]}
+              name="1x MI325X, FP8 (reference)"
+              stroke={COLORS.amdFp8}
+              strokeWidth={2}
+              strokeDasharray="5 4"
+              dot={{ r: 3 }}
+              connectNulls
+            />
+          )}
         </LineChart>
       </ResponsiveContainer>
       <p className="sr-only">{m.label}</p>
@@ -141,10 +167,11 @@ export const PRICES = {
   tpuCud3y: 4.88,
   h100Gpu: 3.949,
   h100Modal: 5.73,
+  mi325x: 3.8,
 }
 
 export function costRowsFor(levels: Level[]): CostRow[] {
-  const best = (k: "tpu" | "h100" | "h100fp8") => peakOf(levels, k).value
+  const best = (k: "tpu" | "h100" | "h100fp8" | "amd" | "amdFp8") => peakOf(levels, k).value
   const tpu = best("tpu")
   const h100 = best("h100")
   const fp8 = best("h100fp8")
@@ -163,6 +190,8 @@ export function costRowsFor(levels: Level[]): CostRow[] {
       color: COLORS.h100,
     },
     { setup: "H100 FP8, GPU only (reference)", short: "H100 FP8", hourly: PRICES.h100Gpu, tps: fp8, color: COLORS.fp8 },
+    { setup: "MI325X BF16, DigitalOcean on-demand (as run)", short: "MI325X BF16", hourly: PRICES.mi325x, tps: best("amd"), color: COLORS.amd },
+    { setup: "MI325X FP8, DigitalOcean on-demand (reference)", short: "MI325X FP8", hourly: PRICES.mi325x, tps: best("amdFp8"), color: COLORS.amdFp8 },
   ]
   return rows.filter((r) => r.tps > 0).map((r) => ({ ...r, perM: perMillion(r.hourly, r.tps) }))
 }

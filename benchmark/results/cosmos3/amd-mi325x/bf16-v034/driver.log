@@ -1,0 +1,6 @@
+[2026-12-26T06:38:41Z] cosmos3-amd-bf16-v034: weights
+[2026-12-26T06:39:43Z] cosmos3-amd-bf16-v034: serve
+[2026-12-26T06:41:44Z] cosmos3-amd-bf16-v034: ready after 121 s
+[2026-12-26T06:41:44Z] cosmos3-amd-bf16-v034: unscored warm pass
+[2026-12-26T06:45:59Z] cosmos3-amd-bf16-v034: scored sweep
+[2026-12-26T06:51:37Z] cosmos3-amd-bf16-v034: finished

@@ -1,0 +1,6 @@
+[2026-12-26T06:51:38Z] qwen38-amd-bf16-v034: weights
+[2026-12-26T06:52:06Z] qwen38-amd-bf16-v034: serve
+[2026-12-26T06:54:13Z] qwen38-amd-bf16-v034: ready after 127 s
+[2026-12-26T06:54:13Z] qwen38-amd-bf16-v034: unscored warm pass
+[2026-12-26T06:58:03Z] qwen38-amd-bf16-v034: scored sweep
+[2026-12-26T07:03:09Z] qwen38-amd-bf16-v034: finished

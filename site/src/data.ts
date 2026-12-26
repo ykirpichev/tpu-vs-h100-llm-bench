@@ -13,13 +13,19 @@ export type Level = {
   tpuTpot: number | null
   h100Tpot: number | null
   h100fp8Tpot: number | null
+  amd: number | null
+  amdFp8: number | null
+  amdTtft: number | null
+  amdFp8Ttft: number | null
+  amdTpot: number | null
+  amdFp8Tpot: number | null
 }
 
-export type Example = { file: string; source: string; tpu: string; h100: string | null; fp8: string | null }
+export type Example = { file: string; source: string; tpu: string; h100: string | null; fp8: string | null; amd: string | null }
 
 export type Quality = { images: number; exact_match: string; mean_char_similarity: number; mean_identical_prefix_frac: number; field_agreement: string }
 
-export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality }; examples: Example[]; promptTokens: number | null; h100Pending: boolean }
+export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality }; examples: Example[]; promptTokens: number | null; h100Pending: boolean }
 
 export const results: Record<string, ModelData> = {
   "cosmos3": {
@@ -36,7 +42,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": 0.178,
         "tpuTpot": 14.59,
         "h100Tpot": 24.258,
-        "h100fp8Tpot": 13.886
+        "h100fp8Tpot": 13.886,
+        "amd": 59.642,
+        "amdFp8": 86.626,
+        "amdTtft": 0.213,
+        "amdFp8Ttft": 0.146,
+        "amdTpot": 15.446,
+        "amdFp8Tpot": 10.642
       },
       {
         "concurrency": 8,
@@ -50,7 +62,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": 0.793,
         "tpuTpot": 17.285,
         "h100Tpot": 26.799,
-        "h100fp8Tpot": 15.801
+        "h100fp8Tpot": 15.801,
+        "amd": 266.671,
+        "amdFp8": 387.106,
+        "amdTtft": 1.098,
+        "amdFp8Ttft": 0.76,
+        "amdTpot": 22.741,
+        "amdFp8Tpot": 15.559
       },
       {
         "concurrency": 16,
@@ -64,7 +82,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": 1.361,
         "tpuTpot": 20.511,
         "h100Tpot": 32.375,
-        "h100fp8Tpot": 18.614
+        "h100fp8Tpot": 18.614,
+        "amd": 391.682,
+        "amdFp8": 556.739,
+        "amdTtft": 2.08,
+        "amdFp8Ttft": 1.412,
+        "amdTpot": 27.429,
+        "amdFp8Tpot": 19.333
       },
       {
         "concurrency": 32,
@@ -78,7 +102,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": 2.051,
         "tpuTpot": 28.411,
         "h100Tpot": 44.198,
-        "h100fp8Tpot": 29.142
+        "h100fp8Tpot": 29.142,
+        "amd": 502.838,
+        "amdFp8": 708.775,
+        "amdTtft": 2.968,
+        "amdFp8Ttft": 2.05,
+        "amdTpot": 43.456,
+        "amdFp8Tpot": 31.229
       },
       {
         "concurrency": 64,
@@ -92,7 +122,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": 2.333,
         "tpuTpot": 46.477,
         "h100Tpot": 43.182,
-        "h100fp8Tpot": 55.422
+        "h100fp8Tpot": 55.422,
+        "amd": 583.248,
+        "amdFp8": 819.043,
+        "amdTtft": 3.056,
+        "amdFp8Ttft": 2.12,
+        "amdTpot": 88.371,
+        "amdFp8Tpot": 63.151
       },
       {
         "concurrency": 128,
@@ -106,7 +142,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": 4.81,
         "tpuTpot": 83.457,
         "h100Tpot": 43.226,
-        "h100fp8Tpot": 94.84
+        "h100fp8Tpot": 94.84,
+        "amd": 643.608,
+        "amdFp8": 903.571,
+        "amdTtft": 3.144,
+        "amdFp8Ttft": 2.158,
+        "amdTpot": 176.708,
+        "amdFp8Tpot": 125.639
       },
       {
         "concurrency": 192,
@@ -120,7 +162,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": null,
         "tpuTpot": 85.723,
         "h100Tpot": null,
-        "h100fp8Tpot": null
+        "h100fp8Tpot": null,
+        "amd": null,
+        "amdFp8": null,
+        "amdTtft": null,
+        "amdFp8Ttft": null,
+        "amdTpot": null,
+        "amdFp8Tpot": null
       },
       {
         "concurrency": 256,
@@ -134,7 +182,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": null,
         "tpuTpot": 86.602,
         "h100Tpot": null,
-        "h100fp8Tpot": null
+        "h100fp8Tpot": null,
+        "amd": null,
+        "amdFp8": null,
+        "amdTtft": null,
+        "amdFp8Ttft": null,
+        "amdTpot": null,
+        "amdFp8Tpot": null
       }
     ],
     "quality": {
@@ -158,6 +212,34 @@ export const results: Record<string, ModelData> = {
         "mean_char_similarity": 0.804,
         "mean_identical_prefix_frac": 0.366,
         "field_agreement": "172/233 (73.8%)"
+      },
+      "amd": {
+        "images": 24,
+        "exact_match": "11/24",
+        "mean_char_similarity": 0.876,
+        "mean_identical_prefix_frac": 0.708,
+        "field_agreement": "232/255 (91.0%)"
+      },
+      "amdFp8": {
+        "images": 24,
+        "exact_match": "0/24",
+        "mean_char_similarity": 0.574,
+        "mean_identical_prefix_frac": 0.3,
+        "field_agreement": "126/167 (75.4%)"
+      },
+      "amd032": {
+        "images": 24,
+        "exact_match": "1/24",
+        "mean_char_similarity": 0.647,
+        "mean_identical_prefix_frac": 0.311,
+        "field_agreement": "136/197 (69.0%)"
+      },
+      "h100v034": {
+        "images": 24,
+        "exact_match": "11/24",
+        "mean_char_similarity": 0.905,
+        "mean_identical_prefix_frac": 0.772,
+        "field_agreement": "239/259 (92.3%)"
       }
     },
     "examples": [
@@ -166,14 +248,16 @@ export const results: Record<string, ModelData> = {
         "source": "000_02678d04_315969912349927217.jpg",
         "tpu": "1. Environment and context\n- Road type: urban street\n- Setting: urban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, asphalt with some cracks\n\n2. Road layout and drivable space\n- Number of lanes visible: one lane in each direction\n- Ego lane position: center\n- Lane markings: double yellow lines separating opposing traffic\n- Presence of crosswalks, stop lines, bike lanes, medians, curbs, shoulders, and on-street parking: none observed\n- Upcoming geometry: straight\n- Obstructions: none observed\n\n3. Traffic control\n- Traffic lights: multiple traffic lights visible ahead, states not clearly discernible",
         "h100": "1. Environment and context\n- Road type: urban street\n- Setting: urban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, asphalt with some cracks\n\n2. Road layout and drivable space\n- Number of lanes visible: one lane in each direction\n- Ego lane position: center\n- Lane markings: double yellow lines in the center, solid white lines on the edges\n- Presence of crosswalks, stop lines, bike lanes, medians, curbs, shoulders, and on-street parking: none observed\n- Upcoming geometry: straight\n- Obstructions: none observed\n\n3. Traffic control\n- Traffic lights: yellow light ahead\n",
-        "fp8": "1. Environment and context\n- Road type: urban street\n- Setting: urban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, cracked asphalt\n\n2. Road layout and drivable space\n- Number of lanes visible in the ego direction and in the opposing direction: one lane in each direction\n- Which lane the ego vehicle appears to occupy: right lane\n- Lane markings: double yellow lines separating opposing traffic\n- Presence of crosswalks, stop lines, bike lanes, medians, curbs, shoulders, and on-street parking: none observed\n- Upcoming geometry: straight\n- Any obstruction that reduces the drivable area: none observed\n\n3."
+        "fp8": "1. Environment and context\n- Road type: urban street\n- Setting: urban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, cracked asphalt\n\n2. Road layout and drivable space\n- Number of lanes visible in the ego direction and in the opposing direction: one lane in each direction\n- Which lane the ego vehicle appears to occupy: right lane\n- Lane markings: double yellow lines separating opposing traffic\n- Presence of crosswalks, stop lines, bike lanes, medians, curbs, shoulders, and on-street parking: none observed\n- Upcoming geometry: straight\n- Any obstruction that reduces the drivable area: none observed\n\n3.",
+        "amd": "1. Environment and context\n- Road type: urban street\n- Setting: urban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, asphalt with some cracks\n\n2. Road layout and drivable space\n- Number of lanes visible: two lanes in the ego direction, one lane in the opposing direction\n- Ego lane position: center\n- Lane markings: double yellow lines separating opposing traffic, white lines marking lane boundaries\n- Presence of crosswalks, stop lines, bike lanes, medians, curbs, shoulders, and on-street parking: none observed\n- Upcoming geometry: straight\n- Obstructions: none observed\n\n3. Traffic control\n-"
       },
       {
         "file": "012.jpg",
         "source": "012_15ec0778_315970267899927219.jpg",
         "tpu": "1. Environment and context\n- Road type: urban street\n- Setting: urban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, asphalt with some cracks and patches\n\n2. Road layout and drivable space\n- Number of lanes visible: two lanes in the ego direction, one lane in the opposing direction\n- Ego lane position: center\n- Lane markings: solid yellow line on the left, dashed white line separating lanes\n- Presence of crosswalks, stop lines, bike lanes, medians, curbs, shoulders, and on-street parking: none observed\n- Upcoming geometry: straight\n- Obstructions: none observed\n\n3. Traffic control",
         "h100": "1. Environment and context\n- Road type: urban street\n- Setting: urban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, asphalt with some cracks\n\n2. Road layout and drivable space\n- Number of lanes visible: two lanes in the ego direction, one lane in the opposing direction\n- Ego lane position: center\n- Lane markings: solid yellow line on the left, dashed white line separating lanes\n- Presence of crosswalks, stop lines, bike lanes, medians, curbs, shoulders, and on-street parking: none observed\n- Upcoming geometry: straight\n- Obstructions: none observed\n\n3. Traffic control\n-",
-        "fp8": "1. Environment and context\n- Road type: residential street\n- Setting: suburban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, asphalt with some cracks\n\n2. Road layout and drivable space\n- Number of lanes visible: one lane in each direction\n- Ego lane position: center\n- Lane markings: solid yellow line on the left, faded white line on the right\n- Presence of crosswalks: none visible\n- Presence of stop lines: none visible\n- Presence of bike lanes: none visible\n- Presence of medians: none visible\n- Presence of curbs: yes, on both sides\n- Presence of shoulders: yes, on"
+        "fp8": "1. Environment and context\n- Road type: residential street\n- Setting: suburban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, asphalt with some cracks\n\n2. Road layout and drivable space\n- Number of lanes visible: one lane in each direction\n- Ego lane position: center\n- Lane markings: solid yellow line on the left, faded white line on the right\n- Presence of crosswalks: none visible\n- Presence of stop lines: none visible\n- Presence of bike lanes: none visible\n- Presence of medians: none visible\n- Presence of curbs: yes, on both sides\n- Presence of shoulders: yes, on",
+        "amd": "1. Environment and context\n- Road type: urban street\n- Setting: urban\n- Time of day: day\n- Weather and visibility: clear, good visibility\n- Road surface: dry, asphalt with some cracks and patches\n\n2. Road layout and drivable space\n- Number of lanes visible: two lanes in the ego direction, one lane in the opposing direction\n- Ego lane position: center\n- Lane markings: solid yellow line on the left, dashed white line separating lanes\n- Presence of crosswalks, stop lines, bike lanes, medians, curbs, shoulders, and on-street parking: none observed\n- Upcoming geometry: straight\n- Obstructions: none observed\n\n3. Traffic control"
       }
     ],
     "promptTokens": 1457,
@@ -193,7 +277,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": null,
         "tpuTpot": 12.248,
         "h100Tpot": null,
-        "h100fp8Tpot": null
+        "h100fp8Tpot": null,
+        "amd": 60.623,
+        "amdFp8": null,
+        "amdTtft": 0.185,
+        "amdFp8Ttft": null,
+        "amdTpot": 15.372,
+        "amdFp8Tpot": null
       },
       {
         "concurrency": 8,
@@ -207,7 +297,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": null,
         "tpuTpot": 14.118,
         "h100Tpot": null,
-        "h100fp8Tpot": null
+        "h100fp8Tpot": null,
+        "amd": 272.774,
+        "amdFp8": null,
+        "amdTtft": 1.056,
+        "amdFp8Ttft": null,
+        "amdTpot": 22.415,
+        "amdFp8Tpot": null
       },
       {
         "concurrency": 16,
@@ -221,7 +317,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": null,
         "tpuTpot": 17.44,
         "h100Tpot": null,
-        "h100fp8Tpot": null
+        "h100fp8Tpot": null,
+        "amd": 413.107,
+        "amdFp8": null,
+        "amdTtft": 1.765,
+        "amdFp8Ttft": null,
+        "amdTpot": 26.522,
+        "amdFp8Tpot": null
       },
       {
         "concurrency": 32,
@@ -235,7 +337,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": null,
         "tpuTpot": 25.786,
         "h100Tpot": null,
-        "h100fp8Tpot": null
+        "h100fp8Tpot": null,
+        "amd": 562.64,
+        "amdFp8": null,
+        "amdTtft": 2.413,
+        "amdFp8Ttft": null,
+        "amdTpot": 40.368,
+        "amdFp8Tpot": null
       },
       {
         "concurrency": 64,
@@ -249,7 +357,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": null,
         "tpuTpot": 42.691,
         "h100Tpot": null,
-        "h100fp8Tpot": null
+        "h100fp8Tpot": null,
+        "amd": 675.82,
+        "amdFp8": null,
+        "amdTtft": 2.541,
+        "amdFp8Ttft": null,
+        "amdTpot": 76.695,
+        "amdFp8Tpot": null
       },
       {
         "concurrency": 128,
@@ -263,7 +377,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": null,
         "tpuTpot": 78.829,
         "h100Tpot": null,
-        "h100fp8Tpot": null
+        "h100fp8Tpot": null,
+        "amd": 736.819,
+        "amdFp8": null,
+        "amdTtft": 2.563,
+        "amdFp8Ttft": null,
+        "amdTpot": 155.165,
+        "amdFp8Tpot": null
       },
       {
         "concurrency": 192,
@@ -277,7 +397,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": null,
         "tpuTpot": 116.138,
         "h100Tpot": null,
-        "h100fp8Tpot": null
+        "h100fp8Tpot": null,
+        "amd": null,
+        "amdFp8": null,
+        "amdTtft": null,
+        "amdFp8Ttft": null,
+        "amdTpot": null,
+        "amdFp8Tpot": null
       },
       {
         "concurrency": 256,
@@ -291,7 +417,13 @@ export const results: Record<string, ModelData> = {
         "h100fp8Ttft": null,
         "tpuTpot": 147.852,
         "h100Tpot": null,
-        "h100fp8Tpot": null
+        "h100fp8Tpot": null,
+        "amd": null,
+        "amdFp8": null,
+        "amdTtft": null,
+        "amdFp8Ttft": null,
+        "amdTpot": null,
+        "amdFp8Tpot": null
       }
     ],
     "quality": {},
@@ -301,14 +433,16 @@ export const results: Record<string, ModelData> = {
         "source": "000_02678d04_315969912349927217.jpg",
         "tpu": "**Summary:** Urban street on a bridge with clear weather, light traffic, and a visible intersection ahead.\n\n1. **Environment and context**\n- Road type: Urban street\n- Setting: Urban\n- Time of day: Day\n- Weather and visibility: Clear, good visibility\n- Road surface: Dry, damaged (visible cracks and patching)\n\n2. **Road layout and drivable space**\n- Number of lanes: Two lanes visible in the ego direction, one lane in the opposing direction.\n- Ego lane: Rightmost lane.\n- Lane markings: Double yellow line separating opposing traffic; faded white lines separating ego lanes.\n- Features: Curbs on both sides, no visible bike lanes or med",
         "h100": null,
-        "fp8": null
+        "fp8": null,
+        "amd": "**Summary:** Urban street on a bridge with clear weather, light traffic, and a visible intersection ahead.\n\n1. **Environment and context**\n- Road type: Urban street\n- Setting: Urban\n- Time of day: Day\n- Weather and visibility: Clear, good visibility\n- Road surface: Dry, damaged (visible cracks and patching)\n\n2. **Road layout and drivable space**\n- Number of lanes: Two lanes visible (one per direction)\n- Ego lane: Rightmost lane\n- Lane markings: Double yellow line separating opposing traffic\n- Features: Curbs on both sides, bridge structure overhead\n- Upcoming geometry: Straight, intersection ahead\n- Obstructions: None observed\n\n3"
       },
       {
         "file": "012.jpg",
         "source": "012_15ec0778_315970267899927219.jpg",
         "tpu": "**Summary:** Clear suburban street with parked cars on the right and no immediate traffic ahead.\n\n1. **Environment and context**\n- Road type: urban street\n- Setting: suburban\n- Time of day: day\n- Weather and visibility: clear, good\n- Road surface: dry\n\n2. **Road layout and drivable space**\n- Number of lanes: 1 lane in ego direction, 1 lane in opposing direction\n- Ego lane position: center\n- Lane markings: solid yellow line on the left, faded or missing on the right\n- Features: curbs, on-street parking on the right\n- Upcoming geometry: straight\n- Obstruction: none observed\n\n3. **Traffic control",
         "h100": null,
-        "fp8": null
+        "fp8": null,
+        "amd": "**Summary:** Clear suburban street with parked cars on the right and no immediate traffic ahead.\n\n1. **Environment and context**\n- Road type: urban street\n- Setting: suburban\n- Time of day: day\n- Weather and visibility: clear, good\n- Road surface: dry\n\n2. **Road layout and drivable space**\n- Number of lanes: 1 lane in ego direction, 1 lane in opposing direction\n- Ego lane position: center\n- Lane markings: solid yellow line on the left, faded or missing on the right\n- Features: curbs, on-street parking on the right\n- Upcoming geometry: straight\n- Obstruction: none observed\n\n3. **Traffic control"
       }
     ],
     "promptTokens": 1492,

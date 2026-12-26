@@ -1,8 +1,8 @@
 /** List prices as of Nov 5, 2026. $/1M uses each model's measured peak output tok/s. */
 
-export type PeakKey = "cosmosTpu" | "cosmosTpuNov5" | "cosmosH100" | "cosmosFp8" | "qwenTpu" | "qwenTpuNov5"
+export type PeakKey = "cosmosTpu" | "cosmosTpuNov5" | "cosmosH100" | "cosmosFp8" | "qwenTpu" | "qwenTpuNov5" | "cosmosAmd" | "cosmosAmdFp8" | "qwenAmd"
 
-/** Warm sweeps, concurrency 1–128: TPU on vLLM TorchTPU 0.34.0 (Dec 19, 2026), H100 on vLLM 0.32.0 (Dec 20). *Nov5 = first published TPU sweep. */
+/** Warm sweeps, concurrency 1–128: TPU on vLLM TorchTPU 0.34.0 (Dec 19, 2026), H100 on vLLM 0.32.0 (Dec 20), MI325X on vLLM 0.34.0 (Dec 26; FP8 on 0.32.0). *Nov5 = first published TPU sweep. */
 export const PEAKS: Record<PeakKey, number> = {
   cosmosTpu: 1250.208,
   cosmosTpuNov5: 828.434,
@@ -10,11 +10,14 @@ export const PEAKS: Record<PeakKey, number> = {
   cosmosFp8: 951.025,
   qwenTpu: 1474.122,
   qwenTpuNov5: 644.426,
+  cosmosAmd: 643.608,
+  cosmosAmdFp8: 903.571,
+  qwenAmd: 736.819,
 }
 
 export type PriceTier = {
   id: string
-  group: "tpu" | "h100-modal" | "h100-gcp"
+  group: "tpu" | "h100-modal" | "h100-gcp" | "amd"
   label: string
   hourly: number
   unit: string
@@ -141,6 +144,17 @@ export const TIERS: PriceTier[] = [
     source: "https://cloud.google.com/products/compute/pricing/accelerator-optimized ($38.864383195 / 8)",
     verified: true,
   },
+  {
+    id: "do-mi325x",
+    group: "amd",
+    label: "MI325X DigitalOcean on-demand (as run)",
+    hourly: 3.8,
+    unit: "1x MI325X VM / h (20 vCPU, 160 GB RAM)",
+    region: "nyc2, tor1",
+    source: "DigitalOcean API size gpu-mi325x1-256gb, read Dec 26, 2026",
+    verified: true,
+    note: "Whole VM price, including CPU, memory and local disk.",
+  },
 ]
 
 export function perMillion(hourly: number, tokPerSec: number): number {
@@ -175,5 +189,10 @@ export const STUDY_SPEND = {
     label: "≈ $5.50",
     detail: "Dec 20 H100 warm re-runs on Modal (BF16 v0.32, BF16 v0.34, FP8): ≈57 container-minutes × $5.73/h",
   },
-  total: { usd: 19.24, label: "≈ $19.20", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
+  amd: {
+    usd: 15.5,
+    label: "≈ $15.50",
+    detail: "Dec 26 MI325X VMs on DigitalOcean, main runs, checks and tuning: 4 h 5 min × $3.80/h",
+  },
+  total: { usd: 34.74, label: "≈ $34.70", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
 } as const

@@ -1,6 +1,6 @@
-# TPU v6e vs H100: serving Cosmos3-Super and Qwen3.8-27B
+# TPU v6e vs H100 vs MI325X: serving Cosmos3-Super and Qwen3.8-27B
 
-A TPU Builders study. We served two vision-language models on a 4-chip Cloud TPU v6e with vLLM TorchTPU and on a single NVIDIA H100 with vLLM: NVIDIA's Cosmos3-Super Reasoner, a dense 33B model, and Qwen3.8-27B, a hybrid Gated DeltaNet and full-attention model. Both sides run in BF16 with the same flags, images, prompt and load generator. The Qwen3.8-27B H100 run is still pending, so that model has TPU results only.
+A TPU Builders study. We served two vision-language models on a 4-chip Cloud TPU v6e with vLLM TorchTPU and on a single NVIDIA H100 with vLLM: NVIDIA's Cosmos3-Super Reasoner, a dense 33B model, and Qwen3.8-27B, a hybrid Gated DeltaNet and full-attention model. Both sides run in BF16 with the same flags, images, prompt and load generator. The Qwen3.8-27B H100 run is still pending, so that model has TPU and AMD results only. On Dec 26 we added a single AMD Instinct MI325X for both models.
 
 **Site (one page):** https://ykirpichev.github.io/tpu-vs-h100-llm-bench/ — TLDR, the Dec 19 update, pricing tiers, results, setup, method and lessons, with a switch between the two models.
 
@@ -8,8 +8,9 @@ A TPU Builders study. We served two vision-language models on a 4-chip Cloud TPU
 
 - **Cosmos3-Super:** TPU v6e-4 reaches **1,250 tok/s** (concurrency 128) vs **446 tok/s** on 1× H100 BF16, 2.8×, both measured warm. That is **$0.60 / 1M** output tokens on v6e Spot ($0.671/chip-h → $2.68/h) vs **$2.46 / 1M** on Modal H100 GPU-only ($3.949/h).
 - **Qwen3.8-27B:** TPU v6e-4 reaches **1,474 tok/s** (concurrency 128) → **$0.51 / 1M** on Spot. The H100 run is still pending.
+- **AMD MI325X (new, Dec 26):** one GPU reaches **644 tok/s** on Cosmos3-Super ($1.64 / 1M) and **737 tok/s** on Qwen3.8-27B ($1.43 / 1M) in BF16 at $3.80/h on-demand. See [Results: AMD Instinct MI325X](#results-amd-instinct-mi325x-dec-26-2026).
 - **Updated Dec 19, 2026:** the first published numbers (828 and 644 tok/s) were measured while TorchTPU was still compiling. All TPU numbers now come from a warmed-up server on vLLM TorchTPU 0.34. See [Update: warm XLA cache](#update-warm-xla-cache-dec-19-2026).
-- **Overall study spend (estimate):** **≈ $19.20** — Cosmos TPU ≈ $3.40, Qwen TPU ≈ $1.31, Cosmos H100 Modal ≈ $2.03 (Nov 5), ≈ $7.00 of Spot v6e-4 for the Dec 19 TPU re-runs and ≈ $5.50 of Modal H100 for the Dec 20 H100 re-runs. Estimates from logs and result JSON × list prices, not a billing export.
+- **Overall study spend (estimate):** **≈ $34.70** — Cosmos TPU ≈ $3.40, Qwen TPU ≈ $1.31, Cosmos H100 Modal ≈ $2.03 (Nov 5), ≈ $7.00 of Spot v6e-4 for the Dec 19 TPU re-runs and ≈ $5.50 of Modal H100 for the Dec 20 H100 re-runs and ≈ $15.50 for the Dec 26 AMD runs. Estimates from logs and result JSON × list prices, not a billing export.
 
 ## Update: warm XLA cache (Dec 19, 2026)
 
@@ -99,6 +100,52 @@ The warm TPU peaks at 1,474 output tok/s at concurrency 128, which is $0.51 per 
 
 The H100 BF16 sweep for this model has not been run yet. There are no H100 throughput, cost or output-agreement numbers for Qwen3.8-27B until it is. Raw data is in `benchmark/results/qwen38/`.
 
+## Results: AMD Instinct MI325X (Dec 26, 2026)
+
+One MI325X (256 GB) on a DigitalOcean on-demand VM at $3.80/h, with the same client, images, prompt, serving flags and warm pass as the H100. BF16 is on vLLM 0.34 (ROCm image); FP8 is on 0.32. Every request in every scored level succeeded.
+
+| Concurrency | Cosmos3-Super BF16, tok/s | TTFT p50 | Per-token p50 | Cosmos3-Super FP8, tok/s | Qwen3.8-27B BF16, tok/s | TTFT p50 | Per-token p50 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 60 | 0.21 s | 15.4 ms | 87 | 61 | 0.18 s | 15.4 ms |
+| 8 | 267 | 1.10 s | 22.7 ms | 387 | 273 | 1.06 s | 22.4 ms |
+| 16 | 392 | 2.08 s | 27.4 ms | 557 | 413 | 1.76 s | 26.5 ms |
+| 32 | 503 | 2.97 s | 43.5 ms | 709 | 563 | 2.41 s | 40.4 ms |
+| 64 | 583 | 3.06 s | 88.4 ms | 819 | 676 | 2.54 s | 76.7 ms |
+| 128 | 644 | 3.14 s | 176.7 ms | 904 | 737 | 2.56 s | 155.2 ms |
+
+| Peak, concurrency ≤ 128 | Cosmos3-Super tok/s | $/1M | Qwen3.8-27B tok/s | $/1M |
+| --- | ---: | ---: | ---: | ---: |
+| 1x MI325X BF16, on-demand $3.80/h | 644 | $1.64 | 737 | $1.43 |
+| 1x MI325X FP8, on-demand (reference) | 904 | $1.17 | not run | – |
+| 1x H100 BF16, Modal GPU only $3.95/h | 446 | $2.46 | pending | – |
+| TPU v6e-4 BF16, on-demand $10.80/h | 1,250 | $2.40 | 1,474 | $2.04 |
+| TPU v6e-4 BF16, Spot $2.68/h | 1,250 | $0.60 | 1,474 | $0.51 |
+
+- **On-demand prices, like for like:** the MI325X costs about 30% less per token than the v6e-4 ($1.64 vs $2.40, and $1.43 vs $2.04). TPU Spot is still much cheaper than either.
+- **Against the H100:** 1.44× the BF16 throughput on Cosmos3-Super, because all 128 requests fit in memory (about 170 GiB of KV cache, against about 24 requests on the H100). In FP8 the H100 is slightly faster (951 vs 904).
+- **What limits it:** prompt processing, which tops out near 8,000 tokens/s on Cosmos3-Super in the server log. Memory does not limit this sweep.
+- **Output agreement with H100 BF16 (Cosmos3-Super), same speed in each case:** 91.0% of fields on vLLM 0.34, level with a second H100 run on 0.34 (92.3%). On 0.32 it was only 69.0%. Turning off AMD's AITER kernels there (`VLLM_ROCM_USE_AITER=0`, concurrency 1 only) gave 93.7%; restoring the tanh GELU that vLLM replaces on ROCm gave 72.6%, which points to the AITER kernels in the 0.32 image. The FP8 run (75.4%) used those same kernels.
+- **Cost of these runs:** about $7.20 (1 h 54 min of VM time).
+
+Raw data is in `benchmark/results/<model>/amd-mi325x/`; the driver is `benchmark/amd-instinct/run_amd.sh`, and `cloud-init.sh` runs it at first boot without SSH.
+
+### Tuning the MI325X (Dec 26, 2026)
+
+vLLM 0.34, 1x MI325X at $3.80/h, best level of each sweep up to concurrency 256 (512 for Qwen3.8-27B with the bigger batch). Output agreement is against H100 BF16.
+
+| Setup | Cosmos3-Super tok/s | $/1M | Fields matching H100 | Qwen3.8-27B tok/s | $/1M | Fields matching H100 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BF16, defaults (headline run, up to 128) | 644 | $1.64 | 91.0% | 737 | $1.43 | 77.2% |
+| BF16 + `--attention-backend ROCM_AITER_FA` | 716 | $1.47 | 89.3% | 810 | $1.30 | 73.9% |
+| BF16 + AITER attention, 32,768-token batch | 703 | $1.50 | 89.3% | 831 | $1.27 | 72.9% |
+| FP8 + AITER attention, 32,768-token batch | 1,050 | $1.01 | 78.9% | 1,163 | $0.91 | 70.0% |
+
+- **Prompt processing is the limit, not batch size.** At concurrency 128, AITER attention adds 6–7%. The bigger batch adds nothing there, and going from 128 to 256 requests adds about 5% while per-token latency roughly doubles or worse.
+- **FP8 is the largest gain** (+58% on Qwen3.8-27B against the headline run), with more changed outputs on both models.
+- `VLLM_ROCM_SHUFFLE_KV_CACHE_LAYOUT=1`, which AMD's guide suggests for high concurrency, crashes vLLM 0.34 at startup with both models.
+- Two H100 runs of Qwen3.8-27B on different vLLM versions agree on only about 72% of fields, so its 73–77% figures here are within that noise.
+- These runs cost about $8.30 (2 h 11 min of VM time). The run list is `benchmark/amd-instinct/tuning-runs.txt`.
+
 ## Repository layout
 
 ```
@@ -111,6 +158,7 @@ benchmark/
                            Flex-start race script, and run_warm_sweeps.sh for the Dec 19 re-runs
   tpu-vm/                  tpu_remote.sh and a driver for Cloud TPU API VMs
   h100-modal/              modal_app.py for the H100 side
+  amd-instinct/            run_amd.sh for a one-GPU ROCm VM, and cloud-init.sh to run it at first boot
   tools/compare_quality.py compares greedy outputs between backends
   results/                 raw sweep JSON for every backend (outputs are in the `samples` field);
                            <model>/warm/ holds the Dec 19 warm re-runs
@@ -156,10 +204,10 @@ The `Deploy site` workflow builds `site/` and publishes it to the `gh-pages` bra
 ## Caveats
 
 - There was one run per backend, with one workload shape: a single image, 1,457 prompt tokens for Cosmos3-Super or 1,492 for Qwen3.8-27B, and 150 output tokens.
-- Qwen3.8-27B has TPU v6e results only; its H100 comparison is pending.
+- Qwen3.8-27B has TPU v6e and MI325X results; its H100 comparison is pending.
 - Quality is measured as agreement with H100 BF16, not accuracy against ground truth, and only covers the first 150 tokens of each report.
 - The comparison is a four-chip TPU slice against one GPU, so cost per token is the fairer headline than raw speed.
-- Prices are list prices on Nov 5, 2026; Spot and Flex-start change often.
+- Prices are list prices on Nov 5, 2026 (AMD: Dec 26, 2026); Spot and Flex-start change often.
 - Cosmos3-Super warm runs used `max-num-seqs 256` (Nov 5: 128) so that levels above 128 could run.
 - Two replicas of two chips each could not run on v6e-4 with torch_tpu 0.2.0 and libtpu 0.0.50.
 
