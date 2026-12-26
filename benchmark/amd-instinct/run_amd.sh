@@ -32,7 +32,7 @@ setup() {
   if [ "$(ls "$DEST/img576" 2>/dev/null | wc -l)" -lt 64 ]; then
     command -v python3 >/dev/null && python3 -m venv --help >/dev/null 2>&1 || return 1
     python3 -m venv "$WORK/venv" && "$WORK/venv/bin/pip" install -q awscli pillow || return 1
-    PATH="$WORK/venv/bin:$PATH" DEST=$DEST bash "$REPO/benchmark/stage.sh" || return 1
+    PATH="$WORK/venv/bin:$PATH" DEST=$DEST bash "$REPO/benchmark/stage.sh" || { log "staging images failed"; return 1; }
   fi
   [ "$(ls "$DEST/img576" | wc -l)" -eq 64 ] || { log "expected 64 images"; return 1; }
   docker image inspect "$IMAGE" --format '{{json .RepoDigests}}' > "$OUT/image_digest.txt"
@@ -43,6 +43,7 @@ in_container() { docker exec "$NAME" "$@"; }
 run_one() {
   local model=$1 variant=$2 label="$1-amd-$2${TAG:+-$TAG}" dir
   dir=$OUT/$label; mkdir -p "$dir"
+  [ -f "$dir/finished" ] && { log "$label: already finished, skipping"; return 0; }
   local MODEL_REPO SERVED_NAME ALLOW_PATTERNS INSTALL_PLUGIN MODEL_ARGS EXTRA_BODY MODEL_DIR
   # shellcheck disable=SC1090
   source "$REPO/benchmark/models/$model.sh"
@@ -86,11 +87,24 @@ run_one() {
   in_container "${cmd[@]}" --out /out/result.json || return 1
   { in_container amd-smi static --asic --vram --driver || in_container rocm-smi; } > "$dir/gpu.txt" 2>&1
   { in_container amd-smi metric --mem-usage || true; in_container vllm --version; } >> "$dir/gpu.txt" 2>&1
+  touch "$dir/finished"
   log "$label: finished"
 }
 
-log "image $IMAGE, runs: $RUNS"
-if ! setup; then log "setup failed"; touch "$OUT/FAILED"; exit 1; fi
+# A VM started by cloud-init.sh has no SSH. After a failure, wait for a fix on the branch and start again;
+# finished runs and downloaded weights are kept.
+retry_on_push() {
+  [ "$REPO" = "$WORK/repo" ] || return 0
+  local old; old=$(git -C "$REPO" rev-parse HEAD)
+  log "waiting for a new commit after ${old:0:7}"
+  while sleep 20; do
+    git -C "$REPO" pull -q --ff-only || continue
+    [ "$(git -C "$REPO" rev-parse HEAD)" = "$old" ] || exec bash "$REPO/benchmark/amd-instinct/run_amd.sh"
+  done
+}
+
+log "image $IMAGE, runs: $RUNS, commit $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null)"
+if ! setup; then log "setup failed"; touch "$OUT/FAILED"; retry_on_push; exit 1; fi
 failed=0
 for r in $RUNS; do
   run_one "${r%%:*}" "${r##*:}" || { log "$r FAILED"; failed=1; }
@@ -98,3 +112,4 @@ for r in $RUNS; do
 done
 [ $failed = 0 ] && touch "$OUT/DONE" || touch "$OUT/FAILED"
 log "all runs attempted (failed=$failed)"
+[ $failed = 0 ] || retry_on_push
