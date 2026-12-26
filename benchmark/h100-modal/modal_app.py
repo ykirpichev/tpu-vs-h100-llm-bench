@@ -76,7 +76,7 @@ def vllm_image(ref: str) -> modal.Image:
 
 
 GPU = dict(gpu="H100", volumes={"/weights": vol, "/results": results_vol}, memory=131072, cpu=16)
-RUN_TIMEOUT_S = 40 * 60  # per suite run; also what the suite reserves from its GPU budget
+RUN_TIMEOUT_S = 25 * 60  # per suite run; also what the suite reserves from its GPU budget
 
 
 @app.function(image=dl_image, volumes={"/weights": vol}, timeout=3 * 3600, cpu=8, memory=16384)
@@ -209,6 +209,10 @@ for _name, _args in (("wide", WIDE), ("kv", KV)):
         f"bf16{_name}cache": _args + ["--enable-prefix-caching"],
         f"fp8{_name}cache": _args + ["--quantization", "fp8", "--enable-prefix-caching"],
     }
+# Batch size search: H100-sized settings, only --max-num-batched-tokens changes. 8k is "kv" and 16k is "wide" above.
+for _k in (4, 8, 16, 32):
+    _args = ["--gpu-memory-utilization", "0.97", "--max-num-seqs", "256", "--max-num-batched-tokens", str(_k * 1024)]
+    VARIANTS |= {f"bf16b{_k}k": _args, f"fp8b{_k}k": _args + ["--quantization", "fp8"]}
 TUNE_CONCURRENCY = {"bf16big": "1,64,128,256,512"}  # other tuning variants stop at 256, as on AMD
 
 # (model, variant, vLLM version), most informative first: if the budget runs out, the tail is skipped.
@@ -226,6 +230,14 @@ SUITES = {
         ("cosmos3", "fp8kv", "v034"),
         ("cosmos3", "bf16kv", "v034"),
         ("qwen38", "fp8wide", "v034"),
+    ],
+    "h100-batch": [
+        ("cosmos3", "fp8b16k", "v034"),
+        ("qwen38", "fp8b8k", "v034"),
+        ("qwen38", "bf16b32k", "v034"),
+        ("cosmos3", "fp8b4k", "v034"),
+        ("qwen38", "bf16b4k", "v034"),
+        ("cosmos3", "bf16b4k", "v034"),
     ],
 }
 
@@ -267,7 +279,11 @@ def suite(name: str, runs: list[tuple[str, str, str]], budget_s: int, lanes: int
             tuned = variant not in ("bf16", "fp8")
             p = PROFILES[model]
             fn = {"v032": bench_v032, "v034": bench_v034}[ver]
-            conc = TUNE_CONCURRENCY.get(variant, "1,64,128,256") if tuned else "1,8,16,32,64,128"
+            # Batch size does not change single-request outputs, so the search skips concurrency 1.
+            if name == "h100-batch":
+                conc = "32,64,128" if model == "cosmos3" else "64,128,256"
+            else:
+                conc = TUNE_CONCURRENCY.get(variant, "1,64,128,256") if tuned else "1,8,16,32,64,128"
             try:
                 res = fn.remote(p["dir"], p["served"], p["model_args"] + SHARED_ARGS + VARIANTS[variant], label, conc,
                                 p["extra_body"], warm_rounds=1 if tuned else None, out_dir=f"{root}/{label}")
