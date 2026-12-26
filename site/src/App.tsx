@@ -101,6 +101,7 @@ function ExampleViewer({ examples }: { examples: Example[] }) {
       color: "border-t-[#5b8f00]",
     },
     { title: "TPU v6e-4, BF16", text: ex.tpu, color: "border-t-[#1a73e8]" },
+    ...(ex.amd ? [{ title: "MI325X, BF16", text: ex.amd, color: "border-t-[#c5221f]" }] : []),
     ...(ex.fp8 ? [{ title: "H100, FP8", text: ex.fp8, color: "border-t-neutral-400" }] : []),
   ]
   const label = (e: Example) =>
@@ -138,7 +139,7 @@ function ExampleViewer({ examples }: { examples: Example[] }) {
             Argoverse 2 sensor val, ring_front_center, {ex.source}
           </figcaption>
         </figure>
-        <div className={`grid gap-3 ${panes.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+        <div className={`grid gap-3 ${panes.length === 3 ? "md:grid-cols-3" : panes.length === 4 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-2"}`}>
           {panes.map((p) => (
             <div key={p.title} className={`rounded-md border border-t-4 ${p.color} bg-neutral-50`}>
               <p className="border-b px-3 py-2 text-xs font-medium">{p.title}</p>
@@ -248,6 +249,8 @@ export default function App() {
   const { value: peakTpu, at: peakTpuAt } = peakOf(levels, "tpu")
   const { value: peakH100, at: peakH100At } = peakOf(levels, "h100")
   const { value: peakFp8, at: peakFp8At } = peakOf(levels, "h100fp8")
+  const { value: peakAmd, at: peakAmdAt } = peakOf(levels, "amd")
+  const { value: peakAmdFp8, at: peakAmdFp8At } = peakOf(levels, "amdFp8")
   const { value: peakCold, at: peakColdAt } = peakOf(levels, "tpuCold")
   const { value: peak032, at: peak032At } = peakOf(levels, "tpuWarm032")
   const tpuSpot = costRows.find((r) => r.short === "v6e-4 Spot")
@@ -511,12 +514,14 @@ export default function App() {
               <TabsTrigger value="tpu">TPU v6e-4</TabsTrigger>
               <TabsTrigger value="h100-modal">H100 Modal</TabsTrigger>
               <TabsTrigger value="h100-gcp">GCP A3 H100</TabsTrigger>
+              <TabsTrigger value="amd">AMD MI325X</TabsTrigger>
             </TabsList>
             {(
               [
                 ["tpu", "tpu", PEAKS.cosmosTpu, PEAKS.qwenTpu] as const,
                 ["h100-modal", "h100-modal", PEAKS.cosmosH100, null] as const,
                 ["h100-gcp", "h100-gcp", PEAKS.cosmosH100, null] as const,
+                ["amd", "amd", PEAKS.cosmosAmd, PEAKS.qwenAmd] as const,
               ] as const
             ).map(([tab, group, cosmosPeak, qwenPeak]) => (
               <TabsContent key={tab} value={tab} className="pt-4">
@@ -638,8 +643,10 @@ export default function App() {
                   <TableHead className="text-right">v6e-4 tok/s (warm)</TableHead>
                   <TableHead className="text-right">H100 BF16 tok/s</TableHead>
                   <TableHead className="text-right">H100 FP8 tok/s</TableHead>
-                  <TableHead className="text-right">TTFT p50, v6e-4 / H100 BF16</TableHead>
-                  <TableHead className="text-right">Per-token p50, v6e-4 / H100 BF16</TableHead>
+                  <TableHead className="text-right">MI325X BF16 tok/s</TableHead>
+                  {peakAmdFp8 > 0 && <TableHead className="text-right">MI325X FP8 tok/s</TableHead>}
+                  <TableHead className="text-right">TTFT p50, v6e-4 / H100 / MI325X (BF16)</TableHead>
+                  <TableHead className="text-right">Per-token p50, v6e-4 / H100 / MI325X (BF16)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -663,11 +670,21 @@ export default function App() {
                       <TableCell className="text-right text-muted-foreground">
                         {pending ? "pending" : l.concurrency > 128 ? "not run" : fmt(l.h100fp8)}
                       </TableCell>
+                      <TableCell className={`text-right ${l.amd != null && l.amd === peakAmd ? "font-semibold text-[#c5221f]" : ""}`}>
+                        {l.amd == null ? <span className="text-muted-foreground">not run</span> : fmt(l.amd)}
+                      </TableCell>
+                      {peakAmdFp8 > 0 && (
+                        <TableCell className="text-right text-muted-foreground">
+                          {l.amdFp8 == null ? "not run" : fmt(l.amdFp8)}
+                        </TableCell>
+                      )}
                       <TableCell className="text-right">
-                        {fmt(l.tpuTtft, 2)} s / {pending ? "pending" : l.h100Ttft == null ? "–" : `${fmt(l.h100Ttft, 2)} s`}
+                        {fmt(l.tpuTtft, 2)} s / {pending ? "pending" : l.h100Ttft == null ? "–" : `${fmt(l.h100Ttft, 2)} s`} /{" "}
+                        {l.amdTtft == null ? "–" : `${fmt(l.amdTtft, 2)} s`}
                       </TableCell>
                       <TableCell className="text-right">
-                        {fmt(l.tpuTpot, 1)} ms / {pending ? "pending" : l.h100Tpot == null ? "–" : `${fmt(l.h100Tpot, 1)} ms`}
+                        {fmt(l.tpuTpot, 1)} ms / {pending ? "pending" : l.h100Tpot == null ? "–" : `${fmt(l.h100Tpot, 1)} ms`} /{" "}
+                        {l.amdTpot == null ? "–" : `${fmt(l.amdTpot, 1)} ms`}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -677,7 +694,9 @@ export default function App() {
           <p className="text-sm text-muted-foreground">
             Peaks within concurrency 1–128: v6e-4 {fmt(peakTpu)} tok/s at {peakTpuAt};{" "}
             {pending ? "H100 BF16 run pending" : `H100 BF16 ${fmt(peakH100)} tok/s at ${peakH100At}`}
-            {peakFp8 > 0 ? `; H100 FP8 ${fmt(peakFp8)} tok/s at ${peakFp8At}` : ""}. Rows above 128 ran with max-num-seqs
+            {peakFp8 > 0 ? `; H100 FP8 ${fmt(peakFp8)} tok/s at ${peakFp8At}` : ""}
+            {peakAmd > 0 ? `; MI325X BF16 ${fmt(peakAmd)} tok/s at ${peakAmdAt}` : ""}
+            {peakAmdFp8 > 0 ? `; MI325X FP8 ${fmt(peakAmdFp8)} tok/s at ${peakAmdFp8At}` : ""}. Rows above 128 ran with max-num-seqs
             256 and are not used for the headline or cost.
           </p>
 
@@ -767,6 +786,11 @@ export default function App() {
                     ? [{ name: "TPU v6e-4, BF16, TorchTPU 0.32 (Nov 5)", q: data.quality.tpu032, strong: false }]
                     : []),
                   ...(data.quality.fp8 ? [{ name: "H100, FP8", q: data.quality.fp8, strong: false }] : []),
+                  ...(data.quality.amd ? [{ name: "MI325X, BF16", q: data.quality.amd, strong: true }] : []),
+                  ...(data.quality.amdFp8 ? [{ name: "MI325X, FP8", q: data.quality.amdFp8, strong: false }] : []),
+                  ...(data.quality.h100v034
+                    ? [{ name: "H100, BF16, vLLM 0.34 (same GPU, newer vLLM)", q: data.quality.h100v034, strong: false }]
+                    : []),
                 ].map(({ name, q, strong }) => (
                   <TableRow key={name}>
                     <TableCell className={strong ? "font-medium" : ""}>{name}</TableCell>

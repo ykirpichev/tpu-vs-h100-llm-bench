@@ -1,6 +1,6 @@
 /** List prices as of Nov 5, 2026. $/1M uses each model's measured peak output tok/s. */
 
-export type PeakKey = "cosmosTpu" | "cosmosTpuNov5" | "cosmosH100" | "cosmosFp8" | "qwenTpu" | "qwenTpuNov5"
+export type PeakKey = "cosmosTpu" | "cosmosTpuNov5" | "cosmosH100" | "cosmosFp8" | "qwenTpu" | "qwenTpuNov5" | "cosmosAmd" | "cosmosAmdFp8" | "qwenAmd"
 
 /** Warm sweeps, concurrency 1–128: TPU on vLLM TorchTPU 0.34.0 (Dec 19, 2026), H100 on vLLM 0.32.0 (Dec 20). *Nov5 = first published TPU sweep. */
 export const PEAKS: Record<PeakKey, number> = {
@@ -10,11 +10,14 @@ export const PEAKS: Record<PeakKey, number> = {
   cosmosFp8: 951.025,
   qwenTpu: 1474.122,
   qwenTpuNov5: 644.426,
+  cosmosAmd: 642.474,
+  cosmosAmdFp8: 904.0,
+  qwenAmd: 725.639,
 }
 
 export type PriceTier = {
   id: string
-  group: "tpu" | "h100-modal" | "h100-gcp"
+  group: "tpu" | "h100-modal" | "h100-gcp" | "amd"
   label: string
   hourly: number
   unit: string
@@ -140,6 +143,17 @@ export const TIERS: PriceTier[] = [
     region: "us-central1",
     source: "https://cloud.google.com/products/compute/pricing/accelerator-optimized ($38.864383195 / 8)",
     verified: true,
+  },
+  {
+    id: "do-mi325x",
+    group: "amd",
+    label: "MI325X DigitalOcean on-demand (as run)",
+    hourly: 3.8,
+    unit: "1x MI325X VM / h (20 vCPU, 160 GB RAM)",
+    region: "nyc2, tor1",
+    source: "DigitalOcean API size gpu-mi325x1-256gb, read Dec 26, 2026",
+    verified: true,
+    note: "Whole VM price, including CPU, memory and local disk.",
   },
 ]
 
