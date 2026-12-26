@@ -326,15 +326,6 @@ export const results: Record<string, ModelData> = {
         "ttft": 4.358,
         "tpot": 44.239,
         "agreement": "168/227 (74.0%)"
-      },
-      {
-        "name": "FP8, warm prompt cache",
-        "settings": "0.95 memory, 32,768-token batch, 512 requests",
-        "peak": 2941.482,
-        "at": 256,
-        "ttft": 1.518,
-        "tpot": 58.741,
-        "agreement": "167/224 (74.6%)"
       }
     ],
     "h100Pending": false
@@ -594,15 +585,6 @@ export const results: Record<string, ModelData> = {
         "ttft": null,
         "tpot": null,
         "agreement": null
-      },
-      {
-        "name": "BF16, warm prompt cache",
-        "settings": "0.97 memory, 16,384-token batch, 256 requests",
-        "peak": 783.112,
-        "at": 64,
-        "ttft": 4.872,
-        "tpot": 49.009,
-        "agreement": "163/193 (84.5%)"
       },
       {
         "name": "FP8, bigger batches",

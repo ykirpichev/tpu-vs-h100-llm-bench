@@ -220,17 +220,12 @@ SUITES = {
         ("cosmos3", "fp8big", "v034"),
         ("qwen38", "fp8big", "v034"),
         ("cosmos3", "bf16big", "v034"),
-        ("qwen38", "bf16cache", "v034"),
-        ("cosmos3", "fp8cache", "v034"),
-        ("cosmos3", "bf16cache", "v034"),
     ],
     "h100-sized": [
         ("qwen38", "bf16wide", "v034"),
         ("cosmos3", "fp8kv", "v034"),
-        ("qwen38", "bf16widecache", "v034"),
         ("cosmos3", "bf16kv", "v034"),
         ("qwen38", "fp8wide", "v034"),
-        ("cosmos3", "fp8kvcache", "v034"),
     ],
 }
 

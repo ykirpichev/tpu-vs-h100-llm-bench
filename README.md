@@ -140,11 +140,9 @@ vLLM 0.34, 1x MI325X at $3.80/h, best level of each sweep up to concurrency 256 
 | BF16 + `--attention-backend ROCM_AITER_FA` | 716 | $1.47 | 89.3% | 810 | $1.30 | 73.9% |
 | BF16 + AITER attention, 32,768-token batch | 703 | $1.50 | 89.3% | 831 | $1.27 | 72.9% |
 | FP8 + AITER attention, 32,768-token batch | 1,050 | $1.01 | 78.9% | 1,163 | $0.91 | 70.0% |
-| BF16 + AITER attention, warm prompt cache (best case) | 3,181 | $0.33 | 87.4% | 1,489 | $0.71 | 75.1% |
 
 - **Prompt processing is the limit, not batch size.** At concurrency 128, AITER attention adds 6–7%. The bigger batch adds nothing there, and going from 128 to 256 requests adds about 5% while per-token latency roughly doubles or worse.
-- **FP8 is the largest gain on uncached prompts** (+58% on Qwen3.8-27B against the headline run), with more changed outputs on both models.
-- **The warm-cache runs are a best case.** The client repeats the same 64 images, so whole prompts can come from the cache: up to 97% of prompt tokens on Cosmos3-Super and 56% on Qwen3.8-27B. Traffic with new images will gain much less.
+- **FP8 is the largest gain** (+58% on Qwen3.8-27B against the headline run), with more changed outputs on both models.
 - `VLLM_ROCM_SHUFFLE_KV_CACHE_LAYOUT=1`, which AMD's guide suggests for high concurrency, crashes vLLM 0.34 at startup with both models.
 - Two H100 runs of Qwen3.8-27B on different vLLM versions agree on only about 72% of fields, so its 73–77% figures here are within that noise.
 - These runs cost about $8.30 (2 h 11 min of VM time). The run list is `benchmark/amd-instinct/tuning-runs.txt`.
@@ -163,16 +161,12 @@ One H100 on Modal, vLLM 0.34 unless noted, same client, images and prompt. Each 
 | FP8, tuned for Cosmos | 0.97 / 8,192 / 256 | 953 | $1.15 | 79.4% | – | – | – |
 | FP8, tuned for Qwen | 0.97 / 16,384 / 256 | – | – | – | **1,138** | $0.96 | 66.5% |
 | FP8, AMD-sized | 0.95 / 32,768 / 512 | 871 | $1.26 | 74.0% | 1,130 | $0.97 | 66.5% |
-| Warm prompt cache, FP8 (best case) | 0.95 / 32,768 / 512 | 2,941 | $0.37 | 74.6% | not run | – | – |
-| Warm prompt cache, BF16 | 0.97 / 16,384 / 256 | not run | – | – | 783 | $1.40 | 84.5% |
 
 - **Cosmos3-Super:** BF16 is short of memory. Giving vLLM 97% of the GPU instead of 95% leaves room for about 27 requests and lifts the peak to 471 tok/s, 6% above the headline run and 10% above the same vLLM version.
 - **Cosmos3-Super:** FP8 is the setting that matters: 951–953 tok/s, about twice BF16, but only 74–79% of fields match BF16. A 32,768-token batch makes FP8 slower (871), because the bigger batch takes memory away from the KV cache.
-- **Cosmos3-Super:** The warm-cache run is a best case, not typical traffic. The client repeats the same 64 images, so whole prompts come from the cache and only the 150 output tokens are computed.
 - **Qwen3.8-27B:** In BF16 the H100 peaks at 815–818 tok/s whichever batch size is used. It fits about 82 requests at once, so the rest queue: time to first token goes from 2 s at concurrency 64 to 10 s at 128.
 - **Qwen3.8-27B:** FP8 with a 16,384-token batch reaches 1,138 tok/s, 40% more than BF16. Its reports are worded differently: 67% of fields match BF16, against 72% for the same GPU on vLLM 0.32.
-- **Qwen3.8-27B:** A warm prompt cache did not help. Fewer than 16% of prompt tokens were ever found in the cache, even though the client repeats the same 64 images, and caching left 43% less cache memory for running requests. The likely reason is space: the 64 prompts and the running requests together do not fit. The MI325X, with far more cache memory, reused 56% and reached 1,489 tok/s.
-- **What did not start:** BF16 with the AMD-sized settings, with or without prompt caching. Cosmos3-Super had under 1 GiB left for its KV cache, and Qwen3.8-27B had room for the state of at most 371 requests, not 512. The error lines are in the `FAILED.txt` files.
+- **What did not start:** BF16 with the AMD-sized settings. Cosmos3-Super had under 1 GiB left for its KV cache, and Qwen3.8-27B had room for the state of at most 371 requests, not 512. The error lines are in the `FAILED.txt` files.
 - **Cost of these runs:** about $12.00 (125 container-minutes at $5.73/h).
 
 Raw data is in `benchmark/results/<model>/h100-tuning/`. To repeat it: `modal run --detach modal_app.py --mode suite --suite-name h100-sized`.
@@ -237,6 +231,7 @@ The `Deploy site` workflow builds `site/` and publishes it to the `gh-pages` bra
 - There was one run per backend, with one workload shape: a single image, 1,457 prompt tokens for Cosmos3-Super or 1,492 for Qwen3.8-27B, and 150 output tokens.
 - Qwen3.8-27B formats its report less consistently than Cosmos3-Super, so its field agreement is lower between any two runs, including two H100 runs.
 - `compare_quality.py` now also reads bold field names, which Qwen3.8-27B uses in about half of its reports. Cosmos3-Super figures did not change.
+- Prompt (prefix) caching is off in every result here, on the TPU and both GPUs, so each request does its full prefill. "Warm" always means compiled programs. A few exploratory GPU runs with prompt caching on are kept in the `*cache*` result folders but are not reported, because the client repeats the same 64 images.
 - Quality is measured as agreement with H100 BF16, not accuracy against ground truth, and only covers the first 150 tokens of each report.
 - The comparison is a four-chip TPU slice against one GPU, so cost per token is the fairer headline than raw speed.
 - Prices are list prices on Nov 5, 2026 (AMD: Dec 26, 2026); Spot and Flex-start change often.

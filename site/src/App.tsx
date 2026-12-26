@@ -234,7 +234,6 @@ const AMD_TUNING: [string, number, number][] = [
   ["BF16, AITER attention", 716, 810],
   ["BF16, AITER attention, 32,768-token batch", 703, 831],
   ["FP8, AITER attention, 32,768-token batch", 1050, 1163],
-  ["BF16, AITER attention, warm prompt cache (best case)", 3181, 1489],
 ]
 
 /** Per-model notes for the Dec 19 warm-cache update. */
@@ -254,13 +253,10 @@ const H100_TUNING_NOTES: Record<ModelInfo["id"], string[]> = {
   cosmos3: [
     "BF16 is short of memory. Giving vLLM 97% of the GPU instead of 95% leaves room for about 27 requests and lifts the peak to 471 tok/s, 6% above the headline run and 10% above the same vLLM version.",
     "FP8 is the setting that matters: 951–953 tok/s, about twice BF16, but only 74–79% of fields match BF16. A 32,768-token batch makes FP8 slower (871), because the bigger batch takes memory away from the KV cache.",
-    "The warm-cache run is a best case, not typical traffic. The client repeats the same 64 images, so whole prompts come from the cache and only the 150 output tokens are computed.",
-    "Prompt caching with BF16 did not start with a 32,768-token batch either: under 1 GiB was left for the KV cache.",
   ],
   qwen38: [
     "In BF16 the H100 peaks at 815–818 tok/s whichever batch size is used. It fits about 82 requests at once, so the rest queue: time to first token goes from 2 s at concurrency 64 to 10 s at 128.",
     "FP8 with a 16,384-token batch reaches 1,138 tok/s, 40% more than BF16. Its reports are worded differently: 67% of fields match BF16, against 72% for the same GPU on vLLM 0.32.",
-    "A warm prompt cache did not help. Fewer than 16% of prompt tokens were ever found in the cache, even though the client repeats the same 64 images, and caching left 43% less cache memory for running requests. The likely reason is space: the 64 prompts and the running requests together do not fit. The MI325X, with far more cache memory, reused 56% and reached 1,489 tok/s.",
     "Settings sized for the MI325X (512 parallel requests) did not start in BF16: the H100 has room for the state of at most 371.",
   ],
 }
@@ -496,9 +492,8 @@ export default function App() {
             </Table>
           </div>
           <p className="max-w-3xl text-sm text-muted-foreground">
-            Bigger batches add little because prompt processing is the limit. FP8 is the largest gain on uncached prompts,
-            but it changes more of the output. The warm-cache row is a best case: the client repeats the same 64 images, so
-            whole prompts can come from the cache. The tuning sweeps went to 256 concurrent requests, or 512 for Qwen3.8-27B
+            Bigger batches add little because prompt processing is the limit. FP8 is the largest gain,
+            but it changes more of the output. Prompt caching is off in every run on this page. The tuning sweeps went to 256 concurrent requests, or 512 for Qwen3.8-27B
             with the bigger batch.
           </p>
           <p className="text-sm text-muted-foreground">
