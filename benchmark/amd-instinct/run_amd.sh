@@ -13,9 +13,10 @@ REPO=$(cd "$HERE/../.." && pwd)
 WORK=${WORK:-/mnt/bench}
 OUT=${OUT:-$WORK/results}
 IMAGE_REPO=${IMAGE_REPO:-vllm/vllm-openai-rocm}
-# model:variant:vLLM version. The v0.32.0 pass ran first; this is the follow-up pass on the same VM.
+# model:variant:vLLM version. Together these reproduce every run in benchmark/results/*/amd-mi325x.
 # bf16tanh and bf16noaiter are checks on why AMD outputs differ from H100 (see run_one).
-RUNS=${RUNS:-"cosmos3:bf16:v0.34.0 qwen38:bf16:v0.34.0 cosmos3:bf16tanh:v0.32.0 cosmos3:bf16noaiter:v0.32.0"}
+RUNS=${RUNS:-"cosmos3:bf16:v0.34.0 qwen38:bf16:v0.34.0 cosmos3:bf16:v0.32.0 qwen38:bf16:v0.32.0 \
+cosmos3:fp8:v0.32.0 cosmos3:bf16tanh:v0.32.0 cosmos3:bf16noaiter:v0.32.0"}
 CONCURRENCY=${CONCURRENCY:-1,8,16,32,64,128}
 ROUNDS=${ROUNDS:-3}
 READY_TIMEOUT=${READY_TIMEOUT:-3600}

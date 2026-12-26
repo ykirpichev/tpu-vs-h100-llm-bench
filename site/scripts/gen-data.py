@@ -21,7 +21,8 @@ MODELS = {
         "h100": "warm/h100-bf16-v032/result_h100-bf16-v032-warm.json",
         "fp8": "warm/h100-fp8-v032/result_h100-fp8-v032-warm.json",
         "h100v034": "warm/h100-bf16-v034/result_h100-bf16-v034-warm.json",
-        "amd": "amd-mi325x/bf16-v032/result_bf16-v032.json",
+        "amd": "amd-mi325x/bf16-v034/result_bf16-v034.json",
+        "amd032": "amd-mi325x/bf16-v032/result_bf16-v032.json",
         "amdFp8": "amd-mi325x/fp8-v032/result_fp8-v032.json",
         "examples": ["000_02678d04_315969912349927217.jpg", "012_15ec0778_315970267899927219.jpg"],
     },
@@ -32,7 +33,7 @@ MODELS = {
         "cold": "result_qwen38-v6e-4-bf16.json",
         "h100": "result_qwen38-h100-bf16.json",
         "fp8": "result_qwen38-h100-fp8.json",
-        "amd": "amd-mi325x/bf16-v032/result_bf16-v032.json",
+        "amd": "amd-mi325x/bf16-v034/result_bf16-v034.json",
         "examples": ["000_02678d04_315969912349927217.jpg", "012_15ec0778_315970267899927219.jpg"],
     },
 }
@@ -84,7 +85,8 @@ for model, cfg in MODELS.items():
             quality["tpu032"] = strip(compare(bp, cold_path))
         if fp:
             quality["fp8"] = strip(compare(bp, fp))
-        for key, path in (("amd", ap), ("amdFp8", afp), ("h100v034", load(model, "h100v034")[1])):
+        for key, path in (("amd", ap), ("amdFp8", afp), ("amd032", load(model, "amd032")[1]),
+                          ("h100v034", load(model, "h100v034")[1])):
             if path:
                 quality[key] = strip(compare(bp, path))
     examples = []
@@ -107,7 +109,7 @@ ts += "export type Level = {\n  concurrency: number\n" + "".join(
 ts += "export type Example = { file: string; source: string; tpu: string; h100: string | null; fp8: string | null; amd: string | null }\n\n"
 ts += ("export type Quality = { images: number; exact_match: string; mean_char_similarity: number; "
        "mean_identical_prefix_frac: number; field_agreement: string }\n\n")
-ts += ("export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; h100v034?: Quality }; examples: Example[]; "
+ts += ("export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality }; examples: Example[]; "
        "promptTokens: number | null; h100Pending: boolean }\n\n")
 ts += "export const results: Record<string, ModelData> = " + json.dumps(out, indent=2) + "\n"
 open(os.path.join(ROOT, "site", "src", "data.ts"), "w").write(ts)

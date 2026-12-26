@@ -2,7 +2,7 @@
 
 export type PeakKey = "cosmosTpu" | "cosmosTpuNov5" | "cosmosH100" | "cosmosFp8" | "qwenTpu" | "qwenTpuNov5" | "cosmosAmd" | "cosmosAmdFp8" | "qwenAmd"
 
-/** Warm sweeps, concurrency 1–128: TPU on vLLM TorchTPU 0.34.0 (Dec 19, 2026), H100 on vLLM 0.32.0 (Dec 20). *Nov5 = first published TPU sweep. */
+/** Warm sweeps, concurrency 1–128: TPU on vLLM TorchTPU 0.34.0 (Dec 19, 2026), H100 on vLLM 0.32.0 (Dec 20), MI325X on vLLM 0.34.0 (Dec 26; FP8 on 0.32.0). *Nov5 = first published TPU sweep. */
 export const PEAKS: Record<PeakKey, number> = {
   cosmosTpu: 1250.208,
   cosmosTpuNov5: 828.434,
@@ -10,9 +10,9 @@ export const PEAKS: Record<PeakKey, number> = {
   cosmosFp8: 951.025,
   qwenTpu: 1474.122,
   qwenTpuNov5: 644.426,
-  cosmosAmd: 642.474,
-  cosmosAmdFp8: 904.0,
-  qwenAmd: 725.639,
+  cosmosAmd: 643.608,
+  cosmosAmdFp8: 903.571,
+  qwenAmd: 736.819,
 }
 
 export type PriceTier = {
@@ -189,5 +189,10 @@ export const STUDY_SPEND = {
     label: "≈ $5.50",
     detail: "Dec 20 H100 warm re-runs on Modal (BF16 v0.32, BF16 v0.34, FP8): ≈57 container-minutes × $5.73/h",
   },
-  total: { usd: 19.24, label: "≈ $19.20", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
+  amd: {
+    usd: 7.2,
+    label: "≈ $7.20",
+    detail: "Dec 26 MI325X VM on DigitalOcean, all AMD runs and checks: 1 h 54 min × $3.80/h",
+  },
+  total: { usd: 26.44, label: "≈ $26.40", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
 } as const
