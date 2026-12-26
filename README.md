@@ -10,7 +10,7 @@ A TPU Builders study. We served two vision-language models on a 4-chip Cloud TPU
 - **Qwen3.8-27B:** TPU v6e-4 reaches **1,474 tok/s** (concurrency 128) → **$0.51 / 1M** on Spot. The H100 run is still pending.
 - **AMD MI325X (new, Dec 26):** one GPU reaches **644 tok/s** on Cosmos3-Super ($1.64 / 1M) and **737 tok/s** on Qwen3.8-27B ($1.43 / 1M) in BF16 at $3.80/h on-demand. See [Results: AMD Instinct MI325X](#results-amd-instinct-mi325x-dec-26-2026).
 - **Updated Dec 19, 2026:** the first published numbers (828 and 644 tok/s) were measured while TorchTPU was still compiling. All TPU numbers now come from a warmed-up server on vLLM TorchTPU 0.34. See [Update: warm XLA cache](#update-warm-xla-cache-dec-19-2026).
-- **Overall study spend (estimate):** **≈ $26.40** — Cosmos TPU ≈ $3.40, Qwen TPU ≈ $1.31, Cosmos H100 Modal ≈ $2.03 (Nov 5), ≈ $7.00 of Spot v6e-4 for the Dec 19 TPU re-runs and ≈ $5.50 of Modal H100 for the Dec 20 H100 re-runs and ≈ $7.20 for the Dec 26 AMD runs. Estimates from logs and result JSON × list prices, not a billing export.
+- **Overall study spend (estimate):** **≈ $34.70** — Cosmos TPU ≈ $3.40, Qwen TPU ≈ $1.31, Cosmos H100 Modal ≈ $2.03 (Nov 5), ≈ $7.00 of Spot v6e-4 for the Dec 19 TPU re-runs and ≈ $5.50 of Modal H100 for the Dec 20 H100 re-runs and ≈ $15.50 for the Dec 26 AMD runs. Estimates from logs and result JSON × list prices, not a billing export.
 
 ## Update: warm XLA cache (Dec 19, 2026)
 
@@ -128,6 +128,25 @@ One MI325X (256 GB) on a DigitalOcean on-demand VM at $3.80/h, with the same cli
 - **Cost of these runs:** about $7.20 (1 h 54 min of VM time).
 
 Raw data is in `benchmark/results/<model>/amd-mi325x/`; the driver is `benchmark/amd-instinct/run_amd.sh`, and `cloud-init.sh` runs it at first boot without SSH.
+
+### Tuning the MI325X (Dec 26, 2026)
+
+vLLM 0.34, 1x MI325X at $3.80/h, best level of each sweep up to concurrency 256 (512 for Qwen3.8-27B with the bigger batch). Output agreement is against H100 BF16.
+
+| Setup | Cosmos3-Super tok/s | $/1M | Fields matching H100 | Qwen3.8-27B tok/s | $/1M | Fields matching H100 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BF16, defaults (headline run, up to 128) | 644 | $1.64 | 91.0% | 737 | $1.43 | 77.2% |
+| BF16 + `--attention-backend ROCM_AITER_FA` | 716 | $1.47 | 89.3% | 810 | $1.30 | 73.9% |
+| BF16 + AITER attention, 32,768-token batch | 703 | $1.50 | 89.3% | 831 | $1.27 | 72.9% |
+| FP8 + AITER attention, 32,768-token batch | 1,050 | $1.01 | 78.9% | 1,163 | $0.91 | 70.0% |
+| BF16 + AITER attention, warm prompt cache (best case) | 3,181 | $0.33 | 87.4% | 1,489 | $0.71 | 75.1% |
+
+- **Prompt processing is the limit, not batch size.** At concurrency 128, AITER attention adds 6–7%. The bigger batch adds nothing there, and going from 128 to 256 requests adds about 5% while per-token latency roughly doubles or worse.
+- **FP8 is the largest gain on uncached prompts** (+58% on Qwen3.8-27B against the headline run), with more changed outputs on both models.
+- **The warm-cache runs are a best case.** The client repeats the same 64 images, so whole prompts can come from the cache: up to 97% of prompt tokens on Cosmos3-Super and 56% on Qwen3.8-27B. Traffic with new images will gain much less.
+- `VLLM_ROCM_SHUFFLE_KV_CACHE_LAYOUT=1`, which AMD's guide suggests for high concurrency, crashes vLLM 0.34 at startup with both models.
+- Two H100 runs of Qwen3.8-27B on different vLLM versions agree on only about 72% of fields, so its 73–77% figures here are within that noise.
+- These runs cost about $8.30 (2 h 11 min of VM time). The run list is `benchmark/amd-instinct/tuning-runs.txt`.
 
 ## Repository layout
 

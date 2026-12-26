@@ -1,0 +1,15 @@
+[2026-12-26T08:22:38Z] cosmos3-amd-bf16fabig-v034: weights
+[2026-12-26T08:22:38Z] cosmos3-amd-bf16fabig-v034: serve
+[2026-12-26T08:24:14Z] cosmos3-amd-bf16fabig-v034: vllm exited
+[2026-12-26T09:12:29Z] cosmos3-amd-bf16fabig-v034: weights
+[2026-12-26T09:12:29Z] cosmos3-amd-bf16fabig-v034: weights
+[2026-12-26T09:12:29Z] cosmos3-amd-bf16fabig-v034: serve
+[2026-12-26T09:12:29Z] cosmos3-amd-bf16fabig-v034: serve
+[2026-12-26T09:14:41Z] cosmos3-amd-bf16fabig-v034: ready after 132 s
+[2026-12-26T09:14:41Z] cosmos3-amd-bf16fabig-v034: ready after 132 s
+[2026-12-26T09:14:41Z] cosmos3-amd-bf16fabig-v034: unscored warm pass
+[2026-12-26T09:14:41Z] cosmos3-amd-bf16fabig-v034: unscored warm pass
+[2026-12-26T09:17:15Z] cosmos3-amd-bf16fabig-v034: scored sweep
+[2026-12-26T09:17:15Z] cosmos3-amd-bf16fabig-v034: scored sweep
+[2026-12-26T09:25:03Z] cosmos3-amd-bf16fabig-v034: finished
+[2026-12-26T09:25:03Z] cosmos3-amd-bf16fabig-v034: finished

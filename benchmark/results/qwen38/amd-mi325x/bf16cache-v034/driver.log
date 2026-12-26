@@ -1,0 +1,15 @@
+[2026-12-26T08:24:15Z] qwen38-amd-bf16cache-v034: weights
+[2026-12-26T08:24:16Z] qwen38-amd-bf16cache-v034: serve
+[2026-12-26T08:26:02Z] qwen38-amd-bf16cache-v034: vllm exited
+[2026-12-26T09:25:04Z] qwen38-amd-bf16cache-v034: weights
+[2026-12-26T09:25:04Z] qwen38-amd-bf16cache-v034: weights
+[2026-12-26T09:25:05Z] qwen38-amd-bf16cache-v034: serve
+[2026-12-26T09:25:05Z] qwen38-amd-bf16cache-v034: serve
+[2026-12-26T09:27:16Z] qwen38-amd-bf16cache-v034: ready after 131 s
+[2026-12-26T09:27:16Z] qwen38-amd-bf16cache-v034: ready after 131 s
+[2026-12-26T09:27:16Z] qwen38-amd-bf16cache-v034: unscored warm pass
+[2026-12-26T09:27:16Z] qwen38-amd-bf16cache-v034: unscored warm pass
+[2026-12-26T09:29:48Z] qwen38-amd-bf16cache-v034: scored sweep
+[2026-12-26T09:29:48Z] qwen38-amd-bf16cache-v034: scored sweep
+[2026-12-26T09:33:57Z] qwen38-amd-bf16cache-v034: finished
+[2026-12-26T09:33:57Z] qwen38-amd-bf16cache-v034: finished

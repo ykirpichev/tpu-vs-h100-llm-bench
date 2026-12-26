@@ -190,9 +190,9 @@ export const STUDY_SPEND = {
     detail: "Dec 20 H100 warm re-runs on Modal (BF16 v0.32, BF16 v0.34, FP8): ≈57 container-minutes × $5.73/h",
   },
   amd: {
-    usd: 7.2,
-    label: "≈ $7.20",
-    detail: "Dec 26 MI325X VM on DigitalOcean, all AMD runs and checks: 1 h 54 min × $3.80/h",
+    usd: 15.5,
+    label: "≈ $15.50",
+    detail: "Dec 26 MI325X VMs on DigitalOcean, main runs, checks and tuning: 4 h 5 min × $3.80/h",
   },
-  total: { usd: 26.44, label: "≈ $26.40", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
+  total: { usd: 34.74, label: "≈ $34.70", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
 } as const

@@ -227,6 +227,15 @@ function ModelSwitch({ value, onChange }: { value: ModelInfo["id"]; onChange: (v
 
 const COTIDAL_URL = "https://cotidal-ai.github.io/tpu-v6e-inference/#warm-up"
 
+/** Peak output tok/s of the Dec 26 MI325X tuning runs: name, Cosmos3-Super, Qwen3.8-27B. */
+const AMD_TUNING: [string, number, number][] = [
+  ["BF16, vLLM defaults (headline run)", PEAKS.cosmosAmd, PEAKS.qwenAmd],
+  ["BF16, AITER attention", 716, 810],
+  ["BF16, AITER attention, 32,768-token batch", 703, 831],
+  ["FP8, AITER attention, 32,768-token batch", 1050, 1163],
+  ["BF16, AITER attention, warm prompt cache (best case)", 3181, 1489],
+]
+
 /** Per-model notes for the Dec 19 warm-cache update. */
 const UPDATE_NOTES: Record<ModelInfo["id"], string[]> = {
   cosmos3: [
@@ -439,6 +448,37 @@ export default function App() {
               </Card>
             ))}
           </div>
+          <h3 className="text-xl font-semibold">Tuning the MI325X</h3>
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Best level of each sweep, vLLM 0.34</TableHead>
+                  <TableHead className="text-right">Cosmos3-Super tok/s</TableHead>
+                  <TableHead className="text-right">Cosmos3-Super $/1M</TableHead>
+                  <TableHead className="text-right">Qwen3.8-27B tok/s</TableHead>
+                  <TableHead className="text-right">Qwen3.8-27B $/1M</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {AMD_TUNING.map(([name, cosmos, qwen]) => (
+                  <TableRow key={name}>
+                    <TableCell className="whitespace-normal font-medium">{name}</TableCell>
+                    <TableCell className="text-right">{fmt(cosmos)}</TableCell>
+                    <TableCell className="text-right">{fmtMoney(perMillion(3.8, cosmos))}</TableCell>
+                    <TableCell className="text-right">{fmt(qwen)}</TableCell>
+                    <TableCell className="text-right">{fmtMoney(perMillion(3.8, qwen))}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <p className="max-w-3xl text-sm text-muted-foreground">
+            Bigger batches add little because prompt processing is the limit. FP8 is the largest gain on uncached prompts,
+            but it changes more of the output. The warm-cache row is a best case: the client repeats the same 64 images, so
+            whole prompts can come from the cache. The tuning sweeps went to 256 concurrent requests, or 512 for Qwen3.8-27B
+            with the bigger batch.
+          </p>
           <p className="text-sm text-muted-foreground">
             At on-demand prices the MI325X costs about 30% less per token than the v6e-4. TPU Spot is far cheaper than both, but Spot capacity can be reclaimed. Raw data:{" "}
             <a className="underline" href={`${REPO_URL}/tree/main/benchmark/results/cosmos3/amd-mi325x`} target="_blank" rel="noreferrer">
