@@ -1,0 +1,37 @@
+GPU: 0
+    ASIC:
+        MARKET_NAME: AMD Radeon Graphics
+        VENDOR_ID: 0x1002
+        VENDOR_NAME: Advanced Micro Devices Inc. [AMD/ATI]
+        SUBVENDOR_ID: 0x1002
+        DEVICE_ID: 0x74b9
+        SUBSYSTEM_ID: 0x74a5
+        REV_ID: 0x00
+        OAM_ID: 1
+        NUM_COMPUTE_UNITS: 304
+        TARGET_GRAPHICS_VERSION: gfx942
+        FLAGS: 258
+    DRIVER:
+        NAME: amdgpu
+        VERSION: 7.2.3.31700000
+        OS_KERNEL_VERSION: 6.8.0-151-generic
+    VRAM:
+        TYPE: HBM3E
+        VENDOR: MICRON
+        SIZE: 261824 MB
+        BIT_WIDTH: 2048
+        MAX_BANDWIDTH: 6144 GB/s
+
+GPU: 0
+    MEM_USAGE:
+        TOTAL_VRAM: 261824 MB
+        USED_VRAM: 244745 MB
+        FREE_VRAM: 17079 MB
+        TOTAL_VISIBLE_VRAM: 261824 MB
+        USED_VISIBLE_VRAM: 244745 MB
+        FREE_VISIBLE_VRAM: 17079 MB
+        TOTAL_GTT: 80485 MB
+        USED_GTT: 24 MB
+        FREE_GTT: 80461 MB
+
+0.34.0+rocm100
