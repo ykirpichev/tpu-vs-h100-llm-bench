@@ -4,6 +4,7 @@
 #
 #   bash benchmark/amd-instinct/run_amd.sh                         # default RUNS below
 #   RUNS="qwen38:bf16:v0.32.0" bash benchmark/amd-instinct/run_amd.sh
+#   RUNS="$(grep -v '^#' benchmark/amd-instinct/tuning-runs.txt)" bash benchmark/amd-instinct/run_amd.sh
 #
 # Results: $OUT/<label>/{result.json,warm_pass.json,vllm.log,gpu.txt}, then $OUT/DONE or $OUT/FAILED.
 # The VM bills until it is DESTROYED, not just powered off. This script does not destroy it.
@@ -54,11 +55,26 @@ run_one() {
   source "$REPO/benchmark/models/$model.sh"
   local weights=/weights/${MODEL_REPO##*/}
   local aiter=$AITER conc=$CONCURRENCY
-  [ "$variant" = bf16noaiter ] && aiter=0 conc=1
+  local vargs="--max-num-seqs ${MAX_NUM_SEQS:-256}" shuffle=0 warm_rounds=$ROUNDS
+  local fa="--attention-backend ROCM_AITER_FA" big="--max-num-batched-tokens 32768 --max-num-seqs 512"
+  case $variant in
+    bf16|bf16tanh) ;;
+    bf16noaiter) aiter=0 conc=1 ;;
+    fp8) vargs="$vargs --quantization fp8" ;;
+    # Tuning. vLLM picks ROCM_ATTN for the decoder by default; these select AMD's AITER flash attention.
+    bf16fa) vargs="$vargs $fa" ;;
+    bf16fabig) vargs="$fa $big" shuffle=1 ;;
+    fp8fabig) vargs="$fa $big --quantization fp8" shuffle=1 ;;
+    # The client cycles the same 64 images, so after the warm pass whole prompts are cached. Best case, not typical.
+    bf16cache) vargs="$fa $big --enable-prefix-caching" shuffle=1 ;;
+    *) log "unknown variant $variant"; return 1 ;;
+  esac
+  case $variant in *fa*|*cache) conc=${TUNE_CONCURRENCY:-1,64,128,256} warm_rounds=1 ;; esac
+  [ "$variant" = bf16fabig ] && conc=$conc,512
   docker rm -f "$NAME" >/dev/null 2>&1
   docker run -d --name "$NAME" --device=/dev/kfd --device=/dev/dri --group-add video \
     --security-opt seccomp=unconfined --ipc=host \
-    -e VLLM_ROCM_USE_AITER="$aiter" \
+    -e VLLM_ROCM_USE_AITER="$aiter" -e VLLM_ROCM_SHUFFLE_KV_CACHE_LAYOUT="$shuffle" \
     -v "$WORK/weights:/weights" -v "$WORK/kit:/bench:ro" -v "$dir:/out" \
     --entrypoint sleep "$image" infinity >/dev/null || return 1
   in_container pip install -q aiohttp || return 1
@@ -79,8 +95,6 @@ PY
   log "$label: weights"
   in_container python3 -c "from huggingface_hub import snapshot_download as d; d('$MODEL_REPO', local_dir='$weights', allow_patterns=$ALLOW_PATTERNS, max_workers=16)" || return 1
 
-  local vargs="--max-num-seqs ${MAX_NUM_SEQS:-256}"
-  [ "$variant" = fp8 ] && vargs="$vargs --quantization fp8"
   local t0=$SECONDS
   rm -f "$dir/vllm.exit"
   log "$label: serve"
@@ -100,7 +114,7 @@ PY
              --concurrency "$conc" --rounds "$ROUNDS" --label "$label")
   [ -n "$EXTRA_BODY" ] && cmd+=(--extra-body "$EXTRA_BODY")
   log "$label: unscored warm pass"
-  in_container "${cmd[@]}" --warmup-rounds 0 --out /out/warm_pass.json || return 1
+  in_container "${cmd[@]}" --rounds "$warm_rounds" --warmup-rounds 0 --out /out/warm_pass.json || return 1
   log "$label: scored sweep"
   in_container "${cmd[@]}" --out /out/result.json || return 1
   { in_container amd-smi static --asic --vram --driver || in_container rocm-smi; } > "$dir/gpu.txt" 2>&1
