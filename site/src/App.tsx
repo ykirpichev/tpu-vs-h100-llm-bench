@@ -228,6 +228,15 @@ function ModelSwitch({ value, onChange }: { value: ModelInfo["id"]; onChange: (v
 
 const COTIDAL_URL = "https://cotidal-ai.github.io/tpu-v6e-inference/#warm-up"
 
+/** Peak output tok/s of the Dec 26 MI325X tuning runs: name, Cosmos3-Super, Qwen3.8-27B. */
+const AMD_TUNING: [string, number, number][] = [
+  ["BF16, vLLM defaults (headline run)", PEAKS.cosmosAmd, PEAKS.qwenAmd],
+  ["BF16, AITER attention", 716, 810],
+  ["BF16, AITER attention, 32,768-token batch", 703, 831],
+  ["FP8, AITER attention, 32,768-token batch", 1050, 1163],
+  ["BF16, AITER attention, warm prompt cache (best case)", 3181, 1489],
+]
+
 /** Per-model notes for the Dec 19 warm-cache update. */
 const UPDATE_NOTES: Record<ModelInfo["id"], string[]> = {
   cosmos3: [
@@ -251,7 +260,7 @@ const H100_TUNING_NOTES: Record<ModelInfo["id"], string[]> = {
   qwen38: [
     "In BF16 the H100 peaks at 815–818 tok/s whichever batch size is used. It fits about 82 requests at once, so the rest queue: time to first token goes from 2 s at concurrency 64 to 10 s at 128.",
     "FP8 with a 16,384-token batch reaches 1,138 tok/s, 40% more than BF16. Its reports are worded differently: 67% of fields match BF16, against 72% for the same GPU on vLLM 0.32.",
-    "A warm prompt cache did not help. Fewer than 16% of prompt tokens were ever found in the cache, even though the client repeats the same 64 images, and caching left 43% less cache memory for running requests. We did not find out why the hit rate is so low; the model's Gated DeltaNet state, which vLLM caches separately, is the likely reason.",
+    "A warm prompt cache did not help. Fewer than 16% of prompt tokens were ever found in the cache, even though the client repeats the same 64 images, and caching left 43% less cache memory for running requests. The likely reason is space: the 64 prompts and the running requests together do not fit. The MI325X, with far more cache memory, reused 56% and reached 1,489 tok/s.",
     "Settings sized for the MI325X (512 parallel requests) did not start in BF16: the H100 has room for the state of at most 371.",
   ],
 }
@@ -461,6 +470,37 @@ export default function App() {
               </Card>
             ))}
           </div>
+          <h3 className="text-xl font-semibold">Tuning the MI325X</h3>
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Best level of each sweep, vLLM 0.34</TableHead>
+                  <TableHead className="text-right">Cosmos3-Super tok/s</TableHead>
+                  <TableHead className="text-right">Cosmos3-Super $/1M</TableHead>
+                  <TableHead className="text-right">Qwen3.8-27B tok/s</TableHead>
+                  <TableHead className="text-right">Qwen3.8-27B $/1M</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {AMD_TUNING.map(([name, cosmos, qwen]) => (
+                  <TableRow key={name}>
+                    <TableCell className="whitespace-normal font-medium">{name}</TableCell>
+                    <TableCell className="text-right">{fmt(cosmos)}</TableCell>
+                    <TableCell className="text-right">{fmtMoney(perMillion(3.8, cosmos))}</TableCell>
+                    <TableCell className="text-right">{fmt(qwen)}</TableCell>
+                    <TableCell className="text-right">{fmtMoney(perMillion(3.8, qwen))}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <p className="max-w-3xl text-sm text-muted-foreground">
+            Bigger batches add little because prompt processing is the limit. FP8 is the largest gain on uncached prompts,
+            but it changes more of the output. The warm-cache row is a best case: the client repeats the same 64 images, so
+            whole prompts can come from the cache. The tuning sweeps went to 256 concurrent requests, or 512 for Qwen3.8-27B
+            with the bigger batch.
+          </p>
           <p className="text-sm text-muted-foreground">
             At on-demand prices the MI325X costs about 30% less per token than the v6e-4. TPU Spot is far cheaper than both, but Spot capacity can be reclaimed. Raw data:{" "}
             <a className="underline" href={`${REPO_URL}/tree/main/benchmark/results/cosmos3/amd-mi325x`} target="_blank" rel="noreferrer">
