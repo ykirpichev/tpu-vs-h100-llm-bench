@@ -9,7 +9,8 @@ import sys
 def fields(text):
     out = {}
     for line in text.splitlines():
-        m = re.match(r"\s*-\s*([^:]{2,60}):\s*(.+)", line)
+        # Qwen mixes "- Field: value" and "*   **Field:** value", so drop the bold marks and accept both bullets.
+        m = re.match(r"\s*[-*]\s+([^:]{2,60}):\s*(.+)", line.replace("**", ""))
         if m:
             out[m.group(1).strip().lower()] = m.group(2).strip().lower().rstrip(".")
     return out

@@ -25,7 +25,9 @@ export type Example = { file: string; source: string; tpu: string; h100: string 
 
 export type Quality = { images: number; exact_match: string; mean_char_similarity: number; mean_identical_prefix_frac: number; field_agreement: string }
 
-export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality }; examples: Example[]; promptTokens: number | null; h100Pending: boolean }
+export type TuningRow = { name: string; settings: string; peak: number | null; at: number | null; ttft: number | null; tpot: number | null; agreement: string | null }
+
+export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality; h100v032?: Quality }; examples: Example[]; promptTokens: number | null; h100Tuning: TuningRow[]; h100Pending: boolean }
 
 export const results: Record<string, ModelData> = {
   "cosmos3": {
@@ -261,6 +263,80 @@ export const results: Record<string, ModelData> = {
       }
     ],
     "promptTokens": 1457,
+    "h100Tuning": [
+      {
+        "name": "BF16, vLLM 0.32 (headline)",
+        "settings": "0.95 memory, 8,192-token batch, 128 requests",
+        "peak": 446.01,
+        "at": 32,
+        "ttft": 2.477,
+        "tpot": 44.198,
+        "agreement": null
+      },
+      {
+        "name": "BF16, vLLM 0.34",
+        "settings": "0.95 memory, 8,192-token batch, 128 requests",
+        "peak": 429.526,
+        "at": 128,
+        "ttft": 36.29,
+        "tpot": 43.663,
+        "agreement": "239/259 (92.3%)"
+      },
+      {
+        "name": "BF16, more memory",
+        "settings": "0.97 memory, 8,192-token batch, 256 requests",
+        "peak": 470.857,
+        "at": 64,
+        "ttft": 11.934,
+        "tpot": 45.703,
+        "agreement": "243/260 (93.5%)"
+      },
+      {
+        "name": "BF16, AMD-sized batches",
+        "settings": "0.95 memory, 32,768-token batch, 512 requests",
+        "peak": null,
+        "at": null,
+        "ttft": null,
+        "tpot": null,
+        "agreement": null
+      },
+      {
+        "name": "FP8, vLLM 0.32",
+        "settings": "0.95 memory, 8,192-token batch, 256 requests",
+        "peak": 951.025,
+        "at": 128,
+        "ttft": 4.81,
+        "tpot": 94.84,
+        "agreement": "172/233 (73.8%)"
+      },
+      {
+        "name": "FP8, more memory",
+        "settings": "0.97 memory, 8,192-token batch, 256 requests",
+        "peak": 953.082,
+        "at": 128,
+        "ttft": 4.218,
+        "tpot": 96.481,
+        "agreement": "197/248 (79.4%)"
+      },
+      {
+        "name": "FP8, AMD-sized batches",
+        "settings": "0.95 memory, 32,768-token batch, 512 requests",
+        "peak": 870.962,
+        "at": 64,
+        "ttft": 4.358,
+        "tpot": 44.239,
+        "agreement": "168/227 (74.0%)"
+      },
+      {
+        "name": "FP8, warm prompt cache",
+        "settings": "0.95 memory, 32,768-token batch, 512 requests",
+        "peak": 2941.482,
+        "at": 256,
+        "ttft": 1.518,
+        "tpot": 58.741,
+        "agreement": "167/224 (74.6%)"
+      }
+    ],
     "h100Pending": false
   },
   "qwen38": {
@@ -268,16 +344,16 @@ export const results: Record<string, ModelData> = {
       {
         "concurrency": 1,
         "tpu": 76.653,
-        "h100": null,
-        "h100fp8": null,
+        "h100": 48.017,
+        "h100fp8": 74.365,
         "tpuCold": 78.144,
         "tpuWarm032": 78.091,
         "tpuTtft": 0.131,
-        "h100Ttft": null,
-        "h100fp8Ttft": null,
+        "h100Ttft": 0.157,
+        "h100fp8Ttft": 0.147,
         "tpuTpot": 12.248,
-        "h100Tpot": null,
-        "h100fp8Tpot": null,
+        "h100Tpot": 19.902,
+        "h100fp8Tpot": 12.525,
         "amd": 60.623,
         "amdFp8": null,
         "amdTtft": 0.185,
@@ -288,15 +364,15 @@ export const results: Record<string, ModelData> = {
       {
         "concurrency": 8,
         "tpu": 454.892,
-        "h100": null,
+        "h100": 279.808,
         "h100fp8": null,
         "tpuCold": 237.839,
         "tpuWarm032": 460.834,
         "tpuTtft": 0.526,
-        "h100Ttft": null,
+        "h100Ttft": 0.931,
         "h100fp8Ttft": null,
         "tpuTpot": 14.118,
-        "h100Tpot": null,
+        "h100Tpot": 22.485,
         "h100fp8Tpot": null,
         "amd": 272.774,
         "amdFp8": null,
@@ -308,15 +384,15 @@ export const results: Record<string, ModelData> = {
       {
         "concurrency": 16,
         "tpu": 724.876,
-        "h100": null,
+        "h100": 439.149,
         "h100fp8": null,
         "tpuCold": 581.453,
         "tpuWarm032": 731.584,
         "tpuTtft": 0.757,
-        "h100Ttft": null,
+        "h100Ttft": 1.68,
         "h100fp8Ttft": null,
         "tpuTpot": 17.44,
-        "h100Tpot": null,
+        "h100Tpot": 25.473,
         "h100fp8Tpot": null,
         "amd": 413.107,
         "amdFp8": null,
@@ -328,15 +404,15 @@ export const results: Record<string, ModelData> = {
       {
         "concurrency": 32,
         "tpu": 1027.682,
-        "h100": null,
+        "h100": 619.893,
         "h100fp8": null,
         "tpuCold": 591.288,
         "tpuWarm032": 1034.577,
         "tpuTtft": 0.8,
-        "h100Ttft": null,
+        "h100Ttft": 1.86,
         "h100fp8Ttft": null,
         "tpuTpot": 25.786,
-        "h100Tpot": null,
+        "h100Tpot": 37.904,
         "h100fp8Tpot": null,
         "amd": 562.64,
         "amdFp8": null,
@@ -348,16 +424,16 @@ export const results: Record<string, ModelData> = {
       {
         "concurrency": 64,
         "tpu": 1292.09,
-        "h100": null,
-        "h100fp8": null,
+        "h100": 776.386,
+        "h100fp8": 1030.019,
         "tpuCold": 568.409,
         "tpuWarm032": 605.936,
         "tpuTtft": 0.823,
-        "h100Ttft": null,
-        "h100fp8Ttft": null,
+        "h100Ttft": 2.053,
+        "h100fp8Ttft": 2.98,
         "tpuTpot": 42.691,
-        "h100Tpot": null,
-        "h100fp8Tpot": null,
+        "h100Tpot": 67.611,
+        "h100fp8Tpot": 41.367,
         "amd": 675.82,
         "amdFp8": null,
         "amdTtft": 2.541,
@@ -368,16 +444,16 @@ export const results: Record<string, ModelData> = {
       {
         "concurrency": 128,
         "tpu": 1474.122,
-        "h100": null,
-        "h100fp8": null,
+        "h100": 815.476,
+        "h100fp8": 1138.257,
         "tpuCold": 644.426,
         "tpuWarm032": 1078.811,
         "tpuTtft": 1.051,
-        "h100Ttft": null,
-        "h100fp8Ttft": null,
+        "h100Ttft": 9.928,
+        "h100fp8Ttft": 4.109,
         "tpuTpot": 78.829,
-        "h100Tpot": null,
-        "h100fp8Tpot": null,
+        "h100Tpot": 90.321,
+        "h100fp8Tpot": 84.843,
         "amd": 736.819,
         "amdFp8": null,
         "amdTtft": 2.563,
@@ -426,26 +502,127 @@ export const results: Record<string, ModelData> = {
         "amdFp8Tpot": null
       }
     ],
-    "quality": {},
+    "quality": {
+      "tpu": {
+        "images": 24,
+        "exact_match": "6/24",
+        "mean_char_similarity": 0.77,
+        "mean_identical_prefix_frac": 0.336,
+        "field_agreement": "161/200 (80.5%)"
+      },
+      "tpu032": {
+        "images": 24,
+        "exact_match": "5/24",
+        "mean_char_similarity": 0.64,
+        "mean_identical_prefix_frac": 0.324,
+        "field_agreement": "142/184 (77.2%)"
+      },
+      "fp8": {
+        "images": 24,
+        "exact_match": "0/24",
+        "mean_char_similarity": 0.425,
+        "mean_identical_prefix_frac": 0.117,
+        "field_agreement": "115/173 (66.5%)"
+      },
+      "amd": {
+        "images": 24,
+        "exact_match": "4/24",
+        "mean_char_similarity": 0.677,
+        "mean_identical_prefix_frac": 0.359,
+        "field_agreement": "142/184 (77.2%)"
+      },
+      "h100v032": {
+        "images": 24,
+        "exact_match": "3/24",
+        "mean_char_similarity": 0.601,
+        "mean_identical_prefix_frac": 0.324,
+        "field_agreement": "132/183 (72.1%)"
+      }
+    },
     "examples": [
       {
         "file": "000.jpg",
         "source": "000_02678d04_315969912349927217.jpg",
         "tpu": "**Summary:** Urban street on a bridge with clear weather, light traffic, and a visible intersection ahead.\n\n1. **Environment and context**\n- Road type: Urban street\n- Setting: Urban\n- Time of day: Day\n- Weather and visibility: Clear, good visibility\n- Road surface: Dry, damaged (visible cracks and patching)\n\n2. **Road layout and drivable space**\n- Number of lanes: Two lanes visible in the ego direction, one lane in the opposing direction.\n- Ego lane: Rightmost lane.\n- Lane markings: Double yellow line separating opposing traffic; faded white lines separating ego lanes.\n- Features: Curbs on both sides, no visible bike lanes or med",
-        "h100": null,
-        "fp8": null,
+        "h100": "**Summary:** Urban street on a bridge with clear weather, light traffic, and a visible intersection ahead.\n\n1. **Environment and context**\n- Road type: Urban street\n- Setting: Urban\n- Time of day: Day\n- Weather and visibility: Clear, good visibility\n- Road surface: Dry, damaged (visible cracks)\n\n2. **Road layout and drivable space**\n- Number of lanes: Two lanes visible in the ego direction, one in the opposing direction.\n- Ego lane: Rightmost lane\n- Lane markings: Double yellow line separating opposing traffic; faded white lines for lane separation.\n- Features: Curbs on both sides, no visible bike lanes or medians.\n- Up",
+        "fp8": "**Summary**\nUrban street scene with clear weather, light traffic, and a visible intersection ahead.\n\n1. Environment and context\n*   **Road type:** Urban street.\n*   **Setting:** Urban.\n*   **Time of day:** Day.\n*   **Weather and visibility:** Clear, good visibility.\n*   **Road surface:** Dry, damaged (visible cracks and patching).\n\n2. Road layout and drivable space\n*   **Number of lanes:** Two lanes visible (one per direction).\n*   **Ego lane:** Rightmost lane.\n*   **Lane markings:** Double yellow line separating opposing traffic; faded or missing lane lines on the right.\n*   **Features:**",
         "amd": "**Summary:** Urban street on a bridge with clear weather, light traffic, and a visible intersection ahead.\n\n1. **Environment and context**\n- Road type: Urban street\n- Setting: Urban\n- Time of day: Day\n- Weather and visibility: Clear, good visibility\n- Road surface: Dry, damaged (visible cracks and patching)\n\n2. **Road layout and drivable space**\n- Number of lanes: Two lanes visible (one per direction)\n- Ego lane: Rightmost lane\n- Lane markings: Double yellow line separating opposing traffic\n- Features: Curbs on both sides, bridge structure overhead\n- Upcoming geometry: Straight, intersection ahead\n- Obstructions: None observed\n\n3"
       },
       {
         "file": "012.jpg",
         "source": "012_15ec0778_315970267899927219.jpg",
         "tpu": "**Summary:** Clear suburban street with parked cars on the right and no immediate traffic ahead.\n\n1. **Environment and context**\n- Road type: urban street\n- Setting: suburban\n- Time of day: day\n- Weather and visibility: clear, good\n- Road surface: dry\n\n2. **Road layout and drivable space**\n- Number of lanes: 1 lane in ego direction, 1 lane in opposing direction\n- Ego lane position: center\n- Lane markings: solid yellow line on the left, faded or missing on the right\n- Features: curbs, on-street parking on the right\n- Upcoming geometry: straight\n- Obstruction: none observed\n\n3. **Traffic control",
-        "h100": null,
-        "fp8": null,
+        "h100": "**Summary:** Clear suburban street with parked cars on the right and no immediate traffic ahead.\n\n1. **Environment and context**\n- Road type: urban street\n- Setting: suburban\n- Time of day: day\n- Weather and visibility: clear, good\n- Road surface: dry\n\n2. **Road layout and drivable space**\n- Number of lanes: 1 lane in ego direction, 1 lane in opposing direction\n- Ego lane position: center\n- Lane markings: solid yellow line on the left, faded or missing on the right\n- Features: curbs, on-street parking on the right\n- Upcoming geometry: straight\n- Obstruction: none observed\n\n3. **Traffic control",
+        "fp8": "**Summary**\nClear suburban street with parked cars on the right and a distant intersection ahead.\n\n1. Environment and context\n*   **Road type:** Urban street.\n*   **Setting:** Suburban.\n*   **Time of day:** Day.\n*   **Weather and visibility:** Clear, good visibility.\n*   **Road surface:** Dry.\n\n2. Road layout and drivable space\n*   **Number of lanes:** Two lanes total (one in each direction).\n*   **Ego lane:** Rightmost lane.\n*   **Lane markings:** Faded double yellow line separating opposing traffic.\n*   **Features:** On-street parking present on the right side; curbs on both",
         "amd": "**Summary:** Clear suburban street with parked cars on the right and no immediate traffic ahead.\n\n1. **Environment and context**\n- Road type: urban street\n- Setting: suburban\n- Time of day: day\n- Weather and visibility: clear, good\n- Road surface: dry\n\n2. **Road layout and drivable space**\n- Number of lanes: 1 lane in ego direction, 1 lane in opposing direction\n- Ego lane position: center\n- Lane markings: solid yellow line on the left, faded or missing on the right\n- Features: curbs, on-street parking on the right\n- Upcoming geometry: straight\n- Obstruction: none observed\n\n3. **Traffic control"
       }
     ],
     "promptTokens": 1492,
-    "h100Pending": true
+    "h100Tuning": [
+      {
+        "name": "BF16, vLLM 0.32",
+        "settings": "0.95 memory, 8,192-token batch, 128 requests",
+        "peak": 770.045,
+        "at": 64,
+        "ttft": 2.064,
+        "tpot": 68.034,
+        "agreement": "132/183 (72.1%)"
+      },
+      {
+        "name": "BF16, vLLM 0.34 (headline)",
+        "settings": "0.95 memory, 8,192-token batch, 128 requests",
+        "peak": 815.476,
+        "at": 128,
+        "ttft": 9.928,
+        "tpot": 90.321,
+        "agreement": null
+      },
+      {
+        "name": "BF16, bigger batches",
+        "settings": "0.97 memory, 16,384-token batch, 256 requests",
+        "peak": 818.451,
+        "at": 256,
+        "ttft": 33.09,
+        "tpot": 82.213,
+        "agreement": "216/216 (100.0%)"
+      },
+      {
+        "name": "BF16, AMD-sized batches",
+        "settings": "0.95 memory, 32,768-token batch, 512 requests",
+        "peak": null,
+        "at": null,
+        "ttft": null,
+        "tpot": null,
+        "agreement": null
+      },
+      {
+        "name": "BF16, warm prompt cache",
+        "settings": "0.97 memory, 16,384-token batch, 256 requests",
+        "peak": 783.112,
+        "at": 64,
+        "ttft": 4.872,
+        "tpot": 49.009,
+        "agreement": "163/193 (84.5%)"
+      },
+      {
+        "name": "FP8, bigger batches",
+        "settings": "0.97 memory, 16,384-token batch, 256 requests",
+        "peak": 1138.257,
+        "at": 128,
+        "ttft": 4.109,
+        "tpot": 84.843,
+        "agreement": "115/173 (66.5%)"
+      },
+      {
+        "name": "FP8, AMD-sized batches",
+        "settings": "0.95 memory, 32,768-token batch, 512 requests",
+        "peak": 1130.424,
+        "at": 128,
+        "ttft": 5.869,
+        "tpot": 73.74,
+        "agreement": "115/173 (66.5%)"
+      }
+    ],
+    "h100Pending": false
   }
 }

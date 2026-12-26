@@ -1,0 +1,9 @@
+(APIServer pid=4) INFO 12-26 08:06:42 [api_utils.py:286] non-default args: {'model_tag': '/weights/Qwen3.8-27B', 'model': '/weights/Qwen3.8-27B', 'max_model_len': 4096, 'served_model_name': ['qwen3.8-27b'], 'generation_config': 'vllm', 'gpu_memory_utilization': 0.95, 'enable_prefix_caching': False, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 8192, 'max_num_seqs': 128, 'async_scheduling': True}
+(EngineCore pid=184) INFO 12-26 08:07:46 [model_runner.py:424] Model loading took 51.01 GiB memory and 28.384877 seconds
+(EngineCore pid=184) INFO 12-26 08:08:31 [monitor.py:62] [backbone] torch.compile took 36.18 s in total
+(EngineCore pid=184) INFO 12-26 08:08:57 [model_runner.py:1127] Graph capturing finished in 14 secs, took 0.53 GiB
+(EngineCore pid=184) INFO 12-26 08:08:58 [gpu_worker.py:759] Available KV cache memory: 21.28 GiB
+(EngineCore pid=184) INFO 12-26 08:08:58 [kv_cache_utils.py:2327] GPU KV cache size: 202,069 tokens, Maximum concurrency for 4,096 tokens per request: 49.33x
+(EngineCore pid=184) INFO 12-26 08:09:10 [model_runner.py:1127] Graph capturing finished in 8 secs, took 0.28 GiB
+(EngineCore pid=184) INFO 12-26 08:09:10 [gpu_worker.py:971] CUDA graph pool memory: 0.28 GiB (actual), 0.65 GiB (estimated), difference: 0.37 GiB (132.2%).
+(EngineCore pid=184) INFO 12-26 08:09:12 [core.py:395] init engine (profile, create kv cache, warmup model) took 85.42 s (compilation: 36.18 s)

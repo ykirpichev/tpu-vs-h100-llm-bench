@@ -69,9 +69,9 @@ export const MODELS: Record<ModelInfo["id"], ModelInfo> = {
       ],
     },
     h100Edge: {
-      title: "H100 comparison: pending",
+      title: "Against the H100",
       body: [
-        "The H100 BF16 sweep for Qwen3.8-27B has not been run yet, so there is no H100 throughput, H100 cost or output-agreement figure for this model. Those columns show \"pending\" until the run lands.",
+        "One H100 peaks at 815 tok/s in BF16 at concurrency 128, so the four-chip TPU is 1.8x faster. In FP8, which v6e does not support in hardware, the H100 reaches 1,138 tok/s with different wording in its reports.",
         "Server start on the TPU took 431–448 s, of which about 4 minutes is TorchTPU compilation, and the warm-up pass compiles the remaining shapes in about 4.5 minutes more.",
       ],
     },

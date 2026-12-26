@@ -1,0 +1,7 @@
+(APIServer pid=4) INFO 12-26 08:39:52 [startup.py:96] non-default args: {'model_tag': '/weights/Cosmos3-Super', 'model': '/weights/Cosmos3-Super', 'max_model_len': 4096, 'quantization': 'fp8', 'served_model_name': ['cosmos3-super-reasoner'], 'hf_overrides': {'architectures': ['Cosmos3ReasonerForConditionalGeneration']}, 'generation_config': 'vllm', 'gpu_memory_utilization': 0.97, 'enable_prefix_caching': False, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 8192, 'max_num_seqs': 256, 'async_scheduling': True}
+(EngineCore pid=97) INFO 12-26 08:41:13 [model_runner.py:441] Model loading took 32.95 GiB memory and 39.598650 seconds
+(EngineCore pid=97) INFO 12-26 08:42:53 [monitor.py:62] [backbone] torch.compile took 91.13 s in total
+(EngineCore pid=97) INFO 12-26 08:42:57 [gpu_worker.py:795] Available KV cache memory: 41.21 GiB
+(EngineCore pid=97) INFO 12-26 08:43:14 [model_runner.py:1216] Graph capturing finished in 11 secs, took 1.40 GiB
+(EngineCore pid=97) INFO 12-26 08:43:20 [kv_cache_utils.py:1168] GPU KV cache size: 162,304 tokens, Maximum concurrency for 4,096 tokens per request: 39.62x
+(EngineCore pid=97) INFO 12-26 08:43:20 [core.py:451] init engine (profile, create kv cache, warmup model) took 127.71 s (compilation: 91.13 s)

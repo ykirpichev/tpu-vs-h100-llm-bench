@@ -16,6 +16,7 @@ import { PEAKS, STUDY_SPEND, TIERS, fmtMoney, perMillion } from "@/pricing"
 const NAV = [
   ["tldr", "TLDR"],
   ["amd", "AMD"],
+  ["h100", "H100"],
   ["update", "Warm-up"],
   ["pricing", "Pricing"],
   ["results", "Results"],
@@ -239,6 +240,22 @@ const UPDATE_NOTES: Record<ModelInfo["id"], string[]> = {
   ],
 }
 
+/** Per-model notes for the Dec 26 H100 tuning table. */
+const H100_TUNING_NOTES: Record<ModelInfo["id"], string[]> = {
+  cosmos3: [
+    "BF16 is short of memory. Giving vLLM 97% of the GPU instead of 95% leaves room for about 27 requests and lifts the peak to 471 tok/s, 6% above the headline run and 10% above the same vLLM version.",
+    "FP8 is the setting that matters: 951–953 tok/s, about twice BF16, but only 74–79% of fields match BF16. A 32,768-token batch makes FP8 slower (871), because the bigger batch takes memory away from the KV cache.",
+    "The warm-cache run is a best case, not typical traffic. The client repeats the same 64 images, so whole prompts come from the cache and only the 150 output tokens are computed.",
+    "Prompt caching with BF16 did not start with a 32,768-token batch either: under 1 GiB was left for the KV cache.",
+  ],
+  qwen38: [
+    "In BF16 the H100 peaks at 815–818 tok/s whichever batch size is used. It fits about 82 requests at once, so the rest queue: time to first token goes from 2 s at concurrency 64 to 10 s at 128.",
+    "FP8 with a 16,384-token batch reaches 1,138 tok/s, 40% more than BF16. Its reports are worded differently: 67% of fields match BF16, against 72% for the same GPU on vLLM 0.32.",
+    "A warm prompt cache did not help. Fewer than 16% of prompt tokens were ever found in the cache, even though the client repeats the same 64 images, and caching left 43% less cache memory for running requests. We did not find out why the hit rate is so low; the model's Gated DeltaNet state, which vLLM caches separately, is the likely reason.",
+    "Settings sized for the MI325X (512 parallel requests) did not start in BF16: the H100 has room for the state of at most 371.",
+  ],
+}
+
 export default function App() {
   const available = (Object.keys(MODELS) as ModelInfo["id"][]).filter((id) => results[id])
   const [modelId, setModelId] = useState<ModelInfo["id"]>("cosmos3")
@@ -306,8 +323,13 @@ export default function App() {
             </p>
             <p>
               <strong>Qwen3.8-27B:</strong> TPU v6e-4 reaches <strong>{fmt(PEAKS.qwenTpu)} tok/s</strong> at concurrency
-              128, <strong>{fmtMoney(perMillion(2.684448, PEAKS.qwenTpu))}/1M</strong> on Spot. The H100 run for this
-              model is still pending.
+              128, <strong>{fmtMoney(perMillion(2.684448, PEAKS.qwenTpu))}/1M</strong> on Spot, vs{" "}
+              <strong>{fmt(PEAKS.qwenH100)} tok/s</strong> and{" "}
+              <strong>{fmtMoney(perMillion(3.949, PEAKS.qwenH100))}/1M</strong> on 1× H100 BF16 (
+              {(PEAKS.qwenTpu / PEAKS.qwenH100).toFixed(1)}×).{" "}
+              <a href="#h100" className="font-medium text-blue-700 underline">
+                H100 tuning
+              </a>
             </p>
             <p>
               <strong>New on Dec 26, AMD Instinct MI325X:</strong> one GPU reaches <strong>{fmt(PEAKS.cosmosAmd)} tok/s</strong>{" "}
@@ -400,7 +422,7 @@ export default function App() {
                   [
                     ["1x MI325X, BF16, on-demand ($3.80/h)", 3.8, PEAKS.cosmosAmd, PEAKS.qwenAmd],
                     ["1x MI325X, FP8, on-demand (reference)", 3.8, PEAKS.cosmosAmdFp8, null],
-                    ["1x H100, BF16, Modal GPU only ($3.95/h)", 3.949, PEAKS.cosmosH100, null],
+                    ["1x H100, BF16, Modal GPU only ($3.95/h)", 3.949, PEAKS.cosmosH100, PEAKS.qwenH100],
                     ["TPU v6e-4, BF16, on-demand ($10.80/h)", 10.8, PEAKS.cosmosTpu, PEAKS.qwenTpu],
                     ["TPU v6e-4, BF16, Spot ($2.68/h)", 2.684448, PEAKS.cosmosTpu, PEAKS.qwenTpu],
                   ] as [string, number, number, number | null][]
@@ -447,6 +469,61 @@ export default function App() {
             and{" "}
             <a className="underline" href={`${REPO_URL}/tree/main/benchmark/results/qwen38/amd-mi325x`} target="_blank" rel="noreferrer">
               qwen38/amd-mi325x
+            </a>
+            .
+          </p>
+        </Section>
+
+        <Separator />
+
+        <Section id="h100" eyebrow="Update · Dec 26, 2026" title="Tuning the H100: FP8 helps, bigger batches do not">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-3xl text-muted-foreground">
+              Qwen3.8-27B now has an H100 baseline, and both models went through the same kind of tuning as the MI325X.
+              Settings sized for the 256 GB MI325X do not fit BF16 on an 80 GB H100, so a second set was sized for it.
+            </p>
+            <ModelSwitch value={modelId} onChange={setModelId} />
+          </div>
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>1x H100, {model.short}</TableHead>
+                  <TableHead className="text-right">Peak tok/s</TableHead>
+                  <TableHead className="text-right">At concurrency</TableHead>
+                  <TableHead className="text-right">TTFT p50</TableHead>
+                  <TableHead className="text-right">$/1M, GPU only</TableHead>
+                  <TableHead className="text-right">Fields matching BF16</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.h100Tuning.map((r) => (
+                  <TableRow key={r.name}>
+                    <TableCell className="whitespace-normal">
+                      <span className="font-medium">{r.name}</span>
+                      <div className="text-xs text-muted-foreground">{r.settings}</div>
+                    </TableCell>
+                    <TableCell className="text-right font-medium">{r.peak == null ? "did not start" : fmt(r.peak)}</TableCell>
+                    <TableCell className="text-right">{r.at ?? "–"}</TableCell>
+                    <TableCell className="text-right">{r.ttft == null ? "–" : `${fmt(r.ttft, 1)} s`}</TableCell>
+                    <TableCell className="text-right">{r.peak == null ? "–" : fmtMoney(perMillion(3.949, r.peak))}</TableCell>
+                    <TableCell className="text-right">
+                      {r.agreement ? `${parsePct(r.agreement)}%` : r.peak == null ? "–" : "reference"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+            {H100_TUNING_NOTES[modelId].map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted-foreground">
+            Raw data:{" "}
+            <a className="underline" href={`${REPO_URL}/tree/main/benchmark/results/${modelId}/h100-tuning`} target="_blank" rel="noreferrer">
+              {modelId}/h100-tuning
             </a>
             .
           </p>
@@ -587,8 +664,8 @@ export default function App() {
           <p className="max-w-3xl text-muted-foreground">
             Every tier below uses the same peak throughput from this study (Cosmos3 TPU {fmt(PEAKS.cosmosTpu)} tok/s warm,
             Cosmos3 H100 BF16 {fmt(PEAKS.cosmosH100)} tok/s, Qwen3.8 TPU {fmt(PEAKS.qwenTpu)} tok/s warm). Prices are list
-            prices read on Nov 5, 2026 (AMD: Dec 26, 2026). Unverified or commitment-only rows are marked. H100 columns for Qwen stay empty
-            until that sweep runs.
+            prices read on Nov 5, 2026 (AMD: Dec 26, 2026). Unverified or commitment-only rows are marked. H100 commitment and
+            Spot tiers reuse the throughput measured on Modal.
           </p>
           <Tabs defaultValue="tpu">
             <TabsList>
@@ -600,8 +677,8 @@ export default function App() {
             {(
               [
                 ["tpu", "tpu", PEAKS.cosmosTpu, PEAKS.qwenTpu] as const,
-                ["h100-modal", "h100-modal", PEAKS.cosmosH100, null] as const,
-                ["h100-gcp", "h100-gcp", PEAKS.cosmosH100, null] as const,
+                ["h100-modal", "h100-modal", PEAKS.cosmosH100, PEAKS.qwenH100] as const,
+                ["h100-gcp", "h100-gcp", PEAKS.cosmosH100, PEAKS.qwenH100] as const,
                 ["amd", "amd", PEAKS.cosmosAmd, PEAKS.qwenAmd] as const,
               ] as const
             ).map(([tab, group, cosmosPeak, qwenPeak]) => (
@@ -679,6 +756,9 @@ export default function App() {
                   {STUDY_SPEND.amd.label} — {STUDY_SPEND.amd.detail}
                 </li>
                 <li>
+                  {STUDY_SPEND.h100Tuning.label} — {STUDY_SPEND.h100Tuning.detail}
+                </li>
+                <li>
                   <strong className="text-neutral-900">Total {STUDY_SPEND.total.label}</strong> — {STUDY_SPEND.total.detail}
                 </li>
               </ul>
@@ -694,8 +774,8 @@ export default function App() {
               Each point is a closed-loop run: <em>c</em> requests in flight at all times, each generating exactly 150
               tokens from a {data.promptTokens ? fmt(data.promptTokens) : "≈1,450"}-token image + text prompt. Throughput is
               total output tokens divided by wall-clock time. All were measured after a warm pass: the TPU on vLLM
-              TorchTPU 0.34, the H100 on vLLM 0.32 (0.34 was no faster there), the MI325X on vLLM 0.34 (its FP8 run on
-              0.32). The GPU sweeps stopped at 128.
+              TorchTPU 0.34, the H100 on vLLM 0.32 for Cosmos3-Super (0.34 was no faster) and 0.34 for Qwen3.8-27B, the MI325X on vLLM 0.34 (its FP8 run on
+              0.32). GPU runs above 128 are in the H100 tuning table only.
             </p>
             <ModelSwitch value={modelId} onChange={setModelId} />
           </div>
@@ -878,6 +958,9 @@ export default function App() {
                     : []),
                   ...(data.quality.h100v034
                     ? [{ name: "H100, BF16, vLLM 0.34 (same GPU, newer vLLM)", q: data.quality.h100v034, strong: false }]
+                    : []),
+                  ...(data.quality.h100v032
+                    ? [{ name: "H100, BF16, vLLM 0.32 (same GPU, older vLLM)", q: data.quality.h100v032, strong: false }]
                     : []),
                 ].map(({ name, q, strong }) => (
                   <TableRow key={name}>
@@ -1072,7 +1155,7 @@ export default function App() {
               ],
               [
                 "Same flags and plugin",
-                "The same vendored vllm-cosmos3 plugin, model override and serving flags everywhere. The H100 ran vLLM 0.32.0, the MI325X 0.34.0; TPU numbers use vLLM TorchTPU 0.34.0, with 0.32.0 shown in the update.",
+                "The same vendored vllm-cosmos3 plugin, model override and serving flags everywhere. The H100 ran vLLM 0.32.0 for Cosmos3-Super and 0.34.0 for Qwen3.8-27B, the MI325X 0.34.0; TPU numbers use vLLM TorchTPU 0.34.0, with 0.32.0 shown in the update.",
               ],
               [
                 "Warm before scoring",
@@ -1255,7 +1338,7 @@ modal run modal_app.py --variant fp8         # optional reference`}</Code>
                   One run per backend, one workload shape (single image, 1,457 prompt tokens for Cosmos3-Super and 1,492
                   for Qwen3.8-27B, 150 output tokens).
                 </li>
-                <li>Qwen3.8-27B has TPU v6e and MI325X results; its H100 sweep is pending.</li>
+                <li>Qwen3.8-27B formats its report less consistently than Cosmos3-Super, so its field agreement is lower between any two runs, including two H100 runs.</li>
                 <li>The MI325X FP8 run is on vLLM 0.32, where BF16 outputs also drifted from the H100, so treat its quality figure with care.</li>
                 <li>Two replicas of two chips each could not run on v6e-4 with torch_tpu 0.2.0 and libtpu 0.0.50.</li>
                 <li>Outputs are capped at 150 tokens, so quality covers only the first three report sections.</li>
