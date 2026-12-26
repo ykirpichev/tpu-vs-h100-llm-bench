@@ -69,13 +69,13 @@ TUNING = {
 
 
 # Batch size table: --max-num-batched-tokens -> result folders (globs) under <model>/. The best level of any match wins.
-# vLLM 0.34, prompt caching off; the MI325X runs use AITER attention.
+# vLLM 0.34, prompt caching off; the MI325X runs use AITER attention and one VM.
 BATCH = {
     2048: {"h100": ["bf16b2k"], "h100Fp8": ["fp8b2k"], "amd": ["bf16b2k"], "amdFp8": ["fp8b2k"]},
     4096: {"h100": ["bf16b4k"], "h100Fp8": ["fp8b4k"], "amd": ["bf16b4k"], "amdFp8": ["fp8b4k"]},
-    8192: {"h100": ["bf16", "bf16kv"], "h100Fp8": ["fp8kv", "fp8b8k"], "amd": ["bf16fa", "bf16b8k"], "amdFp8": ["fp8b8k"]},
+    8192: {"h100": ["bf16", "bf16kv"], "h100Fp8": ["fp8kv", "fp8b8k"], "amd": ["bf16b8k"], "amdFp8": ["fp8b8k"]},
     16384: {"h100": ["bf16wide"], "h100Fp8": ["fp8wide", "fp8b16k"], "amd": ["bf16b16k"], "amdFp8": ["fp8b16k"]},
-    32768: {"h100": ["bf16big", "bf16b32k"], "h100Fp8": ["fp8big"], "amd": ["bf16fabig", "bf16b32k"], "amdFp8": ["fp8fabig", "fp8b32k"]},
+    32768: {"h100": ["bf16big", "bf16b32k"], "h100Fp8": ["fp8big"], "amd": ["bf16b32k"], "amdFp8": ["fp8b32k"]},
     65536: {"h100": ["bf16b64k"], "h100Fp8": ["fp8b64k"], "amd": ["bf16b64k"], "amdFp8": ["fp8b64k"]},
 }
 

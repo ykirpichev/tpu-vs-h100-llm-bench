@@ -197,9 +197,9 @@ export const STUDY_SPEND = {
     detail: "Dec 26 MI325X VMs on DigitalOcean, main runs, checks, tuning and batch size search: 6 h 21 min × $3.80/h",
   },
   h100Tuning: {
-    usd: 11.96,
-    label: "≈ $12.00",
-    detail: "Dec 26 Qwen3.8-27B baseline and H100 tuning of both models on Modal: ≈125 container-minutes × $5.73/h",
+    usd: 16.47,
+    label: "≈ $16.50",
+    detail: "Dec 26 Qwen3.8-27B baseline, H100 tuning and batch size search on Modal: ≈172 container-minutes × $5.73/h",
   },
-  total: { usd: 55.3, label: "≈ $55.30", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
+  total: { usd: 59.81, label: "≈ $59.80", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
 } as const

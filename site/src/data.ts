@@ -364,12 +364,17 @@ export const results: Record<string, ModelData> = {
           "tpot": 96.481
         },
         "amd": {
-          "tps": 716.162,
-          "at": 256,
-          "ttft": 3.904,
-          "tpot": 333.384
+          "tps": 747.619,
+          "at": 384,
+          "ttft": 3.844,
+          "tpot": 482.857
         },
-        "amdFp8": null
+        "amdFp8": {
+          "tps": 1093.411,
+          "at": 256,
+          "ttft": 2.443,
+          "tpot": 216.963
+        }
       },
       {
         "tokens": 16384,
@@ -380,7 +385,12 @@ export const results: Record<string, ModelData> = {
           "ttft": 3.733,
           "tpot": 46.061
         },
-        "amd": null,
+        "amd": {
+          "tps": 735.056,
+          "at": 256,
+          "ttft": 5.679,
+          "tpot": 308.807
+        },
         "amdFp8": null
       },
       {
@@ -392,17 +402,12 @@ export const results: Record<string, ModelData> = {
           "ttft": 4.358,
           "tpot": 44.239
         },
-        "amd": {
-          "tps": 703.318,
-          "at": 256,
-          "ttft": 11.723,
-          "tpot": 285.411
-        },
+        "amd": null,
         "amdFp8": {
-          "tps": 1049.702,
+          "tps": 1085.114,
           "at": 256,
-          "ttft": 7.478,
-          "tpot": 193.635
+          "ttft": 7.154,
+          "tpot": 186.69
         }
       }
     ],
@@ -711,12 +716,17 @@ export const results: Record<string, ModelData> = {
           "tpot": 140.819
         },
         "amd": {
-          "tps": 809.544,
-          "at": 256,
-          "ttft": 3.364,
-          "tpot": 294.942
+          "tps": 865.412,
+          "at": 512,
+          "ttft": 4.122,
+          "tpot": 555.856
         },
-        "amdFp8": null
+        "amdFp8": {
+          "tps": 1216.138,
+          "at": 256,
+          "ttft": 2.136,
+          "tpot": 195.878
+        }
       },
       {
         "tokens": 16384,
@@ -732,7 +742,12 @@ export const results: Record<string, ModelData> = {
           "ttft": 4.109,
           "tpot": 84.843
         },
-        "amd": null,
+        "amd": {
+          "tps": 865.787,
+          "at": 256,
+          "ttft": 4.592,
+          "tpot": 262.728
+        },
         "amdFp8": null
       },
       {
@@ -750,17 +765,29 @@ export const results: Record<string, ModelData> = {
           "tpot": 73.74
         },
         "amd": {
-          "tps": 831.476,
-          "at": 512,
-          "ttft": 9.786,
-          "tpot": 549.236
+          "tps": 875.443,
+          "at": 256,
+          "ttft": 8.932,
+          "tpot": 232.173
         },
         "amdFp8": {
-          "tps": 1162.934,
+          "tps": 1203.23,
           "at": 256,
-          "ttft": 6.483,
-          "tpot": 176.61
+          "ttft": 6.213,
+          "tpot": 170.779
         }
+      },
+      {
+        "tokens": 65536,
+        "h100": null,
+        "h100Fp8": null,
+        "amd": {
+          "tps": 878.065,
+          "at": 1024,
+          "ttft": 80.02,
+          "tpot": 658.857
+        },
+        "amdFp8": null
       }
     ],
     "h100Pending": false

@@ -9,7 +9,7 @@ import { Separator } from "@/components/ui/separator"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { REPO_URL } from "@/config"
-import { results, type Example } from "@/data"
+import { results, type BatchCell, type Example } from "@/data"
 import { MODELS, type ModelInfo } from "@/models"
 import { PEAKS, STUDY_SPEND, TIERS, fmtMoney, perMillion } from "@/pricing"
 
@@ -17,6 +17,7 @@ const NAV = [
   ["tldr", "TLDR"],
   ["amd", "AMD"],
   ["h100", "H100"],
+  ["batch", "Batch size"],
   ["update", "Warm-up"],
   ["pricing", "Pricing"],
   ["results", "Results"],
@@ -269,15 +270,36 @@ const UPDATE_NOTES: Record<ModelInfo["id"], string[]> = {
   ],
 }
 
+const BATCH_COLS = [
+  ["h100", "H100 BF16"],
+  ["amd", "MI325X BF16"],
+  ["h100Fp8", "H100 FP8"],
+  ["amdFp8", "MI325X FP8"],
+] as const
+
+function BatchTd({ cell, best }: { cell: BatchCell; best: number }) {
+  if (cell == null || typeof cell === "string") {
+    return <TableCell className="text-right text-muted-foreground">{cell ?? "not run"}</TableCell>
+  }
+  return (
+    <TableCell className="text-right">
+      <span className={cell.tps === best ? "font-semibold text-blue-700" : ""}>{fmt(cell.tps)}</span>
+      <div className="text-xs text-muted-foreground">
+        {cell.at} requests, first token {fmt(cell.ttft, 1)} s
+      </div>
+    </TableCell>
+  )
+}
+
 /** Per-model notes for the Dec 26 H100 tuning table. */
 const H100_TUNING_NOTES: Record<ModelInfo["id"], string[]> = {
   cosmos3: [
     "BF16 is short of memory. Giving vLLM 97% of the GPU instead of 95% leaves room for about 27 requests and lifts the peak to 471 tok/s, 6% above the headline run and 10% above the same vLLM version.",
-    "FP8 is the setting that matters: 951–953 tok/s, about twice BF16, but only 74–79% of fields match BF16. A 32,768-token batch makes FP8 slower (871), because the bigger batch takes memory away from the KV cache.",
+    "FP8 is the setting that matters: 951–953 tok/s, about twice BF16, and 1,003 with a 4,096-token batch, but only 74–79% of fields match BF16. A 32,768-token batch makes FP8 slower (871), because the bigger batch takes memory away from the KV cache.",
   ],
   qwen38: [
-    "In BF16 the H100 peaks at 815–818 tok/s whichever batch size is used. It fits about 82 requests at once, so the rest queue: time to first token goes from 2 s at concurrency 64 to 10 s at 128.",
-    "FP8 with a 16,384-token batch reaches 1,138 tok/s, 40% more than BF16. Its reports are worded differently: 67% of fields match BF16, against 72% for the same GPU on vLLM 0.32.",
+    "In BF16 the H100 peaks between 772 and 845 tok/s, and the smallest batch is the fastest. With the headline settings it fits about 82 requests at once, so the rest queue: time to first token goes from 2 s at concurrency 64 to 10 s at 128.",
+    "FP8 with a 16,384-token batch reaches 1,138 tok/s, 40% more than BF16, and an 8,192-token batch reaches 1,192. Its reports are worded differently: 67% of fields match BF16, against 72% for the same GPU on vLLM 0.32.",
     "Settings sized for the MI325X (512 parallel requests) did not start in BF16: the H100 has room for the state of at most 371.",
   ],
 }
@@ -622,6 +644,53 @@ export default function App() {
             </a>
             .
           </p>
+        </Section>
+
+        <Separator />
+
+        <Section id="batch" eyebrow="Update · Dec 26, 2026" title="Best batch size: 4,096 to 8,192 tokens on the H100, 8,192 on the MI325X">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-3xl text-muted-foreground">
+              Batch size here is vLLM's <code className="rounded bg-neutral-100 px-1">--max-num-batched-tokens</code>, the most tokens
+              processed in one step. Each cell is the best output tok/s over the request counts we tried, on vLLM 0.34 with prompt caching
+              off. The fastest size in each column is highlighted.
+            </p>
+            <ModelSwitch value={modelId} onChange={setModelId} />
+          </div>
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Batch size, tokens</TableHead>
+                  {BATCH_COLS.map(([k, name]) => (
+                    <TableHead key={k} className="text-right">
+                      {name}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.batch.map((row) => (
+                  <TableRow key={row.tokens}>
+                    <TableCell className="font-medium">{fmt(row.tokens)}</TableCell>
+                    {BATCH_COLS.map(([k]) => (
+                      <BatchTd
+                        key={k}
+                        cell={row[k]}
+                        best={Math.max(...data.batch.map((r) => { const c = r[k]; return c != null && typeof c === "object" ? c.tps : 0 }))}
+                      />
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+            <li>H100: use 4,096 to 8,192 tokens. Bigger batches take memory away from the KV cache, so fewer requests fit and throughput drops. On Cosmos3-Super in FP8 it falls at every step, from 1,003 tok/s at 4,096 to 871 at 32,768.</li>
+            <li>MI325X: 8,192 tokens is enough. With 256 GB, bigger batches cost no throughput, but the first token takes much longer (3 s at 8,192 tokens and 18 s at 65,536, Qwen3.8-27B in BF16 with 256 requests).</li>
+            <li>Differences of 2–3% are within run-to-run noise. The fastest H100 sizes for Qwen3.8-27B in BF16 and Cosmos3-Super in FP8 are the smallest we tried, so 2,048 might be slightly faster still. Qwen3.8-27B in FP8 was not run below 8,192.</li>
+            <li>At their best batch sizes, the two GPUs are close on Qwen3.8-27B. The MI325X leads by 2% in FP8 and 4% in BF16, and one VM ran 7% faster than another on the same Qwen3.8-27B batch size, so that is a tie. On Cosmos3-Super the MI325X leads by 59% in BF16, where the H100 runs out of memory, and by 9% in FP8.</li>
+          </ul>
         </Section>
 
         <Separator />
