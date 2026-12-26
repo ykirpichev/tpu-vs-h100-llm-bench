@@ -1,0 +1,31 @@
+{
+ "backend": "qwen38-amd-bf16b32kblas-v034",
+ "model": "qwen3.8-27b",
+ "n_images": 64,
+ "extra_body": {
+  "chat_template_kwargs": {
+   "enable_thinking": false
+  }
+ },
+ "levels": [
+  {
+   "concurrency": 256,
+   "requests": 256,
+   "ok": 256,
+   "errors": 0,
+   "error_sample": [],
+   "wall_s": 92.92550182599996,
+   "req_per_s": 2.754894996201924,
+   "out_tok_per_s": 413.2342494302885,
+   "mean_prompt_tokens": 1492,
+   "mean_completion_tokens": 150.0,
+   "ttft_mean_s": 67.70887071112891,
+   "ttft_p50_s": 68.273852068,
+   "ttft_p99_s": 83.88281530899997,
+   "tpot_mean_ms": 167.8014123719589,
+   "tpot_p50_ms": 164.08982339597262,
+   "tpot_p99_ms": 608.9710973825504
+  }
+ ],
+ "samples": {}
+}

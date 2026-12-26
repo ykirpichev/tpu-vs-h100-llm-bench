@@ -1,0 +1,12 @@
+(APIServer pid=44) INFO 12-26 12:14:34 [startup.py:96] non-default args: {'model_tag': '/weights/Qwen3.8-27B', 'model': '/weights/Qwen3.8-27B', 'max_model_len': 4096, 'served_model_name': ['qwen3.8-27b'], 'generation_config': 'vllm', 'attention_backend': 'ROCM_AITER_FA', 'gpu_memory_utilization': 0.95, 'enable_prefix_caching': False, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 32768, 'max_num_seqs': 1024, 'async_scheduling': True}
+(EngineCore pid=315) INFO 12-26 12:14:56 [rocm.py:969] Using AITER Flash Attention backend for ViT model.
+(EngineCore pid=315) INFO 12-26 12:15:14 [model_runner.py:441] Model loading took 51.01 GiB memory and 18.917558 seconds
+(EngineCore pid=315) INFO 12-26 12:15:37 [backends.py:421] [backbone] Compiling a graph for compile range (1, 32768) takes 13.66 s
+(EngineCore pid=315) INFO 12-26 12:15:40 [monitor.py:62] [backbone] torch.compile took 22.16 s in total
+(EngineCore pid=315) INFO 12-26 12:15:48 [gpu_worker.py:795] Available KV cache memory: 185.39 GiB
+(EngineCore pid=315) INFO 12-26 12:16:33 [model_runner.py:1216] Graph capturing finished in 9 secs, took 6.93 GiB
+(EngineCore pid=315) INFO 12-26 12:16:33 [kv_cache_utils.py:1168] GPU KV cache size: 1,753,600 tokens, Maximum concurrency for 4,096 tokens per request: 428.12x
+(EngineCore pid=315) INFO 12-26 12:16:33 [core.py:451] init engine (profile, create kv cache, warmup model) took 79.15 s (compilation: 22.16 s)
+(EngineCore pid=315) WARNING 12-26 12:16:38 [jit_monitor.py:143] Triton kernel JIT compilation during inference: chunk_fwd_kernel_o_opt_vk. This causes a latency spike; consider extending warmup to cover this shape/config.
+(EngineCore pid=315) WARNING 12-26 12:17:30 [jit_monitor.py:143] Triton kernel JIT compilation during inference: cp_mha_gather_cache_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+(EngineCore pid=315) WARNING 12-26 12:17:39 [jit_monitor.py:143] Triton kernel JIT compilation during inference: _gather_initial_states_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.

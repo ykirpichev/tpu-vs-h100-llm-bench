@@ -1,0 +1,6 @@
+(APIServer pid=4) INFO 12-26 11:41:13 [startup.py:96] non-default args: {'model_tag': '/weights/Qwen3.8-27B', 'model': '/weights/Qwen3.8-27B', 'max_model_len': 4096, 'quantization': 'fp8', 'served_model_name': ['qwen3.8-27b'], 'generation_config': 'vllm', 'gpu_memory_utilization': 0.97, 'enable_prefix_caching': False, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 8192, 'max_num_seqs': 256, 'async_scheduling': True}
+(EngineCore pid=108) INFO 12-26 11:42:12 [model_runner.py:441] Model loading took 27.99 GiB memory and 23.229258 seconds
+(EngineCore pid=108) INFO 12-26 11:42:36 [gpu_worker.py:795] Available KV cache memory: 46.54 GiB
+(EngineCore pid=108) INFO 12-26 11:42:52 [model_runner.py:1216] Graph capturing finished in 10 secs, took 0.85 GiB
+(EngineCore pid=108) INFO 12-26 11:42:56 [kv_cache_utils.py:1168] GPU KV cache size: 458,752 tokens, Maximum concurrency for 4,096 tokens per request: 112.00x
+(EngineCore pid=108) INFO 12-26 11:42:56 [core.py:458] init engine (profile, create kv cache, warmup model) took 43.73 s

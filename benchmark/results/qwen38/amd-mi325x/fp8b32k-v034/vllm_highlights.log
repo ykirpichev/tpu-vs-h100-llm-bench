@@ -1,0 +1,14 @@
+(APIServer pid=45) INFO 12-26 12:42:10 [startup.py:96] non-default args: {'model_tag': '/weights/Qwen3.8-27B', 'model': '/weights/Qwen3.8-27B', 'max_model_len': 4096, 'quantization': 'fp8', 'served_model_name': ['qwen3.8-27b'], 'generation_config': 'vllm', 'attention_backend': 'ROCM_AITER_FA', 'gpu_memory_utilization': 0.95, 'enable_prefix_caching': False, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 32768, 'max_num_seqs': 1024, 'async_scheduling': True}
+(EngineCore pid=317) INFO 12-26 12:42:34 [rocm.py:969] Using AITER Flash Attention backend for ViT model.
+(EngineCore pid=317) INFO 12-26 12:42:40 [model_runner.py:441] Model loading took 27.99 GiB memory and 6.823606 seconds
+(EngineCore pid=317) INFO 12-26 12:43:08 [backends.py:421] [backbone] Compiling a graph for compile range (1, 32768) takes 14.57 s
+(EngineCore pid=317) INFO 12-26 12:43:14 [monitor.py:62] [backbone] torch.compile took 30.20 s in total
+(EngineCore pid=317) INFO 12-26 12:43:21 [gpu_worker.py:795] Available KV cache memory: 207.77 GiB
+(EngineCore pid=317) INFO 12-26 12:44:05 [model_runner.py:1216] Graph capturing finished in 8 secs, took 6.93 GiB
+(EngineCore pid=317) INFO 12-26 12:44:06 [kv_cache_utils.py:1168] GPU KV cache size: 1,981,440 tokens, Maximum concurrency for 4,096 tokens per request: 483.75x
+(EngineCore pid=317) INFO 12-26 12:44:06 [core.py:451] init engine (profile, create kv cache, warmup model) took 86.56 s (compilation: 30.20 s)
+(EngineCore pid=317) WARNING 12-26 12:44:11 [jit_monitor.py:143] Triton kernel JIT compilation during inference: _gather_initial_states_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+(EngineCore pid=317) WARNING 12-26 12:44:11 [jit_monitor.py:143] Triton kernel JIT compilation during inference: chunk_fwd_kernel_o_opt_vk. This causes a latency spike; consider extending warmup to cover this shape/config.
+(EngineCore pid=317) WARNING 12-26 12:45:03 [jit_monitor.py:143] Triton kernel JIT compilation during inference: cp_mha_gather_cache_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+(APIServer pid=45) INFO 12-26 12:45:07 [loggers.py:335] Engine 000: Avg prompt throughput: 9698.1 tokens/s, Avg generation throughput: 18.9 tokens/s, Running: 108 reqs, Waiting: 148 reqs, GPU KV cache usage: 14.0%
+(APIServer pid=45) INFO 12-26 12:47:47 [loggers.py:335] Engine 000: Avg prompt throughput: 13725.5 tokens/s, Avg generation throughput: 24.6 tokens/s, Running: 116 reqs, Waiting: 396 reqs, GPU KV cache usage: 15.0%

@@ -1,0 +1,49 @@
+{
+ "backend": "qwen38-amd-bf16b8k-v034",
+ "model": "qwen3.8-27b",
+ "n_images": 64,
+ "extra_body": {
+  "chat_template_kwargs": {
+   "enable_thinking": false
+  }
+ },
+ "levels": [
+  {
+   "concurrency": 256,
+   "requests": 768,
+   "ok": 768,
+   "errors": 0,
+   "error_sample": [],
+   "wall_s": 134.01505498799997,
+   "req_per_s": 5.7306994357370415,
+   "out_tok_per_s": 859.6049153605562,
+   "mean_prompt_tokens": 1492,
+   "mean_completion_tokens": 150.0,
+   "ttft_mean_s": 7.999370136266938,
+   "ttft_p50_s": 3.141135630000008,
+   "ttft_p99_s": 35.81104879800023,
+   "tpot_mean_ms": 244.33989391736574,
+   "tpot_p50_ms": 276.64263540939663,
+   "tpot_p99_ms": 290.0400407919452
+  },
+  {
+   "concurrency": 512,
+   "requests": 1536,
+   "ok": 1536,
+   "errors": 0,
+   "error_sample": [],
+   "wall_s": 266.23158199299996,
+   "req_per_s": 5.769413187201757,
+   "out_tok_per_s": 865.4119780802637,
+   "mean_prompt_tokens": 1492,
+   "mean_completion_tokens": 150.0,
+   "ttft_mean_s": 15.107604035758456,
+   "ttft_p50_s": 4.122426773999905,
+   "ttft_p99_s": 75.56995381200022,
+   "tpot_mean_ms": 488.59595263755773,
+   "tpot_p50_ms": 555.8563395234922,
+   "tpot_p99_ms": 578.3349134093954
+  }
+ ],
+ "samples": {}
+}

@@ -192,14 +192,14 @@ export const STUDY_SPEND = {
     detail: "Dec 20 H100 warm re-runs on Modal (BF16 v0.32, BF16 v0.34, FP8): ≈57 container-minutes × $5.73/h",
   },
   amd: {
-    usd: 15.5,
-    label: "≈ $15.50",
-    detail: "Dec 26 MI325X VMs on DigitalOcean, main runs, checks and tuning: 4 h 5 min × $3.80/h",
+    usd: 24.1,
+    label: "≈ $24.10",
+    detail: "Dec 26 MI325X VMs on DigitalOcean, main runs, checks, tuning and batch size search: 6 h 21 min × $3.80/h",
   },
   h100Tuning: {
-    usd: 11.96,
-    label: "≈ $12.00",
-    detail: "Dec 26 Qwen3.8-27B baseline and H100 tuning of both models on Modal: ≈125 container-minutes × $5.73/h",
+    usd: 16.47,
+    label: "≈ $16.50",
+    detail: "Dec 26 Qwen3.8-27B baseline, H100 tuning and batch size search on Modal: ≈172 container-minutes × $5.73/h",
   },
-  total: { usd: 46.7, label: "≈ $46.70", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
+  total: { usd: 59.81, label: "≈ $59.80", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
 } as const
