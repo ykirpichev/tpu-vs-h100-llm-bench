@@ -1,0 +1,4 @@
+W1226 11:46:39.442506      22 queue_controller.cpp:170] [queue-intercept] device-memory ring-buffer requested but profiling requires system-memory InterceptQueue; falling back to system-memory ring for agent 776879376 (priority and CU-mask from the descriptor are not preserved)
+square: 789 TFLOPS
+mlp batch 8k: 783 TFLOPS
+mlp batch 32k: 800 TFLOPS

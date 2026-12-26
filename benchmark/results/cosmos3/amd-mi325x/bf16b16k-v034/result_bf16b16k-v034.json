@@ -1,0 +1,27 @@
+{
+ "backend": "cosmos3-amd-bf16b16k-v034",
+ "model": "cosmos3-super-reasoner",
+ "n_images": 64,
+ "extra_body": null,
+ "levels": [
+  {
+   "concurrency": 256,
+   "requests": 768,
+   "ok": 768,
+   "errors": 0,
+   "error_sample": [],
+   "wall_s": 156.72284887899968,
+   "req_per_s": 4.900370338424274,
+   "out_tok_per_s": 735.0555507636411,
+   "mean_prompt_tokens": 1457,
+   "mean_completion_tokens": 150.0,
+   "ttft_mean_s": 11.009504562027312,
+   "ttft_p50_s": 5.679191901000195,
+   "ttft_p99_s": 41.93091128099968,
+   "tpot_mean_ms": 275.72724293413563,
+   "tpot_p50_ms": 308.80726091275227,
+   "tpot_p99_ms": 337.9331387315395
+  }
+ ],
+ "samples": {}
+}

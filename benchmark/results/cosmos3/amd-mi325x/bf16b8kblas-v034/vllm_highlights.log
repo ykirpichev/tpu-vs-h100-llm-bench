@@ -1,0 +1,13 @@
+(APIServer pid=72) INFO 12-26 12:21:33 [startup.py:96] non-default args: {'model_tag': '/weights/Cosmos3-Super', 'model': '/weights/Cosmos3-Super', 'max_model_len': 4096, 'served_model_name': ['cosmos3-super-reasoner'], 'hf_overrides': {'architectures': ['Cosmos3ReasonerForConditionalGeneration']}, 'generation_config': 'vllm', 'attention_backend': 'ROCM_AITER_FA', 'gpu_memory_utilization': 0.95, 'enable_prefix_caching': False, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 8192, 'max_num_seqs': 1024, 'async_scheduling': True}
+(EngineCore pid=285) INFO 12-26 12:21:50 [rocm.py:969] Using AITER Flash Attention backend for ViT model.
+(EngineCore pid=285) INFO 12-26 12:22:05 [model_runner.py:441] Model loading took 62.45 GiB memory and 15.782597 seconds
+(EngineCore pid=285) INFO 12-26 12:22:35 [backends.py:421] [backbone] Compiling a graph for compile range (1, 8192) takes 19.03 s
+(EngineCore pid=285) INFO 12-26 12:22:39 [monitor.py:62] [backbone] torch.compile took 31.77 s in total
+(EngineCore pid=285) INFO 12-26 12:22:43 [gpu_worker.py:795] Available KV cache memory: 177.31 GiB
+(EngineCore pid=285) INFO 12-26 12:23:26 [model_runner.py:1216] Graph capturing finished in 9 secs, took 6.98 GiB
+(EngineCore pid=285) INFO 12-26 12:23:27 [kv_cache_utils.py:1168] GPU KV cache size: 696,320 tokens, Maximum concurrency for 4,096 tokens per request: 170.00x
+(EngineCore pid=285) INFO 12-26 12:23:27 [core.py:451] init engine (profile, create kv cache, warmup model) took 81.65 s (compilation: 31.77 s)
+(EngineCore pid=285) WARNING 12-26 12:23:34 [jit_monitor.py:143] Triton kernel JIT compilation during inference: cp_mha_gather_cache_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+(APIServer pid=72) INFO 12-26 12:23:48 [loggers.py:335] Engine 000: Avg prompt throughput: 9033.1 tokens/s, Avg generation throughput: 77.8 tokens/s, Running: 105 reqs, Waiting: 151 reqs, GPU KV cache usage: 22.3%
+(APIServer pid=72) INFO 12-26 12:26:28 [loggers.py:335] Engine 000: Avg prompt throughput: 7867.3 tokens/s, Avg generation throughput: 28.9 tokens/s, Running: 61 reqs, Waiting: 195 reqs, GPU KV cache usage: 12.7%
+(APIServer pid=72) INFO 12-26 12:26:38 [loggers.py:335] Engine 000: Avg prompt throughput: 8887.4 tokens/s, Avg generation throughput: 96.2 tokens/s, Running: 122 reqs, Waiting: 134 reqs, GPU KV cache usage: 25.9%

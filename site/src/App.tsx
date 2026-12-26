@@ -236,6 +236,27 @@ const AMD_TUNING: [string, number, number][] = [
   ["FP8, AITER attention, 32,768-token batch", 1050, 1163],
 ]
 
+/** Batch size search on one MI325X, Dec 26: model, precision, batch tokens, requests at once, tok/s, TTFT p50 (s), per-token p50 (ms). */
+const AMD_BATCH: [string, string, number, number, number, number, number][] = [
+  ["Qwen3.8-27B", "BF16", 8192, 256, 859.6, 3.14, 277],
+  ["Qwen3.8-27B", "BF16", 8192, 512, 865.4, 4.12, 556],
+  ["Qwen3.8-27B", "BF16", 16384, 256, 865.8, 4.59, 263],
+  ["Qwen3.8-27B", "BF16", 32768, 256, 875.4, 8.93, 232],
+  ["Qwen3.8-27B", "BF16", 65536, 256, 873.5, 17.66, 176],
+  ["Qwen3.8-27B", "BF16", 65536, 512, 874.5, 18.17, 466],
+  ["Qwen3.8-27B", "BF16", 65536, 1024, 878.1, 80.02, 659],
+  ["Qwen3.8-27B", "FP8", 8192, 256, 1216.1, 2.14, 196],
+  ["Qwen3.8-27B", "FP8", 32768, 256, 1203.2, 6.21, 171],
+  ["Qwen3.8-27B", "FP8", 32768, 512, 1188.2, 6.64, 386],
+  ["Cosmos3-Super", "BF16", 8192, 256, 720.46, 3.88, 331],
+  ["Cosmos3-Super", "BF16", 8192, 384, 747.6, 3.84, 483],
+  ["Cosmos3-Super", "BF16", 8192, 512, 725.49, 17.45, 580],
+  ["Cosmos3-Super", "BF16", 16384, 256, 735.1, 5.68, 309],
+  ["Cosmos3-Super", "FP8", 8192, 256, 1093.4, 2.44, 217],
+  ["Cosmos3-Super", "FP8", 32768, 256, 1085.1, 7.15, 187],
+  ["Cosmos3-Super", "FP8", 32768, 512, 1019.8, 10.13, 439],
+]
+
 /** Per-model notes for the Dec 19 warm-cache update. */
 const UPDATE_NOTES: Record<ModelInfo["id"], string[]> = {
   cosmos3: [
@@ -492,9 +513,48 @@ export default function App() {
             </Table>
           </div>
           <p className="max-w-3xl text-sm text-muted-foreground">
-            Bigger batches add little because prompt processing is the limit. FP8 is the largest gain,
-            but it changes more of the output. Prompt caching is off in every run on this page. The tuning sweeps went to 256 concurrent requests, or 512 for Qwen3.8-27B
-            with the bigger batch.
+            FP8 is the largest gain, but it changes more of the output. Prompt caching is off in every run on this page. These sweeps went to
+            256 concurrent requests, or 512 for Qwen3.8-27B with the bigger batch.
+          </p>
+          <h3 className="text-xl font-semibold">Best batch size on the MI325X: 8,192 tokens</h3>
+          <p className="max-w-3xl text-sm text-muted-foreground">
+            Bigger batches and more requests at once barely change throughput, but they make people wait much longer for the first token. All of
+            these ran on one VM, with vLLM 0.34 and AITER attention.
+          </p>
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Model</TableHead>
+                  <TableHead className="text-right">Batch size, tokens</TableHead>
+                  <TableHead className="text-right">Requests at once</TableHead>
+                  <TableHead className="text-right">tok/s</TableHead>
+                  <TableHead className="text-right">$/1M</TableHead>
+                  <TableHead className="text-right">First token, p50</TableHead>
+                  <TableHead className="text-right">Per token, p50</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {AMD_BATCH.map(([name, precision, batch, requests, tps, ttft, tpot]) => (
+                  <TableRow key={`${name}-${precision}-${batch}-${requests}`}>
+                    <TableCell className="font-medium">
+                      {name} {precision}
+                    </TableCell>
+                    <TableCell className="text-right">{fmt(batch)}</TableCell>
+                    <TableCell className="text-right">{fmt(requests)}</TableCell>
+                    <TableCell className="text-right">{fmt(tps)}</TableCell>
+                    <TableCell className="text-right">{fmtMoney(perMillion(3.8, tps))}</TableCell>
+                    <TableCell className="text-right">{ttft.toFixed(1)} s</TableCell>
+                    <TableCell className="text-right">{tpot} ms</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <p className="max-w-3xl text-sm text-muted-foreground">
+            The GPU is the limit: it was 100% busy at about 920 to 1,000 W, with clocks of about 1.3 to 1.5 GHz out of 2.1. A plain BF16 matrix
+            multiply reached about 60% of the data-sheet peak. This VM ran the same Qwen3.8-27B settings 7% faster than the earlier one (875 against
+            820 tok/s, with more request slots), so compare rows within a table.
           </p>
           <p className="text-sm text-muted-foreground">
             At on-demand prices the MI325X costs about 30% less per token than the v6e-4. TPU Spot is far cheaper than both, but Spot capacity can be reclaimed. Raw data:{" "}
