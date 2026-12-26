@@ -4,7 +4,7 @@
 # The VM bills until it is DESTROYED. Destroy it from outside once DONE or FAILED appears.
 set -uo pipefail
 export HOME=/root DEBIAN_FRONTEND=noninteractive WORK=/mnt/bench
-BRANCH=amd-instinct
+BRANCH=claude/project-thread-c5lbfu
 mkdir -p "$WORK/results" "$WORK/public"
 exec > "$WORK/results/boot.log" 2>&1
 set -x
