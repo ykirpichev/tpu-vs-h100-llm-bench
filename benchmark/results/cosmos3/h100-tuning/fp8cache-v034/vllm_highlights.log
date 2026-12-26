@@ -1,0 +1,12 @@
+(APIServer pid=1524) INFO 12-26 08:32:39 [startup.py:96] non-default args: {'model_tag': '/weights/Cosmos3-Super', 'model': '/weights/Cosmos3-Super', 'max_model_len': 4096, 'quantization': 'fp8', 'served_model_name': ['cosmos3-super-reasoner'], 'hf_overrides': {'architectures': ['Cosmos3ReasonerForConditionalGeneration']}, 'generation_config': 'vllm', 'gpu_memory_utilization': 0.95, 'enable_prefix_caching': True, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 32768, 'max_num_seqs': 512, 'async_scheduling': True}
+(EngineCore pid=1581) INFO 12-26 08:33:13 [model_runner.py:441] Model loading took 33.66 GiB memory and 15.830333 seconds
+(EngineCore pid=1581) INFO 12-26 08:34:32 [monitor.py:62] [backbone] torch.compile took 71.14 s in total
+(EngineCore pid=1581) INFO 12-26 08:34:37 [gpu_worker.py:795] Available KV cache memory: 33.51 GiB
+(EngineCore pid=1581) INFO 12-26 08:34:56 [model_runner.py:1216] Graph capturing finished in 10 secs, took 1.70 GiB
+(EngineCore pid=1581) INFO 12-26 08:35:01 [kv_cache_utils.py:1168] GPU KV cache size: 113,664 tokens, Maximum concurrency for 4,096 tokens per request: 27.75x
+(EngineCore pid=1581) INFO 12-26 08:35:01 [core.py:451] init engine (profile, create kv cache, warmup model) took 108.31 s (compilation: 71.14 s)
+(APIServer pid=1524) INFO 12-26 08:35:12 [loggers.py:335] Engine 000: Avg prompt throughput: 534.8 tokens/s, Avg generation throughput: 46.1 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 1.4%, Prefix cache hit rate: 0.0%
+(APIServer pid=1524) INFO 12-26 08:36:02 [loggers.py:335] Engine 000: Avg prompt throughput: 520.3 tokens/s, Avg generation throughput: 51.5 tokens/s, Running: 31 reqs, Waiting: 0 reqs, GPU KV cache usage: 40.2%, Prefix cache hit rate: 42.2%
+(APIServer pid=1524) INFO 12-26 08:36:52 [loggers.py:335] Engine 000: Avg prompt throughput: 19.6 tokens/s, Avg generation throughput: 69.3 tokens/s, Running: 1 reqs, Waiting: 0 reqs, GPU KV cache usage: 1.4%, Prefix cache hit rate: 83.8%
+(APIServer pid=1524) INFO 12-26 08:37:42 [loggers.py:335] Engine 000: Avg prompt throughput: 940.0 tokens/s, Avg generation throughput: 2502.0 tokens/s, Running: 128 reqs, Waiting: 0 reqs, GPU KV cache usage: 93.7%, Prefix cache hit rate: 89.6%
+(APIServer pid=1524) INFO 12-26 08:38:32 [loggers.py:335] Engine 000: Avg prompt throughput: 808.3 tokens/s, Avg generation throughput: 3224.5 tokens/s, Running: 158 reqs, Waiting: 96 reqs, GPU KV cache usage: 100.0%, Prefix cache hit rate: 96.6%

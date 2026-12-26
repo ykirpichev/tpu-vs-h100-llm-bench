@@ -1,0 +1,8 @@
+(APIServer pid=1282) INFO 12-26 08:31:10 [startup.py:96] non-default args: {'model_tag': '/weights/Qwen3.8-27B', 'model': '/weights/Qwen3.8-27B', 'max_model_len': 4096, 'served_model_name': ['qwen3.8-27b'], 'generation_config': 'vllm', 'gpu_memory_utilization': 0.95, 'enable_prefix_caching': True, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 32768, 'max_num_seqs': 512, 'async_scheduling': True}
+(APIServer pid=1282) INFO 12-26 08:31:14 [config.py:1097] Mamba cache mode is set to 'align' for Qwen3_5ForConditionalGeneration by default when prefix caching is enabled
+(EngineCore pid=1342) INFO 12-26 08:31:46 [model_runner.py:441] Model loading took 51.01 GiB memory and 10.805152 seconds
+(EngineCore pid=1342) INFO 12-26 08:32:19 [gpu_worker.py:795] Available KV cache memory: 18.73 GiB
+(EngineCore pid=1342) ERROR 12-26 08:32:19 [core.py:1757]     raise ValueError(
+(EngineCore pid=1342) ERROR 12-26 08:32:19 [core.py:1757] ValueError: max_num_seqs (512) exceeds available Mamba cache blocks (368). Each decode sequence requires one Mamba cache block, so CUDA graph capture cannot proceed. Please lower max_num_seqs to at most 368 or increase gpu_memory_utilization.
+    raise ValueError(
+ValueError: max_num_seqs (512) exceeds available Mamba cache blocks (368). Each decode sequence requires one Mamba cache block, so CUDA graph capture cannot proceed. Please lower max_num_seqs to at most 368 or increase gpu_memory_utilization.

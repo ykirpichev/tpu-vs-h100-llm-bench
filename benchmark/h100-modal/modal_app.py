@@ -9,12 +9,18 @@ Warm pass (default on): after the server is ready, one unscored pass over all le
 first, so CUDA graph capture / torch.compile / lazy kernels land outside the scored run.
   modal run modal_app.py --model cosmos3 --variant bf16 --no-warm-pass        # old behavior
   BENCH_VLLM_IMAGE=vllm/vllm-openai:v0.34.0 modal run modal_app.py --model cosmos3 --variant bf16
+
+Unattended suite (SUITES below). It runs on Modal, so with --detach the computer that started it can go
+offline. Every run is written to the llm-bench-results volume; results_app.py serves that volume over HTTPS.
+  modal run --detach modal_app.py --mode suite --suite-name h100-tuning
 """
 
 import json
 import os
+import shutil
 import subprocess
 import sys
+import threading
 import time
 
 import modal
@@ -45,6 +51,7 @@ PROFILES = {
 
 # BENCH_VOLUME lets an existing weights volume be reused (it must hold <dir> from PROFILES at its root).
 vol = modal.Volume.from_name(os.environ.get("BENCH_VOLUME", "llm-bench-weights"), create_if_missing=True)
+results_vol = modal.Volume.from_name("llm-bench-results", create_if_missing=True)
 app = modal.App(APP)
 
 dl_image = modal.Image.debian_slim(python_version="3.12").pip_install("huggingface_hub[hf_transfer]>=0.34")
@@ -52,17 +59,24 @@ dl_image = modal.Image.debian_slim(python_version="3.12").pip_install("huggingfa
 # The image tag is read at import time; .env() pins it so the container sees the same value.
 VLLM_IMAGE = os.environ.get("BENCH_VLLM_IMAGE", "vllm/vllm-openai:v0.32.0")
 
-gpu_image = (
-    modal.Image.from_registry(
-        VLLM_IMAGE,
-        setup_dockerfile_commands=["RUN ln -sf $(command -v python3) /usr/local/bin/python || true"],
+
+
+def vllm_image(ref: str) -> modal.Image:
+    return (
+        modal.Image.from_registry(
+            ref,
+            setup_dockerfile_commands=["RUN ln -sf $(command -v python3) /usr/local/bin/python || true"],
+        )
+        .entrypoint([])
+        .env({"BENCH_VLLM_IMAGE": ref})
+        .add_local_dir(os.path.join(HERE, "pkgs"), "/pkgs", copy=True)
+        .run_commands("pip install --no-deps /pkgs/transformers-cosmos3 /pkgs/vllm-cosmos3", "pip install aiohttp")
+        .add_local_dir(HERE, "/bench", ignore=["images", "*.json", "*.log", "__pycache__", "logs.txt", "pkgs", "out", "results", "k8s"])
     )
-    .entrypoint([])
-    .env({"BENCH_VLLM_IMAGE": VLLM_IMAGE})
-    .add_local_dir(os.path.join(HERE, "pkgs"), "/pkgs", copy=True)
-    .run_commands("pip install --no-deps /pkgs/transformers-cosmos3 /pkgs/vllm-cosmos3", "pip install aiohttp")
-    .add_local_dir(HERE, "/bench", ignore=["images", "*.json", "*.log", "__pycache__", "logs.txt", "pkgs", "out", "results", "k8s"])
-)
+
+
+GPU = dict(gpu="H100", volumes={"/weights": vol, "/results": results_vol}, memory=131072, cpu=16)
+RUN_TIMEOUT_S = 40 * 60  # per suite run; also what the suite reserves from its GPU budget
 
 
 @app.function(image=dl_image, volumes={"/weights": vol}, timeout=3 * 3600, cpu=8, memory=16384)
@@ -77,16 +91,12 @@ def download(repo: str, local_dir: str, patterns: list[str]):
     return {"seconds": time.time() - t0, "bytes": size}
 
 
-@app.function(
-    image=gpu_image,
-    gpu="H100",
-    volumes={"/weights": vol},
-    timeout=3 * 3600,
-    memory=131072,
-    cpu=16,
-)
-def bench(model_dir: str, served: str, server_args: list[str], label: str, concurrency: str,
-          extra_body: dict | None = None, rounds: int = 3, warm_pass: bool = True):
+def run_bench(model_dir: str, served: str, server_args: list[str], label: str, concurrency: str,
+              extra_body: dict | None = None, rounds: int = 3, warm_pass: bool = True,
+              warm_rounds: int | None = None, out_dir: str | None = None):
+    for f in ("result.json", "warm_pass.json"):  # Modal reuses containers; never pick up the previous run's files
+        if os.path.exists("/tmp/" + f):
+            os.remove("/tmp/" + f)
     t0 = time.time()
     log = open("/tmp/vllm.log", "w")
     proc = subprocess.Popen(["vllm", "serve", model_dir, "--served-model-name", served, *server_args],
@@ -112,7 +122,8 @@ def bench(model_dir: str, served: str, server_args: list[str], label: str, concu
         warm, warm_s = None, 0.0
         if warm_pass:  # unscored pass over every level; its numbers are the cold ones
             tw = time.time()
-            subprocess.run(base + ["--warmup-rounds", "0", "--out", "/tmp/warm_pass.json"], check=True)
+            subprocess.run(base + ["--rounds", str(warm_rounds or rounds), "--warmup-rounds", "0",
+                                   "--out", "/tmp/warm_pass.json"], check=True)
             warm_s = time.time() - tw
             warm = json.load(open("/tmp/warm_pass.json"))["levels"]
         subprocess.run(base + ["--out", "/tmp/result.json"], check=True)
@@ -137,6 +148,28 @@ def bench(model_dir: str, served: str, server_args: list[str], label: str, concu
             proc.wait(30)
         except Exception:
             proc.kill()
+        if out_dir:  # keep the files even when the run failed
+            os.makedirs(out_dir, exist_ok=True)
+            for f in ("vllm.log", "warm_pass.json", "result.json"):
+                if os.path.exists("/tmp/" + f):
+                    shutil.copy("/tmp/" + f, out_dir)
+            results_vol.commit()
+
+
+@app.function(image=vllm_image(VLLM_IMAGE), timeout=3 * 3600, **GPU)
+def bench(*args, **kwargs):
+    return run_bench(*args, **kwargs)
+
+
+# Suite runs name their vLLM version, so both images exist side by side. No retries: a retry would spend twice.
+@app.function(image=vllm_image("vllm/vllm-openai:v0.32.0"), timeout=RUN_TIMEOUT_S, retries=0, **GPU)
+def bench_v032(*args, **kwargs):
+    return run_bench(*args, **kwargs)
+
+
+@app.function(image=vllm_image("vllm/vllm-openai:v0.34.0"), timeout=RUN_TIMEOUT_S, retries=0, **GPU)
+def bench_v034(*args, **kwargs):
+    return run_bench(*args, **kwargs)
 
 
 SHARED_ARGS = [
@@ -155,10 +188,117 @@ VARIANTS = {
             "--max-num-batched-tokens", "8192"],
 }
 
+# Tuning variants, matching bf16fabig / fp8fabig / bf16cache in amd-instinct/run_amd.sh. There is no
+# counterpart to AMD's attention-backend switch: vLLM already uses flash attention on CUDA.
+BIG = ["--gpu-memory-utilization", "0.95", "--max-num-seqs", "512", "--max-num-batched-tokens", "32768"]
+VARIANTS |= {
+    "bf16big": BIG,
+    "fp8big": BIG + ["--quantization", "fp8"],
+    # The client cycles the same 64 images, so after the warm pass whole prompts are cached. Best case, not typical.
+    "bf16cache": BIG + ["--enable-prefix-caching"],
+    "fp8cache": BIG + ["--quantization", "fp8", "--enable-prefix-caching"],
+}
+# The AMD-sized settings above don't fit BF16 in 80 GB: Qwen has too few state blocks for 512 requests, and
+# Cosmos3-Super has under 1 GiB left for its KV cache. These are sized for the H100 instead.
+WIDE = ["--gpu-memory-utilization", "0.97", "--max-num-seqs", "256", "--max-num-batched-tokens", "16384"]
+KV = ["--gpu-memory-utilization", "0.97", "--max-num-seqs", "256", "--max-num-batched-tokens", "8192"]
+for _name, _args in (("wide", WIDE), ("kv", KV)):
+    VARIANTS |= {
+        f"bf16{_name}": _args,
+        f"fp8{_name}": _args + ["--quantization", "fp8"],
+        f"bf16{_name}cache": _args + ["--enable-prefix-caching"],
+        f"fp8{_name}cache": _args + ["--quantization", "fp8", "--enable-prefix-caching"],
+    }
+TUNE_CONCURRENCY = {"bf16big": "1,64,128,256,512"}  # other tuning variants stop at 256, as on AMD
+
+# (model, variant, vLLM version), most informative first: if the budget runs out, the tail is skipped.
+SUITES = {
+    "h100-tuning": [
+        ("qwen38", "bf16", "v032"),
+        ("qwen38", "bf16", "v034"),
+        ("qwen38", "bf16big", "v034"),
+        ("cosmos3", "fp8big", "v034"),
+        ("qwen38", "fp8big", "v034"),
+        ("cosmos3", "bf16big", "v034"),
+    ],
+    "h100-sized": [
+        ("qwen38", "bf16wide", "v034"),
+        ("cosmos3", "fp8kv", "v034"),
+        ("cosmos3", "bf16kv", "v034"),
+        ("qwen38", "fp8wide", "v034"),
+    ],
+}
+
+
+@app.function(image=dl_image, volumes={"/weights": vol, "/results": results_vol}, timeout=6 * 3600, retries=0)
+def suite(name: str, runs: list[tuple[str, str, str]], budget_s: int, lanes: int = 2):
+    """Runs `runs` on up to `lanes` H100s at once and starts nothing that could take GPU time past budget_s."""
+    root = f"/results/{name}"
+    os.makedirs(root, exist_ok=True)
+    lock = threading.Lock()
+    queue = list(runs)
+    spent = {}  # run -> GPU seconds; RUN_TIMEOUT_S while it is running
+    status = {"started": time.time(), "budget_s": budget_s, "runs": {}}
+
+    def save():
+        json.dump(status, open(f"{root}/status.json", "w"), indent=1)
+        results_vol.commit()
+
+    for model in dict.fromkeys(m for m, _, _ in runs):
+        p = PROFILES[model]
+        status["runs"]["download-" + model] = download.remote(p["repo"], p["dir"], p["patterns"])
+        save()
+
+    def lane():
+        while True:
+            with lock:
+                if not queue:
+                    return
+                model, variant, ver = queue.pop(0)
+                label = f"{PROFILES[model]['label']}-{variant}-{ver}"
+                if sum(spent.values()) + RUN_TIMEOUT_S > budget_s:
+                    status["runs"][label] = {"state": "skipped: budget"}
+                    save()
+                    continue
+                spent[label] = RUN_TIMEOUT_S
+                status["runs"][label] = {"state": "running", "at": time.time()}
+                save()
+            t0 = time.time()
+            tuned = variant not in ("bf16", "fp8")
+            p = PROFILES[model]
+            fn = {"v032": bench_v032, "v034": bench_v034}[ver]
+            conc = TUNE_CONCURRENCY.get(variant, "1,64,128,256") if tuned else "1,8,16,32,64,128"
+            try:
+                res = fn.remote(p["dir"], p["served"], p["model_args"] + SHARED_ARGS + VARIANTS[variant], label, conc,
+                                p["extra_body"], warm_rounds=1 if tuned else None, out_dir=f"{root}/{label}")
+                done = {"state": "ok", "peak": max(round(l["out_tok_per_s"]) for l in res["levels"])}
+            except Exception as e:
+                res, done = None, {"state": "failed", "error": repr(e)[-3000:]}
+            with lock:
+                # Includes any wait for a GPU, so this never undercounts. A timeout is charged in full.
+                spent[label] = time.time() - t0
+                done["seconds"] = spent[label]
+                status["runs"][label] = done
+                if res:
+                    json.dump(res, open(f"{root}/result_{label}.json", "w"), indent=1)
+                save()
+
+    threads = [threading.Thread(target=lane) for _ in range(lanes)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    status["finished"] = time.time()
+    save()
+    return status
+
 
 @app.local_entrypoint()
 def main(model: str = "cosmos3", mode: str = "bench", variant: str = "bf16",
-         concurrency: str = "1,8,16,32,64,128", rounds: int = 3, warm_pass: bool = True, tag: str = ""):
+         concurrency: str = "1,8,16,32,64,128", rounds: int = 3, warm_pass: bool = True, tag: str = "",
+         suite_name: str = "h100-tuning", gpu_hours: float = 3.5):
+    if mode == "suite":
+        call = suite.spawn(suite_name, SUITES[suite_name], int(gpu_hours * 3600))
+        print("suite started:", call.object_id, "-> volume llm-bench-results, folder", suite_name)
+        return
     p = PROFILES[model]
     if mode == "download":
         print(download.remote(p["repo"], p["dir"], p["patterns"]))
