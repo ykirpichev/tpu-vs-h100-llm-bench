@@ -87,7 +87,7 @@ run_one() {
   [ -n "$levels" ] && conc=$levels warm_conc=256 warm_rounds=1
   docker rm -f "$NAME" >/dev/null 2>&1
   docker run -d --name "$NAME" --device=/dev/kfd --device=/dev/dri --group-add video \
-    --security-opt seccomp=unconfined --ipc=host \
+    --security-opt seccomp=unconfined --ipc=host --ulimit nofile=65536:65536 \
     -e VLLM_ROCM_USE_AITER="$aiter" $envs \
     -v "$WORK/weights:/weights" -v "$WORK/kit:/bench:ro" -v "$dir:/out" \
     --entrypoint sleep "$image" infinity >/dev/null || return 1
