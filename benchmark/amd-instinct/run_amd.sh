@@ -14,7 +14,8 @@ WORK=${WORK:-/mnt/bench}
 OUT=${OUT:-$WORK/results}
 IMAGE_REPO=${IMAGE_REPO:-vllm/vllm-openai-rocm}
 # model:variant:vLLM version. The v0.32.0 pass ran first; this is the follow-up pass on the same VM.
-RUNS=${RUNS:-"cosmos3:bf16:v0.34.0 qwen38:bf16:v0.34.0"}
+# bf16tanh and bf16noaiter are checks on why AMD outputs differ from H100 (see run_one).
+RUNS=${RUNS:-"cosmos3:bf16:v0.34.0 qwen38:bf16:v0.34.0 cosmos3:bf16tanh:v0.32.0 cosmos3:bf16noaiter:v0.32.0"}
 CONCURRENCY=${CONCURRENCY:-1,8,16,32,64,128}
 ROUNDS=${ROUNDS:-3}
 READY_TIMEOUT=${READY_TIMEOUT:-3600}
@@ -37,7 +38,7 @@ setup() {
   [ "$(ls "$DEST/img576" | wc -l)" -eq 64 ] || { log "expected 64 images"; return 1; }
 }
 
-in_container() { docker exec "$NAME" "$@"; }
+in_container() { docker exec -i "$NAME" "$@"; }
 
 run_one() {
   local model=$1 variant=$2 ver=$3 dir
@@ -51,15 +52,28 @@ run_one() {
   # shellcheck disable=SC1090
   source "$REPO/benchmark/models/$model.sh"
   local weights=/weights/${MODEL_REPO##*/}
+  local aiter=$AITER conc=$CONCURRENCY
+  [ "$variant" = bf16noaiter ] && aiter=0 conc=1
   docker rm -f "$NAME" >/dev/null 2>&1
   docker run -d --name "$NAME" --device=/dev/kfd --device=/dev/dri --group-add video \
     --security-opt seccomp=unconfined --ipc=host \
-    -e VLLM_ROCM_USE_AITER="$AITER" \
+    -e VLLM_ROCM_USE_AITER="$aiter" \
     -v "$WORK/weights:/weights" -v "$WORK/kit:/bench:ro" -v "$dir:/out" \
     --entrypoint sleep "$image" infinity >/dev/null || return 1
   in_container pip install -q aiohttp || return 1
   if [ "$INSTALL_PLUGIN" = 1 ]; then
     in_container sh -c 'cp -r /bench/pkgs /tmp/pkgs && pip install -q --no-deps /tmp/pkgs/transformers-cosmos3 /tmp/pkgs/vllm-cosmos3' || return 1
+  fi
+  if [ "$variant" = bf16tanh ]; then
+    # vLLM on ROCm replaces the vision encoder's tanh GELU with the exact one. Put tanh back, as on H100.
+    in_container python3 - <<'PY' || return 1
+import importlib.util, os, re
+p = os.path.join(os.path.dirname(importlib.util.find_spec("vllm").origin), "model_executor/layers/activation.py")
+s = open(p).read()
+s, n = re.subn(r'(def _get_gelu_pytorch_tanh.*?return nn\.GELU\(approximate=)"none"', r'\1"tanh"', s, count=1, flags=re.S)
+assert n == 1, "activation.py changed"
+open(p, "w").write(s)
+PY
   fi
   log "$label: weights"
   in_container python3 -c "from huggingface_hub import snapshot_download as d; d('$MODEL_REPO', local_dir='$weights', allow_patterns=$ALLOW_PATTERNS, max_workers=16)" || return 1
@@ -82,7 +96,7 @@ run_one() {
   log "$label: ready after $(cat "$dir/server_ready_s.txt") s"
 
   local cmd=(python3 /bench/bench_client.py --images /bench/img576 --prompt /bench/prompt.txt
-             --concurrency "$CONCURRENCY" --rounds "$ROUNDS" --label "$label")
+             --concurrency "$conc" --rounds "$ROUNDS" --label "$label")
   [ -n "$EXTRA_BODY" ] && cmd+=(--extra-body "$EXTRA_BODY")
   log "$label: unscored warm pass"
   in_container "${cmd[@]}" --warmup-rounds 0 --out /out/warm_pass.json || return 1
