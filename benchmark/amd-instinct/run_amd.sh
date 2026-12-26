@@ -55,7 +55,7 @@ run_one() {
   # shellcheck disable=SC1090
   source "$REPO/benchmark/models/$model.sh"
   local weights=/weights/${MODEL_REPO##*/}
-  local aiter=$AITER conc=$CONCURRENCY
+  local aiter=$AITER conc=$CONCURRENCY envs=
   local vargs="--max-num-seqs ${MAX_NUM_SEQS:-256}" warm_rounds=$ROUNDS
   local fa="--attention-backend ROCM_AITER_FA" big="--max-num-batched-tokens 32768 --max-num-seqs 512"
   case $variant in
@@ -70,10 +70,13 @@ run_one() {
     # The client cycles the same 64 images, so after the warm pass whole prompts are cached. Best case, not typical.
     bf16cache) vargs="$fa $big --enable-prefix-caching" ;;
     # Batch size search: bf16b16k is BF16 with a 16,384-token batch and up to 1,024 requests.
-    bf16b*k|fp8b*k)
-      local k=${variant#*b}; k=${k#f16b}; k=${k%k}
+    # A "blas" suffix adds TORCH_BLAS_PREFER_HIPBLASLT=1 and "ptpc" is per-channel FP8, both from AMD's vLLM guide.
+    bf16b*k|bf16b*kblas|fp8b*k|ptpcb*k)
+      local k=${variant#*b}; k=${k#f16b}; k=${k%blas}; k=${k%k}
       vargs="$fa --max-num-batched-tokens $((k * 1024)) --max-num-seqs 1024"
-      [ "${variant%%b*}" = fp8 ] && vargs="$vargs --quantization fp8" ;;
+      [ "${variant%%b*}" = fp8 ] && vargs="$vargs --quantization fp8"
+      [ "${variant%%b*}" = ptpc ] && vargs="$vargs --quantization ptpc_fp8"
+      [ "${variant%blas}" != "$variant" ] && envs="-e TORCH_BLAS_PREFER_HIPBLASLT=1" ;;
     *) log "unknown variant $variant"; return 1 ;;
   esac
   case $variant in *fa*|*cache) conc=${TUNE_CONCURRENCY:-1,64,128,256} warm_rounds=1 ;; esac
@@ -85,10 +88,12 @@ run_one() {
   docker rm -f "$NAME" >/dev/null 2>&1
   docker run -d --name "$NAME" --device=/dev/kfd --device=/dev/dri --group-add video \
     --security-opt seccomp=unconfined --ipc=host \
-    -e VLLM_ROCM_USE_AITER="$aiter" \
+    -e VLLM_ROCM_USE_AITER="$aiter" $envs \
     -v "$WORK/weights:/weights" -v "$WORK/kit:/bench:ro" -v "$dir:/out" \
     --entrypoint sleep "$image" infinity >/dev/null || return 1
   in_container pip install -q aiohttp || return 1
+  # Once per VM: the matrix multiply speed this GPU reaches, next to its 1,307 (BF16) TFLOPS peak.
+  [ -f "$OUT/matmul.txt" ] || in_container timeout 180 python3 - > "$OUT/matmul.txt" 2>&1 < "$HERE/matmul.py"
   if [ "$INSTALL_PLUGIN" = 1 ]; then
     in_container sh -c 'cp -r /bench/pkgs /tmp/pkgs && pip install -q --no-deps /tmp/pkgs/transformers-cosmos3 /tmp/pkgs/vllm-cosmos3' || return 1
   fi
@@ -127,7 +132,10 @@ PY
   log "$label: unscored warm pass"
   in_container "${cmd[@]}" --concurrency "$warm_conc" --rounds "$warm_rounds" --warmup-rounds 0 --out /out/warm_pass.json || return 1
   log "$label: scored sweep"
-  in_container "${cmd[@]}" --out /out/result.json || return 1
+  while sleep 10; do date -u +%T; in_container amd-smi metric --usage --power --clock --temperature; done > "$dir/gpu_load.txt" 2>&1 &
+  local mon=$!
+  in_container "${cmd[@]}" --out /out/result.json || { kill $mon; return 1; }
+  kill $mon
   { in_container amd-smi static --asic --vram --driver || in_container rocm-smi; } > "$dir/gpu.txt" 2>&1
   { in_container amd-smi metric --mem-usage || true; in_container vllm --version; } >> "$dir/gpu.txt" 2>&1
   touch "$dir/finished"
