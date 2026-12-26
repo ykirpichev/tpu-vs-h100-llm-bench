@@ -1,0 +1,13 @@
+# Batch size search, prompt caching off, most informative runs first. Cosmos3-Super stops at 512 requests:
+# its KV cache holds about 435 in BF16 and 509 in FP8, so more would only queue.
+qwen38:bf16b32k:v0.34.0:1024
+cosmos3:bf16b8k:v0.34.0:384,512
+qwen38:bf16b8k:v0.34.0:512
+cosmos3:bf16b16k:v0.34.0:256
+qwen38:fp8b32k:v0.34.0:512,1024
+cosmos3:fp8b32k:v0.34.0:512
+qwen38:bf16b16k:v0.34.0:512
+cosmos3:bf16b4k:v0.34.0:256
+qwen38:bf16b64k:v0.34.0:512
+cosmos3:fp8b8k:v0.34.0:256
+qwen38:fp8b8k:v0.34.0:512

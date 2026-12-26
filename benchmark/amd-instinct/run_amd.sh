@@ -14,7 +14,7 @@ REPO=$(cd "$HERE/../.." && pwd)
 WORK=${WORK:-/mnt/bench}
 OUT=${OUT:-$WORK/results}
 IMAGE_REPO=${IMAGE_REPO:-vllm/vllm-openai-rocm}
-# model:variant:vLLM version. Together these reproduce every run in benchmark/results/*/amd-mi325x.
+# model:variant:vLLM version[:concurrency levels]. Together these reproduce every run in benchmark/results/*/amd-mi325x.
 # bf16tanh and bf16noaiter are checks on why AMD outputs differ from H100 (see run_one).
 RUNS=${RUNS:-"cosmos3:bf16:v0.34.0 qwen38:bf16:v0.34.0 cosmos3:bf16:v0.32.0 qwen38:bf16:v0.32.0 \
 cosmos3:fp8:v0.32.0 cosmos3:bf16tanh:v0.32.0 cosmos3:bf16noaiter:v0.32.0"}
@@ -43,7 +43,7 @@ setup() {
 in_container() { docker exec -i "$NAME" "$@"; }
 
 run_one() {
-  local model=$1 variant=$2 ver=$3 dir
+  local model=$1 variant=$2 ver=$3 levels=${4:-} dir
   local image=$IMAGE_REPO:$ver v=${ver%.*}
   local label="$model-amd-$variant-${v//./}"
   dir=$OUT/$label; mkdir -p "$dir"
@@ -68,10 +68,19 @@ run_one() {
     fp8fabig) vargs="$fa $big --quantization fp8" ;;
     # The client cycles the same 64 images, so after the warm pass whole prompts are cached. Best case, not typical.
     bf16cache) vargs="$fa $big --enable-prefix-caching" ;;
+    # Batch size search: bf16b16k is BF16 with a 16,384-token batch and up to 1,024 requests.
+    bf16b*k|fp8b*k)
+      local k=${variant#*b}; k=${k#f16b}; k=${k%k}
+      vargs="$fa --max-num-batched-tokens $((k * 1024)) --max-num-seqs 1024"
+      [ "${variant%%b*}" = fp8 ] && vargs="$vargs --quantization fp8" ;;
     *) log "unknown variant $variant"; return 1 ;;
   esac
   case $variant in *fa*|*cache) conc=${TUNE_CONCURRENCY:-1,64,128,256} warm_rounds=1 ;; esac
   [ "$model:$variant" = qwen38:bf16fabig ] && conc=$conc,512
+  local warm_conc=$conc
+  # A fourth field in RUNS names the levels; the warm pass then runs at 256 only (each level still gets its own
+  # unscored round first).
+  [ -n "$levels" ] && conc=$levels warm_conc=256 warm_rounds=1
   docker rm -f "$NAME" >/dev/null 2>&1
   docker run -d --name "$NAME" --device=/dev/kfd --device=/dev/dri --group-add video \
     --security-opt seccomp=unconfined --ipc=host \
@@ -115,7 +124,7 @@ PY
              --concurrency "$conc" --rounds "$ROUNDS" --label "$label")
   [ -n "$EXTRA_BODY" ] && cmd+=(--extra-body "$EXTRA_BODY")
   log "$label: unscored warm pass"
-  in_container "${cmd[@]}" --rounds "$warm_rounds" --warmup-rounds 0 --out /out/warm_pass.json || return 1
+  in_container "${cmd[@]}" --concurrency "$warm_conc" --rounds "$warm_rounds" --warmup-rounds 0 --out /out/warm_pass.json || return 1
   log "$label: scored sweep"
   in_container "${cmd[@]}" --out /out/result.json || return 1
   { in_container amd-smi static --asic --vram --driver || in_container rocm-smi; } > "$dir/gpu.txt" 2>&1
@@ -140,8 +149,8 @@ log "runs: $RUNS, commit $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null)"
 if ! setup; then log "setup failed"; touch "$OUT/FAILED"; retry_on_push; exit 1; fi
 failed=0
 for r in $RUNS; do
-  IFS=: read -r m var ver <<< "$r"
-  run_one "$m" "$var" "$ver" || { log "$r FAILED"; failed=1; }
+  IFS=: read -r m var ver levels <<< "$r"
+  run_one "$m" "$var" "$ver" "$levels" || { log "$r FAILED"; failed=1; }
   tar -C "$WORK" -czf "$WORK/results.tgz.tmp" "$(basename "$OUT")" && mv "$WORK/results.tgz.tmp" "$WORK/results.tgz"
 done
 [ $failed = 0 ] && touch "$OUT/DONE" || touch "$OUT/FAILED"
