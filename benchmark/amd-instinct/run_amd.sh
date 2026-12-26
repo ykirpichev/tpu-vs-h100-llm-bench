@@ -3,7 +3,7 @@
 # Same client, images, prompt, flags and warm pass as h100-modal/modal_app.py.
 #
 #   bash benchmark/amd-instinct/run_amd.sh                         # default RUNS below
-#   RUNS="qwen38:bf16" bash benchmark/amd-instinct/run_amd.sh
+#   RUNS="qwen38:bf16:v0.32.0" bash benchmark/amd-instinct/run_amd.sh
 #
 # Results: $OUT/<label>/{result.json,warm_pass.json,vllm.log,gpu.txt}, then $OUT/DONE or $OUT/FAILED.
 # The VM bills until it is DESTROYED, not just powered off. This script does not destroy it.
@@ -12,8 +12,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 WORK=${WORK:-/mnt/bench}
 OUT=${OUT:-$WORK/results}
-IMAGE=${IMAGE:-vllm/vllm-openai-rocm:v0.32.0}
-RUNS=${RUNS:-"cosmos3:bf16 qwen38:bf16 cosmos3:fp8"}
+IMAGE_REPO=${IMAGE_REPO:-vllm/vllm-openai-rocm}
+# model:variant:vLLM version. The v0.32.0 pass ran first; this is the follow-up pass on the same VM.
+RUNS=${RUNS:-"cosmos3:bf16:v0.34.0 qwen38:bf16:v0.34.0"}
 CONCURRENCY=${CONCURRENCY:-1,8,16,32,64,128}
 ROUNDS=${ROUNDS:-3}
 READY_TIMEOUT=${READY_TIMEOUT:-3600}
@@ -27,7 +28,6 @@ log() { echo "[$(date -u +%FT%TZ)] $*"; }
 trap 'docker rm -f $NAME >/dev/null 2>&1' EXIT
 
 setup() {
-  docker pull -q "$IMAGE" || return 1
   DEST=$WORK/kit
   if [ "$(ls "$DEST/img576" 2>/dev/null | wc -l)" -lt 64 ]; then
     command -v python3 >/dev/null && python3 -m venv --help >/dev/null 2>&1 || return 1
@@ -35,15 +35,18 @@ setup() {
     PATH="$WORK/venv/bin:$PATH" DEST=$DEST bash "$REPO/benchmark/stage.sh" || { log "staging images failed"; return 1; }
   fi
   [ "$(ls "$DEST/img576" | wc -l)" -eq 64 ] || { log "expected 64 images"; return 1; }
-  docker image inspect "$IMAGE" --format '{{json .RepoDigests}}' > "$OUT/image_digest.txt"
 }
 
 in_container() { docker exec "$NAME" "$@"; }
 
 run_one() {
-  local model=$1 variant=$2 label="$1-amd-$2${TAG:+-$TAG}" dir
+  local model=$1 variant=$2 ver=$3 dir
+  local image=$IMAGE_REPO:$ver v=${ver%.*}
+  local label="$model-amd-$variant-${v//./}"
   dir=$OUT/$label; mkdir -p "$dir"
   [ -f "$dir/finished" ] && { log "$label: already finished, skipping"; return 0; }
+  docker pull -q "$image" || return 1
+  docker image inspect "$image" --format '{{json .RepoDigests}}' > "$dir/image_digest.txt"
   local MODEL_REPO SERVED_NAME ALLOW_PATTERNS INSTALL_PLUGIN MODEL_ARGS EXTRA_BODY MODEL_DIR
   # shellcheck disable=SC1090
   source "$REPO/benchmark/models/$model.sh"
@@ -53,7 +56,7 @@ run_one() {
     --security-opt seccomp=unconfined --ipc=host \
     -e VLLM_ROCM_USE_AITER="$AITER" \
     -v "$WORK/weights:/weights" -v "$WORK/kit:/bench:ro" -v "$dir:/out" \
-    --entrypoint sleep "$IMAGE" infinity >/dev/null || return 1
+    --entrypoint sleep "$image" infinity >/dev/null || return 1
   in_container pip install -q aiohttp || return 1
   if [ "$INSTALL_PLUGIN" = 1 ]; then
     in_container sh -c 'cp -r /bench/pkgs /tmp/pkgs && pip install -q --no-deps /tmp/pkgs/transformers-cosmos3 /tmp/pkgs/vllm-cosmos3' || return 1
@@ -103,11 +106,12 @@ retry_on_push() {
   done
 }
 
-log "image $IMAGE, runs: $RUNS, commit $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null)"
+log "runs: $RUNS, commit $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null)"
 if ! setup; then log "setup failed"; touch "$OUT/FAILED"; retry_on_push; exit 1; fi
 failed=0
 for r in $RUNS; do
-  run_one "${r%%:*}" "${r##*:}" || { log "$r FAILED"; failed=1; }
+  IFS=: read -r m var ver <<< "$r"
+  run_one "$m" "$var" "$ver" || { log "$r FAILED"; failed=1; }
   tar -C "$WORK" -czf "$WORK/results.tgz.tmp" "$(basename "$OUT")" && mv "$WORK/results.tgz.tmp" "$WORK/results.tgz"
 done
 [ $failed = 0 ] && touch "$OUT/DONE" || touch "$OUT/FAILED"
