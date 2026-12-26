@@ -27,7 +27,10 @@ export type Quality = { images: number; exact_match: string; mean_char_similarit
 
 export type TuningRow = { name: string; settings: string; peak: number | null; at: number | null; ttft: number | null; tpot: number | null; agreement: string | null }
 
-export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality; h100v032?: Quality }; examples: Example[]; promptTokens: number | null; h100Tuning: TuningRow[]; h100Pending: boolean }
+export type BatchCell = { tps: number; at: number; ttft: number; tpot: number } | "did not start" | null
+export type BatchRow = { tokens: number; h100: BatchCell; h100Fp8: BatchCell; amd: BatchCell; amdFp8: BatchCell }
+
+export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality; h100v032?: Quality }; examples: Example[]; promptTokens: number | null; h100Tuning: TuningRow[]; batch: BatchRow[]; h100Pending: boolean }
 
 export const results: Record<string, ModelData> = {
   "cosmos3": {
@@ -328,6 +331,81 @@ export const results: Record<string, ModelData> = {
         "agreement": "168/227 (74.0%)"
       }
     ],
+    "batch": [
+      {
+        "tokens": 4096,
+        "h100": {
+          "tps": 469.344,
+          "at": 64,
+          "ttft": 11.131,
+          "tpot": 52.278
+        },
+        "h100Fp8": {
+          "tps": 1003.002,
+          "at": 128,
+          "ttft": 3.705,
+          "tpot": 95.429
+        },
+        "amd": null,
+        "amdFp8": null
+      },
+      {
+        "tokens": 8192,
+        "h100": {
+          "tps": 470.857,
+          "at": 64,
+          "ttft": 11.934,
+          "tpot": 45.703
+        },
+        "h100Fp8": {
+          "tps": 953.082,
+          "at": 128,
+          "ttft": 4.218,
+          "tpot": 96.481
+        },
+        "amd": {
+          "tps": 716.162,
+          "at": 256,
+          "ttft": 3.904,
+          "tpot": 333.384
+        },
+        "amdFp8": null
+      },
+      {
+        "tokens": 16384,
+        "h100": null,
+        "h100Fp8": {
+          "tps": 907.388,
+          "at": 64,
+          "ttft": 3.733,
+          "tpot": 46.061
+        },
+        "amd": null,
+        "amdFp8": null
+      },
+      {
+        "tokens": 32768,
+        "h100": "did not start",
+        "h100Fp8": {
+          "tps": 870.962,
+          "at": 64,
+          "ttft": 4.358,
+          "tpot": 44.239
+        },
+        "amd": {
+          "tps": 703.318,
+          "at": 256,
+          "ttft": 11.723,
+          "tpot": 285.411
+        },
+        "amdFp8": {
+          "tps": 1049.702,
+          "at": 256,
+          "ttft": 7.478,
+          "tpot": 193.635
+        }
+      }
+    ],
     "h100Pending": false
   },
   "qwen38": {
@@ -603,6 +681,86 @@ export const results: Record<string, ModelData> = {
         "ttft": 5.869,
         "tpot": 73.74,
         "agreement": "115/173 (66.5%)"
+      }
+    ],
+    "batch": [
+      {
+        "tokens": 4096,
+        "h100": {
+          "tps": 845.297,
+          "at": 256,
+          "ttft": 30.604,
+          "tpot": 98.108
+        },
+        "h100Fp8": null,
+        "amd": null,
+        "amdFp8": null
+      },
+      {
+        "tokens": 8192,
+        "h100": {
+          "tps": 815.476,
+          "at": 128,
+          "ttft": 9.928,
+          "tpot": 90.321
+        },
+        "h100Fp8": {
+          "tps": 1192.093,
+          "at": 256,
+          "ttft": 8.572,
+          "tpot": 140.819
+        },
+        "amd": {
+          "tps": 809.544,
+          "at": 256,
+          "ttft": 3.364,
+          "tpot": 294.942
+        },
+        "amdFp8": null
+      },
+      {
+        "tokens": 16384,
+        "h100": {
+          "tps": 818.451,
+          "at": 256,
+          "ttft": 33.09,
+          "tpot": 82.213
+        },
+        "h100Fp8": {
+          "tps": 1138.257,
+          "at": 128,
+          "ttft": 4.109,
+          "tpot": 84.843
+        },
+        "amd": null,
+        "amdFp8": null
+      },
+      {
+        "tokens": 32768,
+        "h100": {
+          "tps": 772.198,
+          "at": 256,
+          "ttft": 39.615,
+          "tpot": 55.816
+        },
+        "h100Fp8": {
+          "tps": 1130.424,
+          "at": 128,
+          "ttft": 5.869,
+          "tpot": 73.74
+        },
+        "amd": {
+          "tps": 831.476,
+          "at": 512,
+          "ttft": 9.786,
+          "tpot": 549.236
+        },
+        "amdFp8": {
+          "tps": 1162.934,
+          "at": 256,
+          "ttft": 6.483,
+          "tpot": 176.61
+        }
       }
     ],
     "h100Pending": false
