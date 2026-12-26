@@ -1,0 +1,100 @@
+#!/bin/bash
+# AMD Instinct side of the benchmark. Runs unattended on a one-GPU ROCm VM with Docker.
+# Same client, images, prompt, flags and warm pass as h100-modal/modal_app.py.
+#
+#   bash benchmark/amd-instinct/run_amd.sh                         # default RUNS below
+#   RUNS="qwen38:bf16" bash benchmark/amd-instinct/run_amd.sh
+#
+# Results: $OUT/<label>/{result.json,warm_pass.json,vllm.log,gpu.txt}, then $OUT/DONE or $OUT/FAILED.
+# The VM bills until it is DESTROYED, not just powered off. This script does not destroy it.
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPO=$(cd "$HERE/../.." && pwd)
+WORK=${WORK:-/mnt/bench}
+OUT=${OUT:-$WORK/results}
+IMAGE=${IMAGE:-vllm/vllm-openai-rocm:v0.32.0}
+RUNS=${RUNS:-"cosmos3:bf16 qwen38:bf16 cosmos3:fp8"}
+CONCURRENCY=${CONCURRENCY:-1,8,16,32,64,128}
+ROUNDS=${ROUNDS:-3}
+READY_TIMEOUT=${READY_TIMEOUT:-3600}
+AITER=${AITER:-1}
+NAME=bench-vllm
+
+mkdir -p "$OUT" "$WORK/weights"
+rm -f "$OUT/DONE" "$OUT/FAILED"
+exec > >(tee -a "$OUT/driver.log") 2>&1
+log() { echo "[$(date -u +%FT%TZ)] $*"; }
+trap 'docker rm -f $NAME >/dev/null 2>&1' EXIT
+
+setup() {
+  docker pull -q "$IMAGE" || return 1
+  DEST=$WORK/kit
+  if [ "$(ls "$DEST/img576" 2>/dev/null | wc -l)" -lt 64 ]; then
+    command -v python3 >/dev/null && python3 -m venv --help >/dev/null 2>&1 || return 1
+    python3 -m venv "$WORK/venv" && "$WORK/venv/bin/pip" install -q awscli pillow || return 1
+    PATH="$WORK/venv/bin:$PATH" DEST=$DEST bash "$REPO/benchmark/stage.sh" || return 1
+  fi
+  [ "$(ls "$DEST/img576" | wc -l)" -eq 64 ] || { log "expected 64 images"; return 1; }
+  docker image inspect "$IMAGE" --format '{{json .RepoDigests}}' > "$OUT/image_digest.txt"
+}
+
+in_container() { docker exec "$NAME" "$@"; }
+
+run_one() {
+  local model=$1 variant=$2 label="$1-amd-$2${TAG:+-$TAG}" dir
+  dir=$OUT/$label; mkdir -p "$dir"
+  local MODEL_REPO SERVED_NAME ALLOW_PATTERNS INSTALL_PLUGIN MODEL_ARGS EXTRA_BODY MODEL_DIR
+  # shellcheck disable=SC1090
+  source "$REPO/benchmark/models/$model.sh"
+  local weights=/weights/${MODEL_REPO##*/}
+  docker rm -f "$NAME" >/dev/null 2>&1
+  docker run -d --name "$NAME" --device=/dev/kfd --device=/dev/dri --group-add video \
+    --security-opt seccomp=unconfined --ipc=host \
+    -e VLLM_ROCM_USE_AITER="$AITER" \
+    -v "$WORK/weights:/weights" -v "$WORK/kit:/bench:ro" -v "$dir:/out" \
+    --entrypoint sleep "$IMAGE" infinity >/dev/null || return 1
+  in_container pip install -q aiohttp || return 1
+  if [ "$INSTALL_PLUGIN" = 1 ]; then
+    in_container sh -c 'cp -r /bench/pkgs /tmp/pkgs && pip install -q --no-deps /tmp/pkgs/transformers-cosmos3 /tmp/pkgs/vllm-cosmos3' || return 1
+  fi
+  log "$label: weights"
+  in_container python3 -c "from huggingface_hub import snapshot_download as d; d('$MODEL_REPO', local_dir='$weights', allow_patterns=$ALLOW_PATTERNS, max_workers=16)" || return 1
+
+  local vargs="--max-num-seqs ${MAX_NUM_SEQS:-256}"
+  [ "$variant" = fp8 ] && vargs="$vargs --quantization fp8"
+  local t0=$SECONDS
+  rm -f "$dir/vllm.exit"
+  log "$label: serve"
+  docker exec -d "$NAME" bash -c "vllm serve $weights --served-model-name $SERVED_NAME $MODEL_ARGS \
+    --generation-config vllm --max-model-len 4096 --limit-mm-per-prompt '{\"image\": 1, \"video\": 0}' \
+    --no-enable-prefix-caching --mm-processor-cache-gb 0 --async-scheduling --port 8000 \
+    --gpu-memory-utilization 0.95 --max-num-batched-tokens 8192 $vargs ${SERVE_EXTRA:-} > /out/vllm.log 2>&1; echo \$? > /out/vllm.exit"
+  until in_container python3 -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/v1/models', timeout=5)" 2>/dev/null; do
+    [ -f "$dir/vllm.exit" ] && { log "$label: vllm exited"; tail -40 "$dir/vllm.log"; return 1; }
+    [ $((SECONDS - t0)) -gt "$READY_TIMEOUT" ] && { log "$label: not ready in time"; return 1; }
+    sleep 5
+  done
+  echo $((SECONDS - t0)) > "$dir/server_ready_s.txt"
+  log "$label: ready after $(cat "$dir/server_ready_s.txt") s"
+
+  local cmd=(python3 /bench/bench_client.py --images /bench/img576 --prompt /bench/prompt.txt
+             --concurrency "$CONCURRENCY" --rounds "$ROUNDS" --label "$label")
+  [ -n "$EXTRA_BODY" ] && cmd+=(--extra-body "$EXTRA_BODY")
+  log "$label: unscored warm pass"
+  in_container "${cmd[@]}" --warmup-rounds 0 --out /out/warm_pass.json || return 1
+  log "$label: scored sweep"
+  in_container "${cmd[@]}" --out /out/result.json || return 1
+  { in_container amd-smi static --asic --vram --driver || in_container rocm-smi; } > "$dir/gpu.txt" 2>&1
+  { in_container amd-smi metric --mem-usage || true; in_container vllm --version; } >> "$dir/gpu.txt" 2>&1
+  log "$label: finished"
+}
+
+log "image $IMAGE, runs: $RUNS"
+if ! setup; then log "setup failed"; touch "$OUT/FAILED"; exit 1; fi
+failed=0
+for r in $RUNS; do
+  run_one "${r%%:*}" "${r##*:}" || { log "$r FAILED"; failed=1; }
+  tar -C "$WORK" -czf "$WORK/results.tgz.tmp" "$(basename "$OUT")" && mv "$WORK/results.tgz.tmp" "$WORK/results.tgz"
+done
+[ $failed = 0 ] && touch "$OUT/DONE" || touch "$OUT/FAILED"
+log "all runs attempted (failed=$failed)"
