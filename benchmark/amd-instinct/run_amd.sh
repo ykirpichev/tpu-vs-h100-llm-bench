@@ -71,7 +71,7 @@ run_one() {
     bf16cache) vargs="$fa $big --enable-prefix-caching" ;;
     # Batch size search: bf16b16k is BF16 with a 16,384-token batch and up to 1,024 requests.
     # A "blas" suffix adds TORCH_BLAS_PREFER_HIPBLASLT=1 and "ptpc" is per-channel FP8, both from AMD's vLLM guide.
-    bf16b*k|bf16b*kblas|fp8b*k|ptpcb*k)
+    bf16b*k|fp8b*k|ptpcb*k|bf16b*kblas|fp8b*kblas|ptpcb*kblas)
       local k=${variant#*b}; k=${k#f16b}; k=${k%blas}; k=${k%k}
       vargs="$fa --max-num-batched-tokens $((k * 1024)) --max-num-seqs 1024"
       [ "${variant%%b*}" = fp8 ] && vargs="$vargs --quantization fp8"
