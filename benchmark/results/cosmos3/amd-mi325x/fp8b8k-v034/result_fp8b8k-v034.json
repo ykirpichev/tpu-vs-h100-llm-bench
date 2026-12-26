@@ -1,0 +1,27 @@
+{
+ "backend": "cosmos3-amd-fp8b8k-v034",
+ "model": "cosmos3-super-reasoner",
+ "n_images": 64,
+ "extra_body": null,
+ "levels": [
+  {
+   "concurrency": 256,
+   "requests": 768,
+   "ok": 768,
+   "errors": 0,
+   "error_sample": [],
+   "wall_s": 105.35834817500017,
+   "req_per_s": 7.289408132370795,
+   "out_tok_per_s": 1093.4112198556193,
+   "mean_prompt_tokens": 1457,
+   "mean_completion_tokens": 150.0,
+   "ttft_mean_s": 6.099317988082039,
+   "ttft_p50_s": 2.4425518839998404,
+   "ttft_p99_s": 27.07529775600051,
+   "tpot_mean_ms": 193.25359198684805,
+   "tpot_p50_ms": 216.96323724161067,
+   "tpot_p99_ms": 228.51018840268222
+  }
+ ],
+ "samples": {}
+}

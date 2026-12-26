@@ -1,0 +1,45 @@
+{
+ "backend": "cosmos3-amd-bf16b8k-v034",
+ "model": "cosmos3-super-reasoner",
+ "n_images": 64,
+ "extra_body": null,
+ "levels": [
+  {
+   "concurrency": 384,
+   "requests": 1152,
+   "ok": 1152,
+   "errors": 0,
+   "error_sample": [],
+   "wall_s": 231.13366546099996,
+   "req_per_s": 4.98412897879812,
+   "out_tok_per_s": 747.619346819718,
+   "mean_prompt_tokens": 1457,
+   "mean_completion_tokens": 150.0,
+   "ttft_mean_s": 13.270645480289932,
+   "ttft_p50_s": 3.8443412780000017,
+   "ttft_p99_s": 64.17782627799988,
+   "tpot_mean_ms": 424.2932893846185,
+   "tpot_p50_ms": 482.8566427785237,
+   "tpot_p99_ms": 502.90705970469816
+  },
+  {
+   "concurrency": 512,
+   "requests": 1536,
+   "ok": 1536,
+   "errors": 0,
+   "error_sample": [],
+   "wall_s": 317.57824730200014,
+   "req_per_s": 4.836603303435154,
+   "out_tok_per_s": 725.490495515273,
+   "mean_prompt_tokens": 1457,
+   "mean_completion_tokens": 150.0,
+   "ttft_mean_s": 27.09327237505469,
+   "ttft_p50_s": 17.448005364999972,
+   "ttft_p99_s": 97.82927168900005,
+   "tpot_mean_ms": 514.5829081128749,
+   "tpot_p50_ms": 579.9572997986581,
+   "tpot_p99_ms": 642.9233626174497
+  }
+ ],
+ "samples": {}
+}

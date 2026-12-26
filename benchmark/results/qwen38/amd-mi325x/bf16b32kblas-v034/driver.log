@@ -1,0 +1,27 @@
+[2026-12-26T11:50:51Z] qwen38-amd-bf16b32kblas-v034: weights
+[2026-12-26T11:50:51Z] qwen38-amd-bf16b32kblas-v034: weights
+[2026-12-26T11:50:51Z] qwen38-amd-bf16b32kblas-v034: weights
+[2026-12-26T11:50:51Z] qwen38-amd-bf16b32kblas-v034: serve
+[2026-12-26T11:50:51Z] qwen38-amd-bf16b32kblas-v034: serve
+[2026-12-26T11:50:51Z] qwen38-amd-bf16b32kblas-v034: serve
+[2026-12-26T11:53:03Z] qwen38-amd-bf16b32kblas-v034: ready after 132 s
+[2026-12-26T11:53:03Z] qwen38-amd-bf16b32kblas-v034: ready after 132 s
+[2026-12-26T11:53:03Z] qwen38-amd-bf16b32kblas-v034: ready after 132 s
+[2026-12-26T11:53:03Z] qwen38-amd-bf16b32kblas-v034: unscored warm pass
+[2026-12-26T11:53:03Z] qwen38-amd-bf16b32kblas-v034: unscored warm pass
+[2026-12-26T11:53:03Z] qwen38-amd-bf16b32kblas-v034: unscored warm pass
+[2026-12-26T11:54:36Z] qwen38-amd-bf16b32kblas-v034: scored sweep
+[2026-12-26T11:54:36Z] qwen38-amd-bf16b32kblas-v034: scored sweep
+[2026-12-26T11:54:36Z] qwen38-amd-bf16b32kblas-v034: scored sweep
+[2026-12-26T11:57:37Z] qwen38-amd-bf16b32kblas-v034: finished
+[2026-12-26T11:57:37Z] qwen38-amd-bf16b32kblas-v034: finished
+[2026-12-26T11:57:37Z] qwen38-amd-bf16b32kblas-v034: finished
+[2026-12-26T12:14:14Z] qwen38-amd-bf16b32kblas-v034: already finished, skipping
+[2026-12-26T12:14:14Z] qwen38-amd-bf16b32kblas-v034: already finished, skipping
+[2026-12-26T12:14:14Z] qwen38-amd-bf16b32kblas-v034: already finished, skipping
+[2026-12-26T12:14:14Z] qwen38-amd-bf16b32kblas-v034: already finished, skipping
+[2026-12-26T12:29:05Z] qwen38-amd-bf16b32kblas-v034: already finished, skipping
+[2026-12-26T12:29:05Z] qwen38-amd-bf16b32kblas-v034: already finished, skipping
+[2026-12-26T12:29:05Z] qwen38-amd-bf16b32kblas-v034: already finished, skipping
+[2026-12-26T12:29:05Z] qwen38-amd-bf16b32kblas-v034: already finished, skipping
+[2026-12-26T12:29:05Z] qwen38-amd-bf16b32kblas-v034: already finished, skipping

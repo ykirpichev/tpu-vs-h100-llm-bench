@@ -1,0 +1,14 @@
+(APIServer pid=45) INFO 12-26 12:29:26 [startup.py:96] non-default args: {'model_tag': '/weights/Qwen3.8-27B', 'model': '/weights/Qwen3.8-27B', 'max_model_len': 4096, 'served_model_name': ['qwen3.8-27b'], 'generation_config': 'vllm', 'attention_backend': 'ROCM_AITER_FA', 'gpu_memory_utilization': 0.95, 'enable_prefix_caching': False, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 8192, 'max_num_seqs': 1024, 'async_scheduling': True}
+(EngineCore pid=316) INFO 12-26 12:29:48 [rocm.py:969] Using AITER Flash Attention backend for ViT model.
+(EngineCore pid=316) INFO 12-26 12:29:55 [model_runner.py:441] Model loading took 51.01 GiB memory and 7.697168 seconds
+(EngineCore pid=316) INFO 12-26 12:30:16 [backends.py:421] [backbone] Compiling a graph for compile range (1, 8192) takes 12.43 s
+(EngineCore pid=316) INFO 12-26 12:30:19 [monitor.py:62] [backbone] torch.compile took 20.81 s in total
+(EngineCore pid=316) INFO 12-26 12:30:26 [gpu_worker.py:795] Available KV cache memory: 188.55 GiB
+(EngineCore pid=316) INFO 12-26 12:31:09 [model_runner.py:1216] Graph capturing finished in 9 secs, took 6.93 GiB
+(EngineCore pid=316) INFO 12-26 12:31:09 [kv_cache_utils.py:1168] GPU KV cache size: 1,781,760 tokens, Maximum concurrency for 4,096 tokens per request: 435.00x
+(EngineCore pid=316) INFO 12-26 12:31:09 [core.py:451] init engine (profile, create kv cache, warmup model) took 74.16 s (compilation: 20.81 s)
+(EngineCore pid=316) WARNING 12-26 12:31:15 [jit_monitor.py:143] Triton kernel JIT compilation during inference: chunk_fwd_kernel_o_opt_vk. This causes a latency spike; consider extending warmup to cover this shape/config.
+(EngineCore pid=316) WARNING 12-26 12:32:05 [jit_monitor.py:143] Triton kernel JIT compilation during inference: cp_mha_gather_cache_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+(EngineCore pid=316) WARNING 12-26 12:32:08 [jit_monitor.py:143] Triton kernel JIT compilation during inference: _gather_initial_states_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+(APIServer pid=45) INFO 12-26 12:32:21 [loggers.py:335] Engine 000: Avg prompt throughput: 10592.9 tokens/s, Avg generation throughput: 107.2 tokens/s, Running: 121 reqs, Waiting: 135 reqs, GPU KV cache usage: 17.4%
+(APIServer pid=45) INFO 12-26 12:33:41 [loggers.py:335] Engine 000: Avg prompt throughput: 8205.5 tokens/s, Avg generation throughput: 655.5 tokens/s, Running: 62 reqs, Waiting: 194 reqs, GPU KV cache usage: 8.9%

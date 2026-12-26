@@ -1,0 +1,31 @@
+{
+ "backend": "qwen38-amd-fp8b32k-v034",
+ "model": "qwen3.8-27b",
+ "n_images": 64,
+ "extra_body": {
+  "chat_template_kwargs": {
+   "enable_thinking": false
+  }
+ },
+ "levels": [
+  {
+   "concurrency": 256,
+   "requests": 256,
+   "ok": 256,
+   "errors": 0,
+   "error_sample": [],
+   "wall_s": 81.41461246100016,
+   "req_per_s": 3.144398680551738,
+   "out_tok_per_s": 471.65980208276073,
+   "mean_prompt_tokens": 1492,
+   "mean_completion_tokens": 150.0,
+   "ttft_mean_s": 59.44767677298048,
+   "ttft_p50_s": 62.44572427000003,
+   "ttft_p99_s": 73.655000535,
+   "tpot_mean_ms": 146.21355440530616,
+   "tpot_p50_ms": 126.15026837583959,
+   "tpot_p99_ms": 521.7529368791957
+  }
+ ],
+ "samples": {}
+}
