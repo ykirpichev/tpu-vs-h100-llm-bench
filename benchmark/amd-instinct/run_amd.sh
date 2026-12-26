@@ -27,6 +27,7 @@ NAME=bench-vllm
 mkdir -p "$OUT" "$WORK/weights"
 rm -f "$OUT/DONE" "$OUT/FAILED"
 exec > >(tee -a "$OUT/driver.log") 2>&1
+[ "$REPO" = "$WORK/repo" ] && [ -f "$REPO/benchmark/amd-instinct/batch-size-runs.txt" ] && RUNS_PATH=${RUNS_PATH:-benchmark/amd-instinct/batch-size-runs.txt}
 log() { echo "[$(date -u +%FT%TZ)] $*"; }
 trap 'docker rm -f $NAME >/dev/null 2>&1' EXIT
 
@@ -152,6 +153,14 @@ for r in $RUNS; do
   IFS=: read -r m var ver levels <<< "$r"
   run_one "$m" "$var" "$ver" "$levels" || { log "$r FAILED"; failed=1; }
   tar -C "$WORK" -czf "$WORK/results.tgz.tmp" "$(basename "$OUT")" && mv "$WORK/results.tgz.tmp" "$WORK/results.tgz"
+  # On a cloud-init VM, pick up a changed run list or driver between runs. Finished runs are skipped.
+  if [ -n "${RUNS_PATH:-}" ]; then
+    old=$(git -C "$REPO" rev-parse HEAD)
+    git -C "$REPO" pull -q --ff-only
+    if [ "$(git -C "$REPO" rev-parse HEAD)" != "$old" ]; then
+      RUNS=$(grep -v '^#' "$REPO/$RUNS_PATH") exec bash "$REPO/benchmark/amd-instinct/run_amd.sh"
+    fi
+  fi
 done
 [ $failed = 0 ] && touch "$OUT/DONE" || touch "$OUT/FAILED"
 log "all runs attempted (failed=$failed)"
