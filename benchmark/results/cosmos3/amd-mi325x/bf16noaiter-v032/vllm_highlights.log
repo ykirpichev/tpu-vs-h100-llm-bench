@@ -1,0 +1,12 @@
+(APIServer pid=72) INFO 12-26 07:18:04 [api_utils.py:286] non-default args: {'model_tag': '/weights/Cosmos3-Super', 'model': '/weights/Cosmos3-Super', 'max_model_len': 4096, 'served_model_name': ['cosmos3-super-reasoner'], 'hf_overrides': {'architectures': ['Cosmos3ReasonerForConditionalGeneration']}, 'generation_config': 'vllm', 'gpu_memory_utilization': 0.95, 'enable_prefix_caching': False, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 8192, 'max_num_seqs': 256, 'async_scheduling': True}
+(EngineCore pid=265) INFO 12-26 07:18:21 [rocm.py:894] Using Flash Attention backend for ViT model.
+(EngineCore pid=265) INFO 12-26 07:18:21 [rocm.py:840] Found incompatible backend(s) [TURBOQUANT, ULTRAQUANT] with AttentionType.DECODER. Overriding with ROCM_ATTN out of potential backends: ['ROCM_ATTN', 'ROCM_AITER_UNIFIED_ATTN', 'TRITON_ATTN'].
+(EngineCore pid=265) INFO 12-26 07:18:28 [model_runner.py:424] Model loading took 62.45 GiB memory and 7.654139 seconds
+(EngineCore pid=265) INFO 12-26 07:18:57 [backends.py:398] [backbone] Compiling a graph for compile range (1, 8192) takes 17.35 s
+(EngineCore pid=265) INFO 12-26 07:19:02 [monitor.py:62] [backbone] torch.compile took 30.23 s in total
+(EngineCore pid=265) INFO 12-26 07:19:12 [model_runner.py:1127] Graph capturing finished in 7 secs, took 6.86 GiB
+(EngineCore pid=265) INFO 12-26 07:19:13 [gpu_worker.py:759] Available KV cache memory: 170.1 GiB
+(EngineCore pid=265) INFO 12-26 07:19:13 [kv_cache_utils.py:2327] GPU KV cache size: 696,720 tokens, Maximum concurrency for 4,096 tokens per request: 170.10x
+(EngineCore pid=265) INFO 12-26 07:19:49 [model_runner.py:1127] Graph capturing finished in 7 secs, took 6.90 GiB
+(EngineCore pid=265) INFO 12-26 07:19:49 [gpu_worker.py:971] CUDA graph pool memory: 6.9 GiB (actual), 7.02 GiB (estimated), difference: 0.12 GiB (1.7%).
+(EngineCore pid=265) INFO 12-26 07:19:50 [core.py:395] init engine (profile, create kv cache, warmup model) took 81.95 s (compilation: 30.23 s)
