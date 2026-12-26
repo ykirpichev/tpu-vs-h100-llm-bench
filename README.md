@@ -139,11 +139,9 @@ vLLM 0.34, 1x MI325X at $3.80/h, best level of each sweep up to concurrency 256 
 | BF16 + `--attention-backend ROCM_AITER_FA` | 716 | $1.47 | 89.3% | 810 | $1.30 | 73.9% |
 | BF16 + AITER attention, 32,768-token batch | 703 | $1.50 | 89.3% | 831 | $1.27 | 72.9% |
 | FP8 + AITER attention, 32,768-token batch | 1,050 | $1.01 | 78.9% | 1,163 | $0.91 | 70.0% |
-| BF16 + AITER attention, warm prompt cache (best case) | 3,181 | $0.33 | 87.4% | 1,489 | $0.71 | 75.1% |
 
 - **Prompt processing is the limit, not batch size.** At concurrency 128, AITER attention adds 6–7%. The bigger batch adds nothing there, and going from 128 to 256 requests adds about 5% while per-token latency roughly doubles or worse.
-- **FP8 is the largest gain on uncached prompts** (+58% on Qwen3.8-27B against the headline run), with more changed outputs on both models.
-- **The warm-cache runs are a best case.** The client repeats the same 64 images, so whole prompts can come from the cache: up to 97% of prompt tokens on Cosmos3-Super and 56% on Qwen3.8-27B. Traffic with new images will gain much less.
+- **FP8 is the largest gain** (+58% on Qwen3.8-27B against the headline run), with more changed outputs on both models.
 - `VLLM_ROCM_SHUFFLE_KV_CACHE_LAYOUT=1`, which AMD's guide suggests for high concurrency, crashes vLLM 0.34 at startup with both models.
 - Two H100 runs of Qwen3.8-27B on different vLLM versions agree on only about 72% of fields, so its 73–77% figures here are within that noise.
 - These runs cost about $8.30 (2 h 11 min of VM time). The run list is `benchmark/amd-instinct/tuning-runs.txt`.

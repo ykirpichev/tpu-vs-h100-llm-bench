@@ -233,7 +233,6 @@ const AMD_TUNING: [string, number, number][] = [
   ["BF16, AITER attention", 716, 810],
   ["BF16, AITER attention, 32,768-token batch", 703, 831],
   ["FP8, AITER attention, 32,768-token batch", 1050, 1163],
-  ["BF16, AITER attention, warm prompt cache (best case)", 3181, 1489],
 ]
 
 /** Per-model notes for the Dec 19 warm-cache update. */
@@ -474,9 +473,8 @@ export default function App() {
             </Table>
           </div>
           <p className="max-w-3xl text-sm text-muted-foreground">
-            Bigger batches add little because prompt processing is the limit. FP8 is the largest gain on uncached prompts,
-            but it changes more of the output. The warm-cache row is a best case: the client repeats the same 64 images, so
-            whole prompts can come from the cache. The tuning sweeps went to 256 concurrent requests, or 512 for Qwen3.8-27B
+            Bigger batches add little because prompt processing is the limit. FP8 is the largest gain, but it changes
+            more of the output. The tuning sweeps went to 256 concurrent requests, or 512 for Qwen3.8-27B
             with the bigger batch.
           </p>
           <p className="text-sm text-muted-foreground">
