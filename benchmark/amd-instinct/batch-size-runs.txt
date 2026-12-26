@@ -1,17 +1,16 @@
 # Batch size search, prompt caching off, most informative runs first. Cosmos3-Super stops at 512 requests:
 # its KV cache holds about 435 in BF16 and 509 in FP8, so more would only queue.
-# "blas" runs set TORCH_BLAS_PREFER_HIPBLASLT=1; qwen38:bf16b32k at 256 is their control on the same VM.
+# "blas" runs set TORCH_BLAS_PREFER_HIPBLASLT=1. It made no difference (878 against 875 tok/s for Qwen on the same VM).
 qwen38:bf16b32kblas:v0.34.0:256
 cosmos3:bf16b8k:v0.34.0:384,512
 qwen38:bf16b32k:v0.34.0:256
 cosmos3:bf16b8kblas:v0.34.0:1,256
-qwen38:fp8b32kblas:v0.34.0:256,512
-cosmos3:fp8b32kblas:v0.34.0:256,512
-qwen38:ptpcb32kblas:v0.34.0:256
-qwen38:bf16b16kblas:v0.34.0:1,256
-qwen38:bf16b8kblas:v0.34.0:256
-cosmos3:bf16b16kblas:v0.34.0:256
-qwen38:bf16b64kblas:v0.34.0:256,512,1024
-cosmos3:bf16b32kblas:v0.34.0:256
-qwen38:fp8b16kblas:v0.34.0:256
-cosmos3:fp8b16kblas:v0.34.0:256
+qwen38:bf16b8k:v0.34.0:256,512
+qwen38:fp8b32k:v0.34.0:256,512
+cosmos3:fp8b32k:v0.34.0:256,512
+qwen38:bf16b64k:v0.34.0:256,512,1024
+qwen38:ptpcb32k:v0.34.0:256
+qwen38:bf16b16k:v0.34.0:256
+cosmos3:bf16b16k:v0.34.0:256
+qwen38:fp8b8k:v0.34.0:256
+cosmos3:fp8b8k:v0.34.0:256
