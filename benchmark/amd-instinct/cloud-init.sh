@@ -22,5 +22,5 @@ ls -l /dev/kfd /dev/dri || fail "no AMD GPU device"
 git clone -b "$BRANCH" https://github.com/ykirpichev/tpu-vs-h100-llm-bench "$WORK/repo" || fail "clone"
 # RUNS_FILE is empty for the default runs; set it to a file in this directory for another list.
 RUNS_FILE=
-[ -n "$RUNS_FILE" ] && export RUNS="$(grep -v "^#" "$WORK/repo/benchmark/amd-instinct/$RUNS_FILE")"
+[ -n "$RUNS_FILE" ] && export RUNS_PATH="benchmark/amd-instinct/$RUNS_FILE"
 bash "$WORK/repo/benchmark/amd-instinct/run_amd.sh"
