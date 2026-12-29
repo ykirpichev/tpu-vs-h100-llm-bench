@@ -2,9 +2,22 @@
 
 A TPU Builders study. We served two vision-language models on a 4-chip Cloud TPU v6e with vLLM TorchTPU and on a single NVIDIA H100 with vLLM: NVIDIA's Cosmos3-Super Reasoner, a dense 33B model, and Qwen3.8-27B, a hybrid Gated DeltaNet and full-attention model. Both sides run in BF16 with the same flags, images, prompt and load generator. On Dec 26 we added a single AMD Instinct MI325X for both models, the Qwen3.8-27B H100 baseline, and H100 tuning runs.
 
-**Site (one page):** https://ykirpichev.github.io/tpu-vs-h100-llm-bench/ — TLDR, the Dec 19 update, pricing tiers, results, setup, method and lessons, with a switch between the two models.
+**Site (one page):** https://ykirpichev.github.io/tpu-vs-h100-llm-bench/ with the best result of each accelerator first, then load, batch size, prices, output quality and method.
 
 ## TLDR
+
+Best result of each accelerator over every batch size and load we tried. The TPU had no batch size search, so it may have some speed left.
+
+| | Price | Cosmos3-Super tok/s | $/1M | Qwen3.8-27B tok/s | $/1M |
+| --- | --- | ---: | ---: | ---: | ---: |
+| TPU v6e-4 BF16 | $2.68/h Spot | 1,283 | **$0.58** | 1,522 | **$0.49** |
+| TPU v6e-4 BF16 | $10.80/h on-demand | 1,283 | $2.34 | 1,522 | $1.97 |
+| 1x MI325X BF16 | $3.80/h | 748 | $1.41 | 878 | $1.20 |
+| 1x H100 BF16 | $3.95/h (GPU only) | 471 | $2.33 | 845 | $1.30 |
+| 1x MI325X FP8 | $3.80/h | 1,093 | $0.97 | 1,216 | $0.87 |
+| 1x H100 FP8 | $3.95/h (GPU only) | 1,003 | $1.09 | 1,192 | $0.92 |
+
+With the starting settings and at most 128 requests at once:
 
 - **Cosmos3-Super:** TPU v6e-4 reaches **1,250 tok/s** (concurrency 128) vs **446 tok/s** on 1× H100 BF16, 2.8×, both measured warm. That is **$0.60 / 1M** output tokens on v6e Spot ($0.671/chip-h → $2.68/h) vs **$2.46 / 1M** on Modal H100 GPU-only ($3.949/h).
 - **Qwen3.8-27B:** TPU v6e-4 reaches **1,474 tok/s** (concurrency 128) → **$0.51 / 1M** on Spot, vs **815 tok/s** and **$1.35 / 1M** on 1× H100 BF16 (Modal GPU-only), 1.8×.
@@ -117,7 +130,7 @@ One MI325X (256 GB) on a DigitalOcean on-demand VM at $3.80/h, with the same cli
 | Peak, concurrency ≤ 128 | Cosmos3-Super tok/s | $/1M | Qwen3.8-27B tok/s | $/1M |
 | --- | ---: | ---: | ---: | ---: |
 | 1x MI325X BF16, on-demand $3.80/h | 644 | $1.64 | 737 | $1.43 |
-| 1x MI325X FP8, on-demand (reference) | 904 | $1.17 | not run | – |
+| 1x MI325X FP8, on-demand (reference) | 904 | $1.17 | see [batch size](#best-batch-size-on-the-mi325x-dec-26-2026) | – |
 | 1x H100 BF16, Modal GPU only $3.95/h | 446 | $2.46 | 815 | $1.35 |
 | TPU v6e-4 BF16, on-demand $10.80/h | 1,250 | $2.40 | 1,474 | $2.04 |
 | TPU v6e-4 BF16, Spot $2.68/h | 1,250 | $0.60 | 1,474 | $0.51 |
@@ -282,6 +295,8 @@ cd site
 npm install
 npm run dev        # http://localhost:5717
 ```
+
+The site reads its results from `site/src/data.ts`. After adding runs, regenerate it with `python3 site/scripts/gen-data.py`, then check that the wording in `site/src/sections/` still matches.
 
 The `Deploy site` workflow builds `site/` and publishes it to the `gh-pages` branch (legacy GitHub Pages source) on every push to `main`.
 

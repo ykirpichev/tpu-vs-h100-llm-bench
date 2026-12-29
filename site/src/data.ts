@@ -27,12 +27,14 @@ export type Quality = { images: number; exact_match: string; mean_char_similarit
 
 export type TuningRow = { name: string; settings: string; peak: number | null; at: number | null; ttft: number | null; tpot: number | null; agreement: string | null }
 
-export type BatchCell = { tps: number; at: number; ttft: number; tpot: number } | "did not start" | null
+export type BatchCell = Point | "did not start" | null
+export type Setup = "tpu" | "h100" | "h100Fp8" | "amd" | "amdFp8"
+export type Point = { tps: number; at: number; ttft: number; tpot: number }
 export type BatchRow = { tokens: number; h100: BatchCell; h100Fp8: BatchCell; amd: BatchCell; amdFp8: BatchCell }
 
-export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality; h100v032?: Quality }; examples: Example[]; promptTokens: number | null; h100Tuning: TuningRow[]; batch: BatchRow[]; h100Pending: boolean }
+export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality; h100v032?: Quality }; examples: Example[]; promptTokens: number | null; h100Tuning: TuningRow[]; amdTuning: TuningRow[]; batch: BatchRow[]; batchRuns: ({ setup: Setup; tokens: number } & Point)[]; best: Record<Setup, { tokens: number } & Point> }
 
-export const results: Record<string, ModelData> = {
+export const results: Record<"cosmos3" | "qwen38", ModelData> = {
   "cosmos3": {
     "levels": [
       {
@@ -227,10 +229,10 @@ export const results: Record<string, ModelData> = {
       },
       "amdFp8": {
         "images": 24,
-        "exact_match": "0/24",
-        "mean_char_similarity": 0.574,
-        "mean_identical_prefix_frac": 0.3,
-        "field_agreement": "126/167 (75.4%)"
+        "exact_match": "2/24",
+        "mean_char_similarity": 0.763,
+        "mean_identical_prefix_frac": 0.473,
+        "field_agreement": "183/232 (78.9%)"
       },
       "amd032": {
         "images": 24,
@@ -268,7 +270,7 @@ export const results: Record<string, ModelData> = {
     "promptTokens": 1457,
     "h100Tuning": [
       {
-        "name": "BF16, vLLM 0.32 (headline)",
+        "name": "BF16, vLLM 0.32 (starting settings)",
         "settings": "0.95 memory, 8,192-token batch, 128 requests",
         "peak": 446.01,
         "at": 32,
@@ -329,6 +331,44 @@ export const results: Record<string, ModelData> = {
         "ttft": 4.358,
         "tpot": 44.239,
         "agreement": "168/227 (74.0%)"
+      }
+    ],
+    "amdTuning": [
+      {
+        "name": "BF16, vLLM defaults",
+        "settings": "8,192-token batch, 256 requests",
+        "peak": 643.608,
+        "at": 128,
+        "ttft": 3.144,
+        "tpot": 176.708,
+        "agreement": "232/255 (91.0%)"
+      },
+      {
+        "name": "BF16, AITER attention",
+        "settings": "8,192-token batch, 256 requests",
+        "peak": 716.162,
+        "at": 256,
+        "ttft": 3.904,
+        "tpot": 333.384,
+        "agreement": "225/252 (89.3%)"
+      },
+      {
+        "name": "BF16, AITER attention, bigger batches",
+        "settings": "32,768-token batch, 512 requests",
+        "peak": 703.318,
+        "at": 256,
+        "ttft": 11.723,
+        "tpot": 285.411,
+        "agreement": "225/252 (89.3%)"
+      },
+      {
+        "name": "FP8, AITER attention, bigger batches",
+        "settings": "32,768-token batch, 512 requests",
+        "peak": 1049.702,
+        "at": 256,
+        "ttft": 7.478,
+        "tpot": 193.635,
+        "agreement": "183/232 (78.9%)"
       }
     ],
     "batch": [
@@ -411,7 +451,213 @@ export const results: Record<string, ModelData> = {
         }
       }
     ],
-    "h100Pending": false
+    "batchRuns": [
+      {
+        "setup": "h100",
+        "tokens": 4096,
+        "tps": 469.344,
+        "at": 64,
+        "ttft": 11.131,
+        "tpot": 52.278
+      },
+      {
+        "setup": "h100",
+        "tokens": 4096,
+        "tps": 468.194,
+        "at": 128,
+        "ttft": 30.149,
+        "tpot": 52.599
+      },
+      {
+        "setup": "h100",
+        "tokens": 8192,
+        "tps": 470.857,
+        "at": 64,
+        "ttft": 11.934,
+        "tpot": 45.703
+      },
+      {
+        "setup": "h100",
+        "tokens": 8192,
+        "tps": 469.862,
+        "at": 128,
+        "ttft": 30.738,
+        "tpot": 45.823
+      },
+      {
+        "setup": "h100",
+        "tokens": 8192,
+        "tps": 469.329,
+        "at": 256,
+        "ttft": 73.121,
+        "tpot": 45.839
+      },
+      {
+        "setup": "amd",
+        "tokens": 8192,
+        "tps": 747.619,
+        "at": 384,
+        "ttft": 3.844,
+        "tpot": 482.857
+      },
+      {
+        "setup": "amd",
+        "tokens": 8192,
+        "tps": 725.49,
+        "at": 512,
+        "ttft": 17.448,
+        "tpot": 579.957
+      },
+      {
+        "setup": "amd",
+        "tokens": 16384,
+        "tps": 735.056,
+        "at": 256,
+        "ttft": 5.679,
+        "tpot": 308.807
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 4096,
+        "tps": 968.765,
+        "at": 64,
+        "ttft": 1.123,
+        "tpot": 58.839
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 4096,
+        "tps": 1003.002,
+        "at": 128,
+        "ttft": 3.705,
+        "tpot": 95.429
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 8192,
+        "tps": 935.255,
+        "at": 64,
+        "ttft": 2.372,
+        "tpot": 53.267
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 8192,
+        "tps": 953.082,
+        "at": 128,
+        "ttft": 4.218,
+        "tpot": 96.481
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 8192,
+        "tps": 943.247,
+        "at": 256,
+        "ttft": 23.491,
+        "tpot": 97.928
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 16384,
+        "tps": 907.388,
+        "at": 64,
+        "ttft": 3.733,
+        "tpot": 46.061
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 16384,
+        "tps": 866.818,
+        "at": 128,
+        "ttft": 7.223,
+        "tpot": 85.251
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 32768,
+        "tps": 870.962,
+        "at": 64,
+        "ttft": 4.358,
+        "tpot": 44.239
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 32768,
+        "tps": 795.372,
+        "at": 128,
+        "ttft": 15.485,
+        "tpot": 51.827
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 32768,
+        "tps": 807.418,
+        "at": 256,
+        "ttft": 35.281,
+        "tpot": 53.737
+      },
+      {
+        "setup": "amdFp8",
+        "tokens": 8192,
+        "tps": 1093.411,
+        "at": 256,
+        "ttft": 2.443,
+        "tpot": 216.963
+      },
+      {
+        "setup": "amdFp8",
+        "tokens": 32768,
+        "tps": 1085.114,
+        "at": 256,
+        "ttft": 7.154,
+        "tpot": 186.69
+      },
+      {
+        "setup": "amdFp8",
+        "tokens": 32768,
+        "tps": 1019.842,
+        "at": 512,
+        "ttft": 10.132,
+        "tpot": 439.214
+      }
+    ],
+    "best": {
+      "tpu": {
+        "tokens": 4096,
+        "tps": 1282.725,
+        "at": 192,
+        "ttft": 8.324,
+        "tpot": 85.723
+      },
+      "h100": {
+        "tokens": 8192,
+        "tps": 470.857,
+        "at": 64,
+        "ttft": 11.934,
+        "tpot": 45.703
+      },
+      "h100Fp8": {
+        "tokens": 4096,
+        "tps": 1003.002,
+        "at": 128,
+        "ttft": 3.705,
+        "tpot": 95.429
+      },
+      "amd": {
+        "tokens": 8192,
+        "tps": 747.619,
+        "at": 384,
+        "ttft": 3.844,
+        "tpot": 482.857
+      },
+      "amdFp8": {
+        "tokens": 8192,
+        "tps": 1093.411,
+        "at": 256,
+        "ttft": 2.443,
+        "tpot": 216.963
+      }
+    }
   },
   "qwen38": {
     "levels": [
@@ -605,6 +851,13 @@ export const results: Record<string, ModelData> = {
         "mean_identical_prefix_frac": 0.359,
         "field_agreement": "142/184 (77.2%)"
       },
+      "amdFp8": {
+        "images": 24,
+        "exact_match": "0/24",
+        "mean_char_similarity": 0.536,
+        "mean_identical_prefix_frac": 0.09,
+        "field_agreement": "119/170 (70.0%)"
+      },
       "h100v032": {
         "images": 24,
         "exact_match": "3/24",
@@ -643,7 +896,7 @@ export const results: Record<string, ModelData> = {
         "agreement": "132/183 (72.1%)"
       },
       {
-        "name": "BF16, vLLM 0.34 (headline)",
+        "name": "BF16, vLLM 0.34 (starting settings)",
         "settings": "0.95 memory, 8,192-token batch, 128 requests",
         "peak": 815.476,
         "at": 128,
@@ -686,6 +939,44 @@ export const results: Record<string, ModelData> = {
         "ttft": 5.869,
         "tpot": 73.74,
         "agreement": "115/173 (66.5%)"
+      }
+    ],
+    "amdTuning": [
+      {
+        "name": "BF16, vLLM defaults",
+        "settings": "8,192-token batch, 256 requests",
+        "peak": 736.819,
+        "at": 128,
+        "ttft": 2.563,
+        "tpot": 155.165,
+        "agreement": "142/184 (77.2%)"
+      },
+      {
+        "name": "BF16, AITER attention",
+        "settings": "8,192-token batch, 256 requests",
+        "peak": 809.544,
+        "at": 256,
+        "ttft": 3.364,
+        "tpot": 294.942,
+        "agreement": "136/184 (73.9%)"
+      },
+      {
+        "name": "BF16, AITER attention, bigger batches",
+        "settings": "32,768-token batch, 512 requests",
+        "peak": 831.476,
+        "at": 512,
+        "ttft": 9.786,
+        "tpot": 549.236,
+        "agreement": "132/181 (72.9%)"
+      },
+      {
+        "name": "FP8, AITER attention, bigger batches",
+        "settings": "32,768-token batch, 512 requests",
+        "peak": 1162.934,
+        "at": 256,
+        "ttft": 6.483,
+        "tpot": 176.61,
+        "agreement": "119/170 (70.0%)"
       }
     ],
     "batch": [
@@ -790,6 +1081,284 @@ export const results: Record<string, ModelData> = {
         "amdFp8": null
       }
     ],
-    "h100Pending": false
+    "batchRuns": [
+      {
+        "setup": "h100",
+        "tokens": 4096,
+        "tps": 785.521,
+        "at": 64,
+        "ttft": 1.261,
+        "tpot": 72.781
+      },
+      {
+        "setup": "h100",
+        "tokens": 4096,
+        "tps": 826.183,
+        "at": 128,
+        "ttft": 6.704,
+        "tpot": 98.145
+      },
+      {
+        "setup": "h100",
+        "tokens": 4096,
+        "tps": 845.297,
+        "at": 256,
+        "ttft": 30.604,
+        "tpot": 98.108
+      },
+      {
+        "setup": "h100",
+        "tokens": 8192,
+        "tps": 776.386,
+        "at": 64,
+        "ttft": 2.053,
+        "tpot": 67.611
+      },
+      {
+        "setup": "h100",
+        "tokens": 8192,
+        "tps": 815.476,
+        "at": 128,
+        "ttft": 9.928,
+        "tpot": 90.321
+      },
+      {
+        "setup": "h100",
+        "tokens": 16384,
+        "tps": 779.006,
+        "at": 64,
+        "ttft": 3.996,
+        "tpot": 54.555
+      },
+      {
+        "setup": "h100",
+        "tokens": 16384,
+        "tps": 813.83,
+        "at": 128,
+        "ttft": 10.25,
+        "tpot": 80.663
+      },
+      {
+        "setup": "h100",
+        "tokens": 16384,
+        "tps": 818.451,
+        "at": 256,
+        "ttft": 33.09,
+        "tpot": 82.213
+      },
+      {
+        "setup": "h100",
+        "tokens": 32768,
+        "tps": 725.503,
+        "at": 64,
+        "ttft": 5.199,
+        "tpot": 48.384
+      },
+      {
+        "setup": "h100",
+        "tokens": 32768,
+        "tps": 754.801,
+        "at": 128,
+        "ttft": 16.222,
+        "tpot": 52.206
+      },
+      {
+        "setup": "h100",
+        "tokens": 32768,
+        "tps": 772.198,
+        "at": 256,
+        "ttft": 39.615,
+        "tpot": 55.816
+      },
+      {
+        "setup": "amd",
+        "tokens": 8192,
+        "tps": 859.605,
+        "at": 256,
+        "ttft": 3.141,
+        "tpot": 276.643
+      },
+      {
+        "setup": "amd",
+        "tokens": 8192,
+        "tps": 865.412,
+        "at": 512,
+        "ttft": 4.122,
+        "tpot": 555.856
+      },
+      {
+        "setup": "amd",
+        "tokens": 16384,
+        "tps": 865.787,
+        "at": 256,
+        "ttft": 4.592,
+        "tpot": 262.728
+      },
+      {
+        "setup": "amd",
+        "tokens": 32768,
+        "tps": 875.443,
+        "at": 256,
+        "ttft": 8.932,
+        "tpot": 232.173
+      },
+      {
+        "setup": "amd",
+        "tokens": 65536,
+        "tps": 873.508,
+        "at": 256,
+        "ttft": 17.655,
+        "tpot": 176.282
+      },
+      {
+        "setup": "amd",
+        "tokens": 65536,
+        "tps": 874.54,
+        "at": 512,
+        "ttft": 18.166,
+        "tpot": 466.397
+      },
+      {
+        "setup": "amd",
+        "tokens": 65536,
+        "tps": 878.065,
+        "at": 1024,
+        "ttft": 80.02,
+        "tpot": 658.857
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 8192,
+        "tps": 1019.682,
+        "at": 64,
+        "ttft": 2.14,
+        "tpot": 46.98
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 8192,
+        "tps": 1187.159,
+        "at": 128,
+        "ttft": 1.494,
+        "tpot": 96.532
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 8192,
+        "tps": 1192.093,
+        "at": 256,
+        "ttft": 8.572,
+        "tpot": 140.819
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 16384,
+        "tps": 1030.019,
+        "at": 64,
+        "ttft": 2.98,
+        "tpot": 41.367
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 16384,
+        "tps": 1138.257,
+        "at": 128,
+        "ttft": 4.109,
+        "tpot": 84.843
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 16384,
+        "tps": 1137.966,
+        "at": 256,
+        "ttft": 12.557,
+        "tpot": 135.481
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 32768,
+        "tps": 1024.593,
+        "at": 64,
+        "ttft": 4.658,
+        "tpot": 31.187
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 32768,
+        "tps": 1130.424,
+        "at": 128,
+        "ttft": 5.869,
+        "tpot": 73.74
+      },
+      {
+        "setup": "h100Fp8",
+        "tokens": 32768,
+        "tps": 1086.509,
+        "at": 256,
+        "ttft": 20.189,
+        "tpot": 108.444
+      },
+      {
+        "setup": "amdFp8",
+        "tokens": 8192,
+        "tps": 1216.138,
+        "at": 256,
+        "ttft": 2.136,
+        "tpot": 195.878
+      },
+      {
+        "setup": "amdFp8",
+        "tokens": 32768,
+        "tps": 1203.23,
+        "at": 256,
+        "ttft": 6.213,
+        "tpot": 170.779
+      },
+      {
+        "setup": "amdFp8",
+        "tokens": 32768,
+        "tps": 1188.174,
+        "at": 512,
+        "ttft": 6.637,
+        "tpot": 385.715
+      }
+    ],
+    "best": {
+      "tpu": {
+        "tokens": 4096,
+        "tps": 1522.094,
+        "at": 192,
+        "ttft": 1.101,
+        "tpot": 116.138
+      },
+      "h100": {
+        "tokens": 4096,
+        "tps": 845.297,
+        "at": 256,
+        "ttft": 30.604,
+        "tpot": 98.108
+      },
+      "h100Fp8": {
+        "tokens": 8192,
+        "tps": 1192.093,
+        "at": 256,
+        "ttft": 8.572,
+        "tpot": 140.819
+      },
+      "amd": {
+        "tokens": 65536,
+        "tps": 878.065,
+        "at": 1024,
+        "ttft": 80.02,
+        "tpot": 658.857
+      },
+      "amdFp8": {
+        "tokens": 8192,
+        "tps": 1216.138,
+        "at": 256,
+        "ttft": 2.136,
+        "tpot": 195.878
+      }
+    }
   }
 }
