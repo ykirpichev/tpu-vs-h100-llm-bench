@@ -5,9 +5,11 @@ qwen38:ptpcb8k_hip:v0.34.0:256
 qwen38:bf16b8k:v0.34.0:256
 qwen38:ckptb8k_kvfp8_rust:v0.36.0:256
 qwen38:ptpcb8k_hip:v0.36.0:256
+qwen38:ptpcb8k_hip_state:v0.36.0:256
+qwen38:ptpcb8k_hip:nightly-5a75d5f1ae90e6fdc92997f247f6a850f01e6d12:256
 qwen38:bf16b8k:v0.36.0:256
 qwen38:bf16b8k_tgemm:v0.36.0:256
-qwen38:bf16b8k:nightly-5a75d5f1ae90e6fdc92997f247f6a850f01e6d12:256
-qwen38:ptpcb8k_hip:nightly-5a75d5f1ae90e6fdc92997f247f6a850f01e6d12:256
 qwen38:bf16b8k_state:v0.36.0:256
+qwen38:ptpcb8k_hip_rust:v0.36.0:256
+qwen38:bf16b8k:nightly-5a75d5f1ae90e6fdc92997f247f6a850f01e6d12:256
 qwen38:ptpcb8k:v0.36.0:256
