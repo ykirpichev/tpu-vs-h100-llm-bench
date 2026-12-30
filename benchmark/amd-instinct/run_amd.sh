@@ -129,6 +129,20 @@ assert n == 1, "activation.py changed"
 open(p, "w").write(s)
 PY
   fi
+  if [[ $variant == *_hip* ]]; then
+    # The hipBLASLt multiply needs sizes divisible by 32, but vLLM checks 16 and then crashes on the vision
+    # encoder's 4,304-wide layers. Send those to the next kernel instead.
+    in_container python3 - <<'PY' || return 1
+import glob, importlib.util, os
+root = os.path.dirname(importlib.util.find_spec("vllm").origin)
+old, n = "N >= 16 and N % 16 == 0 and K % 16 == 0", 0
+for p in glob.glob(root + "/model_executor/kernels/linear/**/aiter.py", recursive=True):
+    s = open(p).read()
+    n += s.count(old)
+    open(p, "w").write(s.replace(old, "N >= 32 and N % 32 == 0 and K % 32 == 0"))
+assert n, "aiter.py changed"
+PY
+  fi
   if [ -n "$patch_tgemm" ]; then
     in_container python3 - <<'PY' || return 1
 import importlib.util, os, re
