@@ -64,8 +64,8 @@ export function Summary() {
           {cost("qwen38", tpu)} on Qwen3.8-27B. Spot capacity can be reclaimed at any time, and at on-demand prices that advantage is gone.
         </p>
         <p>
-          Between the GPUs, the MI325X is clearly cheaper on Cosmos3-Super ({cost("cosmos3", amd)} against {cost("cosmos3", h100)} in BF16). On
-          Qwen3.8-27B they are too close to call ({cost("qwen38", amd)} against {cost("qwen38", h100)}).
+          Between the GPUs, the MI325X is cheaper on both models in BF16: {cost("cosmos3", amd)} against {cost("cosmos3", h100)} on Cosmos3-Super, and{" "}
+          {cost("qwen38", amd)} against {cost("qwen38", h100)} on Qwen3.8-27B, where the speed gap is small. It is also cheaper on both in FP8, where it had more tuning.
         </p>
       </div>
 
@@ -134,9 +134,15 @@ export function Summary() {
               256 on the H100. The TPU ran one batch size with up to 256 requests, so it may have some speed left.
             </>,
             <>
-              <strong>The fastest setting is not always the one to use.</strong> "First token" is the median wait before the answer starts. The MI325X
-              peak on Qwen3.8-27B in BF16 needs 1,024 requests at once and an 80 s wait. With 256 requests and smaller batches it gives 860 tok/s
-              after 3 s.
+              <strong>The H100 had less tuning in FP8.</strong> Its FP8 rows use per-tensor FP8 on vLLM 0.34. The MI325X rows use per-channel FP8 on
+              vLLM 0.36, which we did not try on the H100.
+            </>,
+            <>
+              <strong>The H100 ran at most 256 requests at once,</strong> and the MI325X peaks on Qwen3.8-27B are at 512. At 256 requests the MI325X gives
+              917 tok/s in BF16 and 1,438 in FP8, against 845 and 1,192 on the H100.
+            </>,
+            <>
+              <strong>"First token"</strong> is the median wait before the answer starts. The fastest setting is not always the one to use.
             </>,
             <>
               <strong>Prices are not quite like for like.</strong> The H100 price is Modal's GPU-only rate. The MI325X price covers the whole VM, and the

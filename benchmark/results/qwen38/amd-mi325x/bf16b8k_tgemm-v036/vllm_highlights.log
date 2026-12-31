@@ -1,0 +1,9 @@
+(APIServer pid=51) INFO 12-30 23:04:32 [startup.py:96] non-default args: {'model_tag': '/weights/Qwen3.8-27B', 'model': '/weights/Qwen3.8-27B', 'max_model_len': 4096, 'served_model_name': ['qwen3.8-27b'], 'generation_config': 'vllm', 'attention_backend': 'ROCM_AITER_FA', 'gpu_memory_utilization': 0.95, 'enable_prefix_caching': False, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 8192, 'max_num_seqs': 1024, 'async_scheduling': True}
+(EngineCore pid=305) INFO 12-30 23:05:01 [model_runner.py:472] Model loading took 51.01 GiB memory and 4.792322 seconds
+(EngineCore pid=305) INFO 12-30 23:05:18 [gpu_worker.py:905] Available KV cache memory: 188.84 GiB
+(EngineCore pid=305) INFO 12-30 23:06:50 [model_runner.py:1295] Graph capturing finished in 8 secs, took 6.91 GiB
+(EngineCore pid=305) INFO 12-30 23:06:50 [kv_cache_utils.py:1200] GPU KV cache size: 1,818,112 tokens, Maximum concurrency for 4,096 tokens per request: 443.88x
+(EngineCore pid=305) INFO 12-30 23:06:50 [core.py:440] init engine (profile, create kv cache, warmup model) took 109.83 s
+(EngineCore pid=305) WARNING 12-30 23:06:53 [jit_monitor.py:143] Triton kernel JIT compilation during inference: chunk_fwd_kernel_o_opt_vk. This causes a latency spike; consider extending warmup to cover this shape/config.
+(EngineCore pid=305) WARNING 12-30 23:06:53 [jit_monitor.py:143] Triton kernel JIT compilation during inference: cp_mha_gather_cache_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+(APIServer pid=51) INFO 12-30 23:07:52 [loggers.py:347] Engine 000: Avg prompt throughput: 11487.8 tokens/s, Avg generation throughput: 109.6 tokens/s, Running: 120 reqs, Waiting: 136 reqs, Finished: 0 reqs, GPU KV cache usage: 16.9%

@@ -1,0 +1,11 @@
+[2026-12-31T18:01:28Z] qwen38-amd-fp8b8k-v034: weights
+[2026-12-31T18:01:28Z] qwen38-amd-fp8b8k-v034: serve
+[2026-12-31T18:03:45Z] qwen38-amd-fp8b8k-v034: ready after 137 s
+[2026-12-31T18:03:45Z] qwen38-amd-fp8b8k-v034: unscored warm pass
+[2026-12-31T18:05:15Z] qwen38-amd-fp8b8k-v034: scored sweep
+[2026-12-31T18:08:04Z] qwen38-amd-fp8b8k-v034: finished
+[2026-12-31T18:08:05Z] qwen38-amd-fp8b8k-v034: already finished, skipping
+[2026-12-31T18:08:05Z] qwen38-amd-fp8b8k-v034: already finished, skipping
+[2026-12-31T18:28:13Z] qwen38-amd-fp8b8k-v034: already finished, skipping
+[2026-12-31T18:28:13Z] qwen38-amd-fp8b8k-v034: already finished, skipping
+[2026-12-31T18:28:13Z] qwen38-amd-fp8b8k-v034: already finished, skipping

@@ -160,7 +160,7 @@ async def main_async(a):
     model = models[0]
     url = [b + "/v1/chat/completions" for b in bases]
     extra = json.loads(a.extra_body) if a.extra_body else None
-    report = {"backend": a.label, "model": model, "n_images": len(images), "extra_body": extra, "levels": [], "samples": {}}
+    report = {"backend": a.label, "model": model, "n_images": len(images), "extra_body": extra, "levels": [], "samples": {}, "samples_by_level": {}}
     for conc in [int(c) for c in a.concurrency.split(",")]:
         n_req = max(a.min_requests, a.rounds * conc)
         for _ in range(a.warmup_rounds):  # unscored warmup
@@ -169,6 +169,12 @@ async def main_async(a):
         summ = summarize(res, wall, conc)
         print(json.dumps(summ), flush=True)
         report["levels"].append(summ)
+        # Keep one answer per image from every level: some FP8 kernels only go wrong when requests are batched.
+        texts = {}
+        for q in res:
+            if q.get("text"):
+                texts.setdefault(q["image"], q["text"])
+        report["samples_by_level"][str(conc)] = texts
         if conc == 1:
             report["samples"] = {r["image"]: r["text"] for r in res if "text" in r}
         json.dump(report, open(a.out, "w"), indent=1)
