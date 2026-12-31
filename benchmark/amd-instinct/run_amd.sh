@@ -73,7 +73,7 @@ run_one() {
     # The client cycles the same 64 images, so after the warm pass whole prompts are cached. Best case, not typical.
     bf16cache) vargs="$fa $big --enable-prefix-caching" ;;
     # Batch size search: bf16b16k is BF16 with a 16,384-token batch and up to 1,024 requests.
-    # "ptpc" is per-channel FP8, "ckpt" is Qwen's own FP8 checkpoint. Suffixes, joined with "_", add one setting each:
+    # "ptpc" is per-channel FP8 (use vLLM 0.36: on 0.34 its fused kernels make Qwen repeat one word), "ckpt" is Qwen's own FP8 checkpoint. Suffixes, joined with "_", add one setting each:
     #   blas   TORCH_BLAS_PREFER_HIPBLASLT=1 (AMD's vLLM guide)
     #   hip    VLLM_ROCM_USE_AITER_LINEAR_HIPBMM=1: AMD's FP8 multiply on hipBLASLt, needs ptpc
     #   tgemm  use AMD's tuned BF16 multiply, which vLLM only turns on for MI350X and newer

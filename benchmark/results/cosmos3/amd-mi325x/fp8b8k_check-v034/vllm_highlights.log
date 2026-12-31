@@ -1,0 +1,10 @@
+(APIServer pid=410) INFO 12-31 18:22:27 [startup.py:96] non-default args: {'model_tag': '/weights/Cosmos3-Super', 'model': '/weights/Cosmos3-Super', 'max_model_len': 4096, 'quantization': 'fp8', 'served_model_name': ['cosmos3-super-reasoner'], 'hf_overrides': {'architectures': ['Cosmos3ReasonerForConditionalGeneration']}, 'generation_config': 'vllm', 'attention_backend': 'ROCM_AITER_FA', 'gpu_memory_utilization': 0.95, 'enable_prefix_caching': False, 'limit_mm_per_prompt': {'image': 1, 'video': 0}, 'mm_processor_cache_gb': 0.0, 'max_num_batched_tokens': 8192, 'max_num_seqs': 1024, 'async_scheduling': True}
+(EngineCore pid=644) INFO 12-31 18:22:45 [rocm.py:969] Using AITER Flash Attention backend for ViT model.
+(EngineCore pid=644) INFO 12-31 18:23:00 [model_runner.py:441] Model loading took 32.95 GiB memory and 15.908355 seconds
+(EngineCore pid=644) INFO 12-31 18:23:35 [backends.py:421] [backbone] Compiling a graph for compile range (1, 8192) takes 19.84 s
+(EngineCore pid=644) INFO 12-31 18:23:41 [monitor.py:62] [backbone] torch.compile took 37.29 s in total
+(EngineCore pid=644) INFO 12-31 18:23:45 [gpu_worker.py:795] Available KV cache memory: 206.63 GiB
+(EngineCore pid=644) INFO 12-31 18:24:28 [model_runner.py:1216] Graph capturing finished in 8 secs, took 6.97 GiB
+(EngineCore pid=644) INFO 12-31 18:24:29 [kv_cache_utils.py:1168] GPU KV cache size: 815,616 tokens, Maximum concurrency for 4,096 tokens per request: 199.12x
+(EngineCore pid=644) INFO 12-31 18:24:29 [core.py:451] init engine (profile, create kv cache, warmup model) took 88.45 s (compilation: 37.29 s)
+(EngineCore pid=644) WARNING 12-31 18:24:36 [jit_monitor.py:143] Triton kernel JIT compilation during inference: cp_mha_gather_cache_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
