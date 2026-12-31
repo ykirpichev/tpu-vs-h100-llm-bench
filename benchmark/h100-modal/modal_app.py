@@ -172,6 +172,11 @@ def bench_v034(*args, **kwargs):
     return run_bench(*args, **kwargs)
 
 
+@app.function(image=vllm_image("vllm/vllm-openai:v0.36.0"), timeout=15 * 60, retries=0, **GPU)
+def bench_v036(*args, **kwargs):
+    return run_bench(*args, **kwargs)
+
+
 SHARED_ARGS = [
     "--generation-config", "vllm",
     "--max-model-len", "4096",
@@ -213,9 +218,31 @@ for _name, _args in (("wide", WIDE), ("kv", KV)):
 for _k in (2, 4, 8, 16, 32):
     _args = ["--gpu-memory-utilization", "0.97", "--max-num-seqs", "256", "--max-num-batched-tokens", str(_k * 1024)]
     VARIANTS |= {f"bf16b{_k}k": _args, f"fp8b{_k}k": _args + ["--quantization", "fp8"]}
+# Speculative decoding and per-channel FP8, on vLLM 0.36. "state" keeps Qwen's recurrent state in BF16, as in the best
+# MI325X runs; mtpN drafts N tokens with Qwen's built-in layer. Runs that are compared with each other share all other flags.
+STATE = ["--mamba-ssm-cache-dtype", "bfloat16"]
+PTPC = ["--quantization", "fp8_per_channel"]
+
+
+def sized(batch_k: int, seqs: int, mem: str = "0.97") -> list[str]:
+    return ["--gpu-memory-utilization", mem, "--max-num-seqs", str(seqs), "--max-num-batched-tokens", str(batch_k * 1024)]
+
+
+VARIANTS |= {
+    "bf16spec": sized(8, 256, "0.95") + STATE,
+    "ptpcspec": sized(8, 512, "0.95") + PTPC + STATE,
+    "ptpcb4k_state": sized(4, 512) + PTPC + STATE,
+    "bf16b4k_state": sized(4, 512) + STATE,
+    "ptpcb4k": sized(4, 512) + PTPC,
+    "ptpcb8k": sized(8, 512) + PTPC,
+}
+for _name in ("bf16spec", "ptpcspec"):
+    for _n in (1, 3):
+        VARIANTS[f"{_name}_mtp{_n}"] = VARIANTS[_name] + [
+            "--speculative-config", json.dumps({"method": "mtp", "num_speculative_tokens": _n})]
 TUNE_CONCURRENCY = {"bf16big": "1,64,128,256,512"}  # other tuning variants stop at 256, as on AMD
 
-# (model, variant, vLLM version), most informative first: if the budget runs out, the tail is skipped.
+# (model, variant, vLLM version[, concurrency levels]), most informative first: if the budget runs out, the tail is skipped.
 SUITES = {
     "h100-tuning": [
         ("qwen38", "bf16", "v032"),
@@ -245,6 +272,21 @@ SUITES = {
         ("qwen38", "fp8b4k", "v034"),
         ("qwen38", "bf16b2k", "v034"),
     ],
+    # Speculative decoding on and off, then the settings the MI325X had and the H100 had not. modal run ... --gpu-hours 2.5
+    "h100-spec": [
+        ("qwen38", "bf16spec", "v036", "1,16,128,256"),
+        ("qwen38", "bf16spec_mtp1", "v036", "1,16,128,256"),
+        ("qwen38", "bf16spec_mtp3", "v036", "1,16,128,256"),
+        ("qwen38", "ptpcspec", "v036", "1,16,128,256,512"),
+        ("qwen38", "ptpcspec_mtp1", "v036", "1,16,128,256"),
+        ("qwen38", "ptpcspec_mtp3", "v036", "1,16,128,256"),
+        ("cosmos3", "ptpcb4k", "v036", "1,128,256,512"),
+        ("qwen38", "ptpcb4k_state", "v036", "256,512"),
+        ("qwen38", "fp8b8k", "v036", "128,256"),
+        ("cosmos3", "fp8b4k", "v036", "128,256"),
+        ("cosmos3", "ptpcb8k", "v036", "128,256"),
+        ("qwen38", "bf16b4k_state", "v036", "256,512"),
+    ],
 }
 
 
@@ -262,7 +304,7 @@ def suite(name: str, runs: list[tuple[str, str, str]], budget_s: int, lanes: int
         json.dump(status, open(f"{root}/status.json", "w"), indent=1)
         results_vol.commit()
 
-    for model in dict.fromkeys(m for m, _, _ in runs):
+    for model in dict.fromkeys(r[0] for r in runs):
         p = PROFILES[model]
         status["runs"]["download-" + model] = download.remote(p["repo"], p["dir"], p["patterns"])
         save()
@@ -272,21 +314,24 @@ def suite(name: str, runs: list[tuple[str, str, str]], budget_s: int, lanes: int
             with lock:
                 if not queue:
                     return
-                model, variant, ver = queue.pop(0)
+                model, variant, ver, *levels = queue.pop(0)
+                timeout_s = 15 * 60 if ver == "v036" else RUN_TIMEOUT_S
                 label = f"{PROFILES[model]['label']}-{variant}-{ver}"
-                if sum(spent.values()) + RUN_TIMEOUT_S > budget_s:
+                if sum(spent.values()) + timeout_s > budget_s:
                     status["runs"][label] = {"state": "skipped: budget"}
                     save()
                     continue
-                spent[label] = RUN_TIMEOUT_S
+                spent[label] = timeout_s
                 status["runs"][label] = {"state": "running", "at": time.time()}
                 save()
             t0 = time.time()
             tuned = variant not in ("bf16", "fp8")
             p = PROFILES[model]
-            fn = {"v032": bench_v032, "v034": bench_v034}[ver]
+            fn = {"v032": bench_v032, "v034": bench_v034, "v036": bench_v036}[ver]
             # Batch size does not change single-request outputs, so the search skips concurrency 1.
-            if name.startswith("h100-batch"):
+            if levels:
+                conc = levels[0]
+            elif name.startswith("h100-batch"):
                 conc = "32,64,128" if model == "cosmos3" else "64,128,256"
             else:
                 conc = TUNE_CONCURRENCY.get(variant, "1,64,128,256") if tuned else "1,8,16,32,64,128"
