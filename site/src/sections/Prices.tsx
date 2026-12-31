@@ -24,8 +24,8 @@ export function Prices() {
   return (
     <Section
       id="pricing"
-      title="What each price tier means per million tokens"
-      intro="Hourly list price divided by each accelerator's best BF16 speed from the summary. TPU and H100 prices were read on Nov 5, 2026, the MI325X price on Dec 26, 2026."
+      title="Cost per million output tokens by pricing tier"
+      intro="Each cost is the hourly list price divided by the best BF16 throughput from the summary. TPU and H100 prices are from Nov 5, 2026, and the MI325X price is from Dec 26, 2026."
     >
       <DataTable
         minWidth={760}
@@ -54,7 +54,7 @@ export function Prices() {
         }))}
       />
       <p className="max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
-        We ran the TPU on Spot, the H100 on Modal and the MI325X on demand. The other tiers reuse those speeds, and commitment prices need a contract.
+        Measurements used TPU Spot, H100 on Modal and MI325X on demand. Costs for the other tiers assume the same throughput. Commitment prices require a contract.
       </p>
     </Section>
   )

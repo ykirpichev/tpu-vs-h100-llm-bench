@@ -11,7 +11,7 @@ import { Summary } from "@/sections/Summary"
 
 const NAV = [
   ["results", "Results"],
-  ["load", "Load"],
+  ["load", "Concurrency"],
   ["batch", "Batch size"],
   ["pricing", "Prices"],
   ["quality", "Quality"],

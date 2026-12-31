@@ -36,7 +36,7 @@ function Examples({ examples }: { examples: Example[] }) {
         />
         <div className="space-y-3">
           <p className="max-w-xl text-sm text-muted-foreground">
-            Same image, prompt and greedy decoding. Lines that differ from the H100 BF16 output are highlighted. Every output stops at 150 tokens.
+            All setups received the same image and prompt. Lines that differ from the H100 BF16 output are highlighted. Outputs end at 150 tokens by design.
           </p>
           <div className="flex gap-2">
             {examples.map((e, n) => (
@@ -73,16 +73,16 @@ export function Quality() {
   return (
     <Section
       id="quality"
-      title="In BF16 the outputs agree about as well as two H100 runs do; FP8 mostly drifts further"
-      intro="Each model writes a structured scene report for 24 test images. We compare every field with the H100's BF16 report. This measures agreement between accelerators, not whether the answer is right."
+      title="BF16 outputs match across accelerators about as closely as repeat H100 runs"
+      intro="Each model generates a structured scene report for 24 test images. Every field is compared with the report from the H100 in BF16. This measures agreement between accelerators, not accuracy."
     >
       <DataTable
         minWidth={620}
         spans={[["", 1], ...MODEL_IDS.map((m): [string, number] => [MODELS[m].short, 2])]}
         columns={[
-          { label: "Compared with H100 BF16" },
+          { label: "Reference: H100, BF16" },
           ...MODEL_IDS.flatMap(() => [
-            { label: "Fields matching", numeric: true },
+            { label: "Field agreement", numeric: true },
             { label: "Identical reports", numeric: true },
           ]),
         ]}
@@ -90,7 +90,7 @@ export function Quality() {
           {
             rows: [
               ...ROWS.map((r) => ({ ...r, of: () => r.key })),
-              { key: "repeat", name: "H100, BF16, second run", detail: "The same GPU type on another vLLM version", of: (m: ModelId) => H100_REPEAT[m] },
+              { key: "repeat", name: "H100, BF16, repeat run", detail: "On a different vLLM version", of: (m: ModelId) => H100_REPEAT[m] },
             ].map((r) => ({
               key: r.key,
               cells: [
@@ -106,13 +106,22 @@ export function Quality() {
       />
       <Notes
         items={[
-          <>Qwen3.8-27B words its reports less consistently, so any two runs agree less, even on the same GPU type.</>,
-          <>The MI325X FP8 row is its fastest setup. The H100 FP8 row comes from earlier runs, because its fastest ones did not save their outputs.</>,
+          <>
+            <strong>FP8 lowers agreement,</strong> most clearly on Cosmos3-Super, where it is 74 to 78% against 90 to 92% in BF16.
+          </>,
+          <>
+            <strong>Qwen3.8-27B varies more between runs.</strong> Two H100 runs in BF16 agree on only 72% of fields, so small differences on this model are
+            not meaningful.
+          </>,
+          <>
+            <strong>FP8 rows use different runs.</strong> The MI325X row is its fastest setup. The H100 row is from an earlier run, because outputs were not
+            saved for its fastest one.
+          </>,
         ]}
       />
       <div>
         {MODEL_IDS.map((id) => (
-          <Disclosure key={id} title={`${MODELS[id].short}: compare the outputs`} hint="Two images, four setups">
+          <Disclosure key={id} title={`${MODELS[id].short}: sample outputs`} hint="Two images, four setups">
             <Examples examples={results[id].examples} />
           </Disclosure>
         ))}

@@ -67,7 +67,7 @@ export function LoadChart({ levels, series, unit, digits = 0, ticks }: { levels:
             tick={{ fontSize: 12, fill: "#666" }}
             tickLine={false}
             axisLine={{ stroke: "#a3a3a3" }}
-            label={{ value: "Requests at once", position: "insideBottom", offset: -14, fontSize: 12, fill: "#666" }}
+            label={{ value: "Concurrent requests", position: "insideBottom", offset: -14, fontSize: 12, fill: "#666" }}
           />
           <YAxis
             tick={{ fontSize: 12, fill: "#666" }}
@@ -83,7 +83,7 @@ export function LoadChart({ levels, series, unit, digits = 0, ticks }: { levels:
             contentStyle={{ fontSize: 13, borderRadius: 8, borderColor: "#e5e5e5" }}
             itemStyle={{ color: "#191919" }}
             formatter={(v, name) => [v == null ? "not run" : `${fmt(Number(v), digits)} ${unit}`, name]}
-            labelFormatter={(l) => `${l} requests at once`}
+            labelFormatter={(l) => `${l} concurrent requests`}
           />
           {series.map((s) => (
             <Line

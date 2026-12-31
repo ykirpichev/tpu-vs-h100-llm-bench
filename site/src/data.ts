@@ -270,7 +270,7 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
     "promptTokens": 1457,
     "h100Tuning": [
       {
-        "name": "BF16, vLLM 0.32 (starting settings)",
+        "name": "BF16, vLLM 0.32 (initial settings)",
         "settings": "0.95 memory, 8,192-token batch, 128 requests",
         "peak": 446.01,
         "at": 32,
@@ -297,7 +297,7 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "agreement": "243/260 (93.5%)"
       },
       {
-        "name": "BF16, AMD-sized batches",
+        "name": "BF16, MI325X batch settings",
         "settings": "0.95 memory, 32,768-token batch, 512 requests",
         "peak": null,
         "at": null,
@@ -324,7 +324,7 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "agreement": "197/248 (79.4%)"
       },
       {
-        "name": "FP8, AMD-sized batches",
+        "name": "FP8, MI325X batch settings",
         "settings": "0.95 memory, 32,768-token batch, 512 requests",
         "peak": 870.962,
         "at": 64,
@@ -905,7 +905,7 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "agreement": "132/183 (72.1%)"
       },
       {
-        "name": "BF16, vLLM 0.34 (starting settings)",
+        "name": "BF16, vLLM 0.34 (initial settings)",
         "settings": "0.95 memory, 8,192-token batch, 128 requests",
         "peak": 815.476,
         "at": 128,
@@ -923,7 +923,7 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "agreement": "216/216 (100.0%)"
       },
       {
-        "name": "BF16, AMD-sized batches",
+        "name": "BF16, MI325X batch settings",
         "settings": "0.95 memory, 32,768-token batch, 512 requests",
         "peak": null,
         "at": null,
@@ -941,7 +941,7 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "agreement": "115/173 (66.5%)"
       },
       {
-        "name": "FP8, AMD-sized batches",
+        "name": "FP8, MI325X batch settings",
         "settings": "0.95 memory, 32,768-token batch, 512 requests",
         "peak": 1130.424,
         "at": 128,

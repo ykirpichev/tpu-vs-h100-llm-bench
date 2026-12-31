@@ -6,8 +6,8 @@ import { MODELS } from "@/models"
 import { BF16_ROWS, FP8_ROWS, MODEL_IDS, bestCost, bestOf, type ModelId, type Row } from "@/setups"
 
 const GROUPS = [
-  { label: "BF16, the same precision on all three", rows: BF16_ROWS },
-  { label: "FP8, faster but changes more of the output (GPUs only)", rows: FP8_ROWS },
+  { label: "BF16 (16-bit), all three accelerators", rows: BF16_ROWS },
+  { label: "FP8 (8-bit), GPUs only", rows: FP8_ROWS },
 ]
 const ALL = GROUPS.flatMap((g) => g.rows)
 
@@ -38,7 +38,7 @@ function Panels({ metric }: { metric: Metric }) {
                   return {
                     row: metric === "cost" ? r : { ...r, detail: r.setup === "tpu" ? "4 chips" : "1 GPU" },
                     value: valueOf(metric, m, r),
-                    title: `${fmt(b.tps)} tok/s at ${b.at} requests, ${fmt(b.tokens)}-token batch, $${r.hourly.toFixed(2)}/h`,
+                    title: `${fmt(b.tps)} tok/s at ${b.at} concurrent requests, ${fmt(b.tokens)}-token batch, $${r.hourly.toFixed(2)}/h`,
                   }
                 }),
             }))}
@@ -50,34 +50,49 @@ function Panels({ metric }: { metric: Metric }) {
 }
 
 export function Summary() {
-  const [tpu, amd, h100] = [BF16_ROWS[0], BF16_ROWS[2], BF16_ROWS[3]]
+  const [tpu, tpuOnDemand, amd, h100] = BF16_ROWS
+  const [amdFp8, h100Fp8] = FP8_ROWS
   const cost = (m: ModelId, r: Row) => fmtMoney(bestCost(m, r))
   return (
     <section id="results" className="scroll-mt-16 pt-12 pb-12 sm:pt-16 sm:pb-16">
       <span id="tldr" />
       <h1 className="max-w-4xl text-3xl font-semibold tracking-tight text-balance sm:text-[2.75rem] sm:leading-[1.1]">
-        TPU v6e-4 vs NVIDIA H100 vs AMD MI325X for serving vision-language models
+        Serving vision-language models on TPU v6e-4, NVIDIA H100 and AMD MI325X
       </h1>
-      <div className="mt-5 max-w-3xl space-y-3 text-lg leading-relaxed text-pretty">
-        <p>
-          The TPU at Spot prices is the cheapest way to serve both models: {cost("cosmos3", tpu)} per million output tokens on Cosmos3-Super and{" "}
-          {cost("qwen38", tpu)} on Qwen3.8-27B. Spot capacity can be reclaimed at any time, and at on-demand prices that advantage is gone.
-        </p>
-        <p>
-          Between the GPUs, the MI325X is cheaper on both models in BF16: {cost("cosmos3", amd)} against {cost("cosmos3", h100)} on Cosmos3-Super, and{" "}
-          {cost("qwen38", amd)} against {cost("qwen38", h100)} on Qwen3.8-27B, where the speed gap is small. It is also cheaper on both in FP8, where it had more tuning.
-        </p>
-      </div>
+      <p className="mt-5 max-w-3xl text-lg leading-relaxed text-pretty">
+        This study measures the throughput, latency and cost of two vision-language models, Cosmos3-Super (33B) and Qwen3.8-27B, on a four-chip Google
+        Cloud TPU v6e-4, one NVIDIA H100 and one AMD Instinct MI325X. All three run vLLM. Each request combines one image with a fixed text prompt and
+        generates 150 tokens.
+      </p>
+      <p className="mt-3 text-sm text-muted-foreground">Results last updated Dec 31, 2026</p>
+
+      <h2 className="mt-10 text-xl font-semibold">Key findings</h2>
+      <ul className="mt-3 max-w-3xl list-disc space-y-2.5 pl-5 text-base leading-relaxed text-pretty marker:text-neutral-400 [&_strong]:font-semibold">
+        <li>
+          <strong>The TPU at Spot prices has the lowest cost:</strong> {cost("cosmos3", tpu)} per million output tokens on Cosmos3-Super and{" "}
+          {cost("qwen38", tpu)} on Qwen3.8-27B. Google can reclaim Spot capacity at any time. At on-demand prices the TPU costs{" "}
+          {cost("cosmos3", tpuOnDemand)} and {cost("qwen38", tpuOnDemand)}, more than the MI325X on both models.
+        </li>
+        <li>
+          <strong>The MI325X costs less per token than the H100 on both models.</strong> In BF16 it costs {cost("cosmos3", amd)} against{" "}
+          {cost("cosmos3", h100)} on Cosmos3-Super and {cost("qwen38", amd)} against {cost("qwen38", h100)} on Qwen3.8-27B.
+        </li>
+        <li>
+          <strong>FP8 lowers GPU cost further, with a change in output.</strong> The MI325X reaches {cost("cosmos3", amdFp8)} and{" "}
+          {cost("qwen38", amdFp8)}, and the H100 {cost("cosmos3", h100Fp8)} and {cost("qwen38", h100Fp8)}. FP8 outputs match the H100 BF16 reference
+          less often, and the MI325X received more FP8 tuning than the H100.
+        </li>
+      </ul>
 
       <Tabs defaultValue="cost" className="mt-10 gap-6">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <h2 className="text-base font-medium">Best result of each accelerator, any batch size and load</h2>
+          <h2 className="text-xl font-semibold">Best measured result per accelerator</h2>
           <TabsList>
             <TabsTrigger value="cost" className="px-3">
-              Cost per 1M tokens
+              Cost per 1M output tokens
             </TabsTrigger>
             <TabsTrigger value="speed" className="px-3">
-              Tokens per second
+              Output tokens/s
             </TabsTrigger>
           </TabsList>
         </div>
@@ -94,15 +109,15 @@ export function Summary() {
           minWidth={760}
           spans={[["", 1], ...MODEL_IDS.map((m): [string, number] => [MODELS[m].short, 3])]}
           columns={[
-            { label: "Setup and price per hour", className: "w-52" },
+            { label: "Accelerator and hourly price", className: "w-52" },
             ...MODEL_IDS.flatMap(() => [
-              { label: "Tokens/s", numeric: true },
+              { label: "Output tokens/s", numeric: true },
               { label: "Cost per 1M", numeric: true },
-              { label: "First token", numeric: true },
+              { label: "Median TTFT", numeric: true },
             ]),
           ]}
           groups={GROUPS.map((g) => ({
-            label: g.label.split(",")[0],
+            label: g.label,
             rows: g.rows.map((r) => ({
               key: r.key,
               cells: [
@@ -118,7 +133,7 @@ export function Summary() {
                 ...MODEL_IDS.flatMap((m) => {
                   const b = bestOf(m, r.setup)
                   return [
-                    <Stacked main={fmt(b.tps)} sub={`${fmt(b.at)} requests`} />,
+                    <Stacked main={fmt(b.tps)} sub={`${fmt(b.at)} concurrent`} />,
                     <span className="font-semibold">{cost(m, r)}</span>,
                     fmtSeconds(b.ttft),
                   ]
@@ -127,29 +142,30 @@ export function Summary() {
             })),
           }))}
         />
-        <Notes
-          items={[
-            <>
-              <strong>The TPU had no batch size search.</strong> We tried several batch sizes and up to 1,024 requests at once on the MI325X, and up to
-              256 on the H100. The TPU ran one batch size with up to 256 requests, so it may have some speed left.
-            </>,
-            <>
-              <strong>The H100 had less tuning in FP8.</strong> Its FP8 rows use per-tensor FP8 on vLLM 0.34. The MI325X rows use per-channel FP8 on
-              vLLM 0.36, which we did not try on the H100.
-            </>,
-            <>
-              <strong>The H100 ran at most 256 requests at once,</strong> and the MI325X peaks on Qwen3.8-27B are at 512. At 256 requests the MI325X gives
-              917 tok/s in BF16 and 1,438 in FP8, against 845 and 1,192 on the H100.
-            </>,
-            <>
-              <strong>"First token"</strong> is the median wait before the answer starts. The fastest setting is not always the one to use.
-            </>,
-            <>
-              <strong>Prices are not quite like for like.</strong> The H100 price is Modal's GPU-only rate. The MI325X price covers the whole VM, and the
-              TPU price covers four chips.
-            </>,
-          ]}
-        />
+        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          Each row shows the highest throughput measured at any batch size and concurrency (the number of requests in progress at once). TTFT is the
+          time to first token. A lower concurrency gives a shorter TTFT in most setups, at lower throughput.
+        </p>
+        <div>
+          <h3 className="mb-3 text-lg font-semibold">Limits of the comparison</h3>
+          <Notes
+            items={[
+              <>
+                <strong>Tuning effort differs.</strong> We searched for the best batch size on both GPUs but not on the TPU, whose results may therefore be
+                conservative. In FP8, the MI325X uses per-channel quantization on vLLM 0.36 and the H100 uses per-tensor quantization on vLLM 0.34. We did
+                not test per-channel FP8 on the H100.
+              </>,
+              <>
+                <strong>Maximum concurrency differs.</strong> The H100 and the TPU were tested up to 256 concurrent requests and the MI325X up to 1,024. At
+                256 on Qwen3.8-27B, the MI325X reaches 917 tokens/s in BF16 and 1,438 in FP8, against 845 and 1,192 on the H100.
+              </>,
+              <>
+                <strong>Prices cover different things.</strong> The H100 price is Modal's rate for the GPU alone. The MI325X price includes the whole
+                virtual machine, and the TPU price covers four chips.
+              </>,
+            ]}
+          />
+        </div>
       </div>
     </section>
   )
