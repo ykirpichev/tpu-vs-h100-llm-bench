@@ -80,6 +80,8 @@ run_one() {
     #   state  keep Qwen's recurrent state in BF16 instead of FP32
     #   kvfp8  FP8 KV cache
     #   rust   VLLM_USE_RUST_FRONTEND=1
+    #   nofuse no fused norm/activation + FP8 quantization kernels
+    #   nograph no graph capture
     bf16b*k|bf16b*k_*|fp8b*k|fp8b*k_*|ptpcb*k|ptpcb*k_*|ckptb*k|ckptb*k_*|bf16b*kblas)
       local k=${variant%%_*} opt
       k=${k%blas}; k=${k#fp8b}; k=${k#ptpcb}; k=${k#ckptb}; k=${k#bf16b}; k=${k%k}
@@ -93,6 +95,8 @@ run_one() {
           hip) envs="$envs -e VLLM_ROCM_USE_AITER_LINEAR_HIPBMM=1" ;;
           rust) envs="$envs -e VLLM_USE_RUST_FRONTEND=1" ;;
           state) vargs="$vargs --mamba-ssm-cache-dtype bfloat16" ;;
+          nofuse) vargs="$vargs -cc.pass_config.fuse_norm_quant=False -cc.pass_config.fuse_act_quant=False" ;;
+          nograph) vargs="$vargs -cc.cudagraph_mode=NONE" ;;
           kvfp8) vargs="$vargs --kv-cache-dtype fp8" ;;
           tgemm) patch_tgemm=1 ;;
           *) log "unknown option $opt in $variant"; return 1 ;;

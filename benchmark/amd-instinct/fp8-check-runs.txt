@@ -3,6 +3,9 @@
 qwen38:bf16b8k_state:v0.34.0:1,256
 qwen38:ptpcb8k_state:v0.34.0:1,64,128,256,512
 qwen38:fp8b8k:v0.34.0:1,256
-qwen38:ptpcb8k_hip:v0.34.0:1,256
+qwen38:ptpcb8k_state_nofuse:v0.34.0:1,256
+qwen38:ptpcb8k_state:v0.36.0:1,256
 cosmos3:fp8b8k:v0.34.0:1,256
+qwen38:ckptb8k_state:v0.34.0:1,256
 cosmos3:ptpcb8k:v0.34.0:1,256
+qwen38:ckptb8k_state:v0.36.0:1,256
