@@ -53,7 +53,8 @@ function TuningTable({ rows, hourly }: { rows: TuningRow[]; hourly: number }) {
 }
 
 function BatchTable({ id }: { id: ModelId }) {
-  const { batch, best } = results[id]
+  const { batch } = results[id]
+  const top = (k: (typeof COLS)[number][0]) => Math.max(...batch.map((r) => (r[k] != null && typeof r[k] === "object" ? r[k].tps : 0)))
   return (
     <div className="min-w-0">
       <h3 className="mb-3 font-medium">{MODELS[id].short}</h3>
@@ -69,7 +70,7 @@ function BatchTable({ id }: { id: ModelId }) {
           {
             rows: batch.map((row) => ({
               key: String(row.tokens),
-              cells: [fmt(row.tokens), ...COLS.map(([k]) => <Cell key={k} cell={row[k]} best={best[k].tps} />)],
+              cells: [fmt(row.tokens), ...COLS.map(([k]) => <Cell key={k} cell={row[k]} best={top(k)} />)],
             })),
           },
         ]}
@@ -87,7 +88,7 @@ export function BatchSize() {
         <>
           Batch size is vLLM's <code className="text-[0.9em]">--max-num-batched-tokens</code>, the most tokens processed in one step. Each cell shows
           the best tokens per second over all loads tried, with the median wait for the first token under it. The fastest in each column is bold, and a
-          dash means not run.
+          dash means not run. These runs share one set of settings per GPU, so the later MI325X tuning below is not in them.
         </>
       }
     >
@@ -114,7 +115,7 @@ export function BatchSize() {
         ]}
       />
       <div>
-        <Disclosure id="amd" title="MI325X tuning runs" hint="Attention backend, batch size, FP8">
+        <Disclosure id="amd" title="MI325X tuning runs" hint="Attention backend, batch size, FP8 type">
           {MODEL_IDS.map((id) => (
             <div key={id}>
               <h4 className="mb-2 font-medium">{MODELS[id].short}</h4>
@@ -127,7 +128,20 @@ export function BatchSize() {
                 AMD's AITER attention adds 6 to 7% at 128 requests. All the batch size runs above use it.
               </>,
               <>
-                Use vLLM 0.34 on AMD. It is no faster than 0.32, but on 0.32 only 69% of Cosmos3-Super fields matched the H100, against 91% on 0.34.
+                <strong>Per-channel FP8 with AMD's own FP8 multiply is the fastest setup.</strong> At 256 requests on the same VM it gave 1,438 tok/s on
+                Qwen3.8-27B, against 1,253 with the older FP8 setting, and 1,268 against 1,145 on Cosmos3-Super. It needs vLLM 0.36 and a small patch in{" "}
+                <Ext href={`${REPO_URL}/blob/main/benchmark/amd-instinct/run_amd.sh`}>run_amd.sh</Ext>.
+              </>,
+              <>
+                Do not use per-channel FP8 on vLLM 0.34 with its default settings. Qwen3.8-27B then repeats one word, so we dropped those speeds. For the
+                runs shown here we read the answers at every load.
+              </>,
+              <>
+                Keeping Qwen3.8-27B's recurrent state in BF16 (<code>--mamba-ssm-cache-dtype bfloat16</code>) brought its BF16 speed to 917 tok/s at 256
+                requests. We did not try that setting on the H100.
+              </>,
+              <>
+                In BF16, use vLLM 0.34 rather than 0.32 on AMD. It is no faster, but on 0.32 only 69% of Cosmos3-Super fields matched the H100, against 91% on 0.34.
                 Turning off the AITER kernels on 0.32 raised that to 94%.
               </>,
               <>

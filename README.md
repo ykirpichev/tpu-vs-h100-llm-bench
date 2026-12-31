@@ -12,19 +12,21 @@ Best result of each accelerator over every batch size and load we tried. The TPU
 | --- | --- | ---: | ---: | ---: | ---: |
 | TPU v6e-4 BF16 | $2.68/h Spot | 1,283 | **$0.58** | 1,522 | **$0.49** |
 | TPU v6e-4 BF16 | $10.80/h on-demand | 1,283 | $2.34 | 1,522 | $1.97 |
-| 1x MI325X BF16 | $3.80/h | 748 | $1.41 | 878 | $1.20 |
+| 1x MI325X BF16 | $3.80/h | 748 | $1.41 | 942 | $1.12 |
 | 1x H100 BF16 | $3.95/h (GPU only) | 471 | $2.33 | 845 | $1.30 |
-| 1x MI325X FP8 | $3.80/h | 1,093 | $0.97 | 1,216 | $0.87 |
+| 1x MI325X FP8 | $3.80/h | 1,268 | $0.83 | 1,489 | $0.71 |
 | 1x H100 FP8 | $3.95/h (GPU only) | 1,003 | $1.09 | 1,192 | $0.92 |
+
+The H100 ran at most 256 requests at once, and the MI325X peaks on Qwen3.8-27B are at 512. At 256 requests the MI325X gives 917 tok/s in BF16 and 1,438 in FP8. The H100 FP8 rows use per-tensor FP8 on vLLM 0.34; per-channel FP8, which the MI325X rows use on vLLM 0.36, was not tried there. See [FP8 and state tuning on the MI325X](#fp8-and-state-tuning-on-the-mi325x-dec-31-2026).
 
 With the starting settings and at most 128 requests at once:
 
 - **Cosmos3-Super:** TPU v6e-4 reaches **1,250 tok/s** (concurrency 128) vs **446 tok/s** on 1× H100 BF16, 2.8×, both measured warm. That is **$0.60 / 1M** output tokens on v6e Spot ($0.671/chip-h → $2.68/h) vs **$2.46 / 1M** on Modal H100 GPU-only ($3.949/h).
 - **Qwen3.8-27B:** TPU v6e-4 reaches **1,474 tok/s** (concurrency 128) → **$0.51 / 1M** on Spot, vs **815 tok/s** and **$1.35 / 1M** on 1× H100 BF16 (Modal GPU-only), 1.8×.
 - **H100 tuning (new, Dec 26):** small batches are fastest. The best BF16 results are 845 tok/s on Qwen and 471 on Cosmos; FP8 reaches **1,192** and **1,003**, with noticeably different outputs. See [Results: tuning the H100](#results-tuning-the-h100-dec-26-2026) and [Best batch size](#best-batch-size-h100-and-mi325x-dec-26-2026).
-- **AMD MI325X (new, Dec 26):** one GPU reaches **644 tok/s** on Cosmos3-Super ($1.64 / 1M) and **737 tok/s** on Qwen3.8-27B ($1.43 / 1M) in BF16 at $3.80/h on-demand, with the same settings as the H100. With the best batch size that becomes 748 and 878 tok/s in BF16, and **1,093** ($0.97 / 1M) and **1,216 tok/s** ($0.87 / 1M) in FP8. See [Results: AMD Instinct MI325X](#results-amd-instinct-mi325x-dec-26-2026).
+- **AMD MI325X (new, Dec 26):** one GPU reaches **644 tok/s** on Cosmos3-Super ($1.64 / 1M) and **737 tok/s** on Qwen3.8-27B ($1.43 / 1M) in BF16 at $3.80/h on-demand, with the same settings as the H100. With the best batch size that becomes 748 and 878 tok/s in BF16, and 1,093 and 1,216 tok/s in FP8. Later tuning raised FP8 to **1,268** ($0.83 / 1M) and **1,489 tok/s** ($0.71 / 1M). See [Results: AMD Instinct MI325X](#results-amd-instinct-mi325x-dec-26-2026).
 - **Updated Dec 19, 2026:** the first published numbers (828 and 644 tok/s) were measured while TorchTPU was still compiling. All TPU numbers now come from a warmed-up server on vLLM TorchTPU 0.34. See [Update: warm XLA cache](#update-warm-xla-cache-dec-19-2026).
-- **Overall study spend (estimate):** **≈ $59.80** — Cosmos TPU ≈ $3.40, Qwen TPU ≈ $1.31, Cosmos H100 Modal ≈ $2.03 (Nov 5), ≈ $7.00 of Spot v6e-4 for the Dec 19 TPU re-runs, ≈ $5.50 of Modal H100 for the Dec 20 H100 re-runs, ≈ $24.10 for the Dec 26 AMD runs and ≈ $16.50 of Modal H100 for the Dec 26 Qwen baseline, H100 tuning and batch size search. Estimates from logs and result JSON × list prices, not a billing export.
+- **Overall study spend (estimate):** **≈ $73.50** — Cosmos TPU ≈ $3.40, Qwen TPU ≈ $1.31, Cosmos H100 Modal ≈ $2.03 (Nov 5), ≈ $7.00 of Spot v6e-4 for the Dec 19 TPU re-runs, ≈ $5.50 of Modal H100 for the Dec 20 H100 re-runs, ≈ $37.80 for the Dec 26 to 31 AMD runs and ≈ $16.50 of Modal H100 for the Dec 26 Qwen baseline, H100 tuning and batch size search. Estimates from logs and result JSON × list prices, not a billing export.
 
 ## Update: warm XLA cache (Dec 19, 2026)
 
@@ -193,6 +195,26 @@ vLLM 0.34 with AITER attention, room for 1,024 requests (`--max-num-seqs 1024`),
 - AMD's guide also suggests per-channel FP8 (`--quantization ptpc_fp8`). vLLM 0.34 rejects that name, so it was not measured.
 - This run cost about $8.60 (2 h 16 min of VM time). The run list is `benchmark/amd-instinct/batch-size-runs.txt`.
 
+### FP8 and state tuning on the MI325X (Dec 31, 2026)
+
+All with an 8,192-token batch, AITER attention and prompt caching off. Agreement is against H100 BF16.
+
+| Model | Setup | Requests at once | tok/s | $/1M | TTFT p50 | Fields matching H100 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen3.8-27B | BF16 + `--mamba-ssm-cache-dtype bfloat16`, vLLM 0.34 | 256 | 917 | $1.15 | 3.0 s | 77.4% |
+| Qwen3.8-27B | same | 512 | 942 | $1.12 | 3.8 s | 77.4% |
+| Qwen3.8-27B | Per-channel FP8 + AMD's FP8 multiply + BF16 state, vLLM 0.36 | 64 | 1,216 | $0.87 | 1.3 s | 72.3% |
+| Qwen3.8-27B | same | 128 | 1,344 | $0.79 | 1.4 s | 72.3% |
+| Qwen3.8-27B | same | 256 | 1,438 | $0.73 | 1.8 s | 72.3% |
+| Qwen3.8-27B | same | 512 | 1,489 | $0.71 | 2.4 s | 72.3% |
+| Cosmos3-Super | Per-channel FP8 + AMD's FP8 multiply, vLLM 0.36 | 256 | 1,268 | $0.83 | 2.1 s | 77.9% |
+
+- **Settings:** `--quantization fp8_per_channel` with `VLLM_ROCM_USE_AITER_LINEAR_HIPBMM=1`, which needs the small patch in `run_amd.sh`.
+- **Gain on the same VM:** the older `--quantization fp8` setting gave 1,253 tok/s on Qwen3.8-27B and 1,145 on Cosmos3-Super at 256 requests.
+- **Do not use per-channel FP8 on vLLM 0.34 with its default settings.** Qwen3.8-27B then repeats one word, so those speeds were dropped. For the runs above, the answers were read at every load level.
+- An 8-bit KV cache gave 1,468 tok/s at 256 requests on Qwen3.8-27B. It is not in the tables above because it changes one more thing.
+- The H100 was not run with per-channel FP8 or with the BF16 state setting.
+
 ## Results: tuning the H100 (Dec 26, 2026)
 
 One H100 on Modal, vLLM 0.34 unless noted, same client, images and prompt. Each row is the best level of its own sweep (up to concurrency 256 for the tuning rows). Dollar figures use the GPU-only price of $3.949/h.
@@ -239,7 +261,7 @@ Raw data is in `benchmark/results/<model>/h100-tuning/`. To repeat it: `modal ru
 - H100: use 4,096 to 8,192 tokens. Bigger batches take memory away from the KV cache, so fewer requests fit and throughput drops. On Cosmos3-Super in FP8 it falls at every step, from 1,003 tok/s at 4,096 to 871 at 32,768.
 - MI325X: 8,192 tokens is enough. With 256 GB, bigger batches cost no throughput, but the first token takes much longer (3 s at 8,192 tokens and 18 s at 65,536, Qwen3.8-27B in BF16 with 256 requests).
 - Differences of 2–3% are within run-to-run noise. The fastest H100 sizes for Qwen3.8-27B in BF16 and Cosmos3-Super in FP8 are the smallest we tried, so 2,048 might be slightly faster still. Qwen3.8-27B in FP8 was not run below 8,192.
-- At their best batch sizes, the two GPUs are close on Qwen3.8-27B. The MI325X leads by 2% in FP8 and 4% in BF16, and one VM ran 7% faster than another on the same Qwen3.8-27B batch size, so that is a tie. On Cosmos3-Super the MI325X leads by 59% in BF16, where the H100 runs out of memory, and by 9% in FP8.
+- At their best batch sizes, the two GPUs are close on Qwen3.8-27B. The MI325X leads by 2% in FP8 and 4% in BF16, and one VM ran 7% faster than another on the same Qwen3.8-27B batch size, so that is a tie. The later MI325X tuning is not in these tables. On Cosmos3-Super the MI325X leads by 59% in BF16, where the H100 runs out of memory, and by 9% in FP8.
 
 The H100 runs cost about $4.50 (47 container-minutes). To repeat them: `modal run --detach modal_app.py --mode suite --suite-name h100-batch`.
 

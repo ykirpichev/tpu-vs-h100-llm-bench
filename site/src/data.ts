@@ -230,9 +230,9 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
       "amdFp8": {
         "images": 24,
         "exact_match": "2/24",
-        "mean_char_similarity": 0.763,
-        "mean_identical_prefix_frac": 0.473,
-        "field_agreement": "183/232 (78.9%)"
+        "mean_char_similarity": 0.791,
+        "mean_identical_prefix_frac": 0.425,
+        "field_agreement": "183/235 (77.9%)"
       },
       "amd032": {
         "images": 24,
@@ -369,6 +369,15 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "ttft": 7.478,
         "tpot": 193.635,
         "agreement": "183/232 (78.9%)"
+      },
+      {
+        "name": "Per-channel FP8, AMD's FP8 multiply, vLLM 0.36",
+        "settings": "8,192-token batch, 1,024 requests",
+        "peak": 1267.941,
+        "at": 256,
+        "ttft": 2.11,
+        "tpot": 188.694,
+        "agreement": "183/235 (77.9%)"
       }
     ],
     "batch": [
@@ -652,10 +661,10 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
       },
       "amdFp8": {
         "tokens": 8192,
-        "tps": 1093.411,
+        "tps": 1267.941,
         "at": 256,
-        "ttft": 2.443,
-        "tpot": 216.963
+        "ttft": 2.11,
+        "tpot": 188.694
       }
     }
   },
@@ -853,10 +862,10 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
       },
       "amdFp8": {
         "images": 24,
-        "exact_match": "0/24",
-        "mean_char_similarity": 0.536,
-        "mean_identical_prefix_frac": 0.09,
-        "field_agreement": "119/170 (70.0%)"
+        "exact_match": "1/24",
+        "mean_char_similarity": 0.543,
+        "mean_identical_prefix_frac": 0.132,
+        "field_agreement": "128/177 (72.3%)"
       },
       "h100v032": {
         "images": 24,
@@ -977,6 +986,24 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "ttft": 6.483,
         "tpot": 176.61,
         "agreement": "119/170 (70.0%)"
+      },
+      {
+        "name": "BF16, AITER attention, BF16 recurrent state",
+        "settings": "8,192-token batch, 1,024 requests",
+        "peak": 942.206,
+        "at": 512,
+        "ttft": 3.815,
+        "tpot": 511.398,
+        "agreement": "144/186 (77.4%)"
+      },
+      {
+        "name": "Per-channel FP8, AMD's FP8 multiply, vLLM 0.36",
+        "settings": "8,192-token batch, 1,024 requests, BF16 recurrent state",
+        "peak": 1489.176,
+        "at": 512,
+        "ttft": 2.388,
+        "tpot": 323.038,
+        "agreement": "128/177 (72.3%)"
       }
     ],
     "batch": [
@@ -1346,18 +1373,18 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "tpot": 140.819
       },
       "amd": {
-        "tokens": 65536,
-        "tps": 878.065,
-        "at": 1024,
-        "ttft": 80.02,
-        "tpot": 658.857
+        "tokens": 8192,
+        "tps": 942.206,
+        "at": 512,
+        "ttft": 3.815,
+        "tpot": 511.398
       },
       "amdFp8": {
         "tokens": 8192,
-        "tps": 1216.138,
-        "at": 256,
-        "ttft": 2.136,
-        "tpot": 195.878
+        "tps": 1489.176,
+        "at": 512,
+        "ttft": 2.388,
+        "tpot": 323.038
       }
     }
   }

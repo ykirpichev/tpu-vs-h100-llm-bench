@@ -12,7 +12,7 @@ const head = (name: string, color: string) => (
 const SETUP: [string, string, string, string][] = [
   ["Hardware", "TPU v6e-4 (Trillium), 4 chips, 128 GB HBM", "1x AMD Instinct MI325X, 256 GB HBM3E", "1x NVIDIA H100, 80 GB"],
   ["Where it ran", "Google Kubernetes Engine, ct6e-standard-4t Spot, us-east1-d", "DigitalOcean VM, 20 vCPU, 160 GB RAM, nyc2", "Modal container, 16 vCPU, 128 GiB RAM"],
-  ["vLLM image", "vllm/vllm-torchtpu:v0.34.0", "vllm/vllm-openai-rocm:v0.34.0", "vllm/vllm-openai, v0.32.0 for Cosmos3-Super and v0.34.0 for Qwen3.8-27B and tuning"],
+  ["vLLM image", "vllm/vllm-torchtpu:v0.34.0", "vllm/vllm-openai-rocm, v0.34.0 for BF16 and v0.36.0 for the best FP8 results", "vllm/vllm-openai, v0.32.0 for Cosmos3-Super and v0.34.0 for Qwen3.8-27B and tuning"],
   ["Starting settings", "4,096-token batch, 128 requests (256 on Cosmos3-Super and above 128), 90% of memory", "8,192-token batch, 256 requests, 95% of memory", "8,192-token batch, 128 requests (256 in FP8), 95% of memory"],
   ["Price used", "$2.68/h Spot, $10.80/h on-demand", "$3.80/h for the whole VM", "$3.95/h GPU only ($5.73/h for the container as run)"],
 ]

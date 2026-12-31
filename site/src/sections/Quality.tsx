@@ -10,8 +10,8 @@ import { COLORS, MODEL_IDS, type ModelId } from "@/setups"
 const ROWS: { key: keyof ModelData["quality"]; name: string; detail?: string }[] = [
   { key: "tpu", name: "TPU v6e-4, BF16", detail: "TorchTPU 0.34" },
   { key: "amd", name: "MI325X, BF16", detail: "vLLM 0.34" },
-  { key: "amdFp8", name: "MI325X, FP8", detail: "vLLM 0.34" },
-  { key: "fp8", name: "H100, FP8", detail: "vLLM 0.32 for Cosmos3-Super, 0.34 for Qwen3.8-27B" },
+  { key: "amdFp8", name: "MI325X, FP8", detail: "Per-channel, vLLM 0.36" },
+  { key: "fp8", name: "H100, FP8", detail: "Per-tensor, vLLM 0.32 for Cosmos3-Super, 0.34 for Qwen3.8-27B" },
 ]
 const H100_REPEAT: Record<ModelId, keyof ModelData["quality"]> = { cosmos3: "h100v034", qwen38: "h100v032" }
 
@@ -73,7 +73,7 @@ export function Quality() {
   return (
     <Section
       id="quality"
-      title="In BF16 the outputs agree about as well as two H100 runs do; FP8 drifts further"
+      title="In BF16 the outputs agree about as well as two H100 runs do; FP8 mostly drifts further"
       intro="Each model writes a structured scene report for 24 test images. We compare every field with the H100's BF16 report. This measures agreement between accelerators, not whether the answer is right."
     >
       <DataTable
@@ -107,7 +107,7 @@ export function Quality() {
       <Notes
         items={[
           <>Qwen3.8-27B words its reports less consistently, so any two runs agree less, even on the same GPU type.</>,
-          <>The FP8 rows come from the tuning runs. The fastest batch size runs did not save their outputs.</>,
+          <>The MI325X FP8 row is its fastest setup. The H100 FP8 row comes from earlier runs, because its fastest ones did not save their outputs.</>,
         ]}
       />
       <div>

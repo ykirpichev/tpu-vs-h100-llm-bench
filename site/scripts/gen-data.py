@@ -25,7 +25,7 @@ MODELS = {
         "amd": "amd-mi325x/bf16-v034/result_bf16-v034.json",
         "amd032": "amd-mi325x/bf16-v032/result_bf16-v032.json",
         "amdFp8": "amd-mi325x/fp8-v032/result_fp8-v032.json",
-        "amdFp8Quality": "amd-mi325x/fp8fabig-v034/result_fp8fabig-v034.json",
+        "amdFp8Quality": "amd-mi325x/ptpcb8k_hip-v036/result_ptpcb8k_hip-v036.json",
         "examples": ["000_02678d04_315969912349927217.jpg", "012_15ec0778_315970267899927219.jpg"],
     },
     "qwen38": {
@@ -37,7 +37,7 @@ MODELS = {
         "fp8": "h100-tuning/fp8wide-v034/result.json",
         "h100v032": "h100-tuning/bf16-v032/result.json",
         "amd": "amd-mi325x/bf16-v034/result_bf16-v034.json",
-        "amdFp8Quality": "amd-mi325x/fp8fabig-v034/result_fp8fabig-v034.json",
+        "amdFp8Quality": "amd-mi325x/ptpcb8k_hip_state-v036/result_ptpcb8k_hip_state-v036.json",
         "examples": ["000_02678d04_315969912349927217.jpg", "012_15ec0778_315970267899927219.jpg"],
     },
 }
@@ -76,6 +76,18 @@ AMD_TUNING = [
     ("bf16fabig-v034", "BF16, AITER attention, bigger batches", "32,768-token batch, 512 requests"),
     ("fp8fabig-v034", "FP8, AITER attention, bigger batches", "32,768-token batch, 512 requests"),
 ]
+
+
+# Tuned MI325X runs from Dec 28 to 31, all with an 8,192-token batch: (setup, folder, label, settings). They count for the
+# best results and appear in the tuning table. They stay out of the batch size table, which compares like with like.
+PTPC = "Per-channel FP8, AMD's FP8 multiply, vLLM 0.36"
+TUNED = {
+    "cosmos3": [("amdFp8", "ptpcb8k_hip-v036", PTPC, "8,192-token batch, 1,024 requests")],
+    "qwen38": [
+        ("amd", "bf16b8k_state-v034", "BF16, AITER attention, BF16 recurrent state", "8,192-token batch, 1,024 requests"),
+        ("amdFp8", "ptpcb8k_hip_state-v036", PTPC, "8,192-token batch, 1,024 requests, BF16 recurrent state"),
+    ],
+}
 
 
 # Batch size table: --max-num-batched-tokens -> result folders (globs) under <model>/. The best level of any match wins.
@@ -138,11 +150,19 @@ def batch_runs(model):
     ]
 
 
+def amd_result(run):
+    return f"amd-mi325x/{run}/result_{run}.json"
+
+
 def best_results(model, tpu_levels):
     """Fastest level of any run per setup. The TPU only ever ran with a 4,096-token batch."""
     best = {"tpu": {"tokens": 4096, **fastest([point(l) for l in tpu_levels])}}
     for k in ("h100", "h100Fp8", "amd", "amdFp8"):
-        best[k] = fastest([{"tokens": t, **p} for t, cols in BATCH.items() for p in batch_levels(model, gpu_of(k), cols[k])[0]])
+        points = [{"tokens": t, **p} for t, cols in BATCH.items() for p in batch_levels(model, gpu_of(k), cols[k])[0]]
+        for setup, run, *_ in TUNED[model]:
+            if setup == k:
+                points += [{"tokens": 8192, **point(l)} for l in json.load(open(os.path.join(RES, model, amd_result(run))))["levels"]]
+        best[k] = fastest(points)
     return best
 
 
@@ -219,7 +239,7 @@ for model, cfg in MODELS.items():
                 "h100": (b or {}).get("samples", {}).get(k), "fp8": (f or {}).get("samples", {}).get(k),
                 "amd": (a or {}).get("samples", {}).get(k),
             })
-    amd_tuning = [(f"amd-mi325x/{d}/result_{d}.json", name, settings) for d, name, settings in AMD_TUNING]
+    amd_tuning = [(amd_result(d), name, settings) for d, name, settings in AMD_TUNING + [t[1:] for t in TUNED[model]]]
     prompt_tokens = next((l["mean_prompt_tokens"] for l in t["levels"] if l.get("mean_prompt_tokens")), None)
     out[model] = {"levels": rows, "quality": quality, "examples": examples, "promptTokens": prompt_tokens, "h100Tuning": tuning_table(model, TUNING[model], bp), "amdTuning": tuning_table(model, amd_tuning, bp),
                   "batch": batch_table(model), "batchRuns": batch_runs(model), "best": best_results(model, T.values())}
