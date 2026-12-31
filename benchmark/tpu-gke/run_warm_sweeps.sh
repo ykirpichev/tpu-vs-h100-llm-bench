@@ -10,7 +10,7 @@ SWEEP=${SWEEP:-dec19}   # dec19 or spec, see the bottom
 ZONES=${ZONES:-"us-east1-d us-east5-b us-east5-a us-central1-b us-south1-a"}
 LOG=/tmp/bench/orchestrate.log
 DRIVER=/tmp/bench/k8s/drive_gke_resumable.sh
-STOCK_DEADLINE=$(( $(date +%s) + 30*60 ))
+STOCK_DEADLINE=$(( $(date +%s) + ${STOCK_WAIT_S:-1800} ))   # keep going round ZONES until then
 TPU_BUDGET_S=${TPU_BUDGET_S:-$((150*60))}
 ZONE=""
 log() { echo "$(date -u +%T) $*" | tee -a "$LOG"; }
@@ -33,8 +33,9 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 # ---- get a cluster with a Spot v6e-4 node ----
+while [ "$(date +%s)" -lt "$STOCK_DEADLINE" ] && [ -z "$ZONE" ]; do
 for z in $ZONES; do
-  [ "$(date +%s)" -gt "$STOCK_DEADLINE" ] && { log "no stock within 30 min"; exit 2; }
+  [ "$(date +%s)" -gt "$STOCK_DEADLINE" ] && { log "no stock in time"; exit 2; }
   log "trying zone $z"
   ZONE=$z
   if ! gcloud container clusters create $CLUSTER --project=$PROJECT --location=$z \
@@ -46,13 +47,20 @@ for z in $ZONES; do
   fi
   TPU_T0=$(date +%s)
   if gcloud container node-pools create tpu --project=$PROJECT --location=$z --cluster=$CLUSTER \
-       --node-locations=$z --machine-type=ct6e-standard-4t --num-nodes=1 --spot >>"$LOG" 2>&1; then
+       --node-locations=$z --machine-type=ct6e-standard-4t --num-nodes=1 --spot --timeout="${POOL_TIMEOUT_S:-1800}" >>"$LOG" 2>&1; then
     log "TPU node pool up in $z after $(( $(date +%s) - TPU_T0 )) s"
     break
   fi
   log "TPU node pool failed in $z; deleting cluster"
-  gcloud container clusters delete $CLUSTER --project=$PROJECT --location=$z --quiet >>"$LOG" 2>&1
+  # After a timeout the create operation still runs and blocks the delete, so retry until the cluster is gone.
+  gone=0
+  for i in $(seq 20); do
+    gcloud container clusters delete $CLUSTER --project=$PROJECT --location=$z --quiet >>"$LOG" 2>&1 && { gone=1; break; }
+    sleep 90
+  done
+  [ $gone = 1 ] || { log "could not delete the cluster in $z"; exit 3; }  # ZONE is still set, so cleanup tries again
   ZONE=""
+done
 done
 [ -z "$ZONE" ] && { log "no zone worked"; exit 2; }
 TPU_START=$(date +%s)
