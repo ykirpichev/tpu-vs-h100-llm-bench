@@ -13,8 +13,8 @@ const series = (tpu: keyof Level, amd: keyof Level, h100: keyof Level): Series[]
 ]
 
 const METRICS = [
-  { id: "tps", label: "Tokens per second", unit: "tok/s", digits: 0, series: series("tpu", "amd", "h100") },
-  { id: "ttft", label: "First token (s)", unit: "s", digits: 2, series: series("tpuTtft", "amdTtft", "h100Ttft") },
+  { id: "tps", label: "Output tokens/s", unit: "tok/s", digits: 0, series: series("tpu", "amd", "h100") },
+  { id: "ttft", label: "Median TTFT (s)", unit: "s", digits: 2, series: series("tpuTtft", "amdTtft", "h100Ttft") },
   { id: "tpot", label: "Time per token (ms)", unit: "ms", digits: 1, series: series("tpuTpot", "amdTpot", "h100Tpot") },
 ]
 
@@ -25,8 +25,8 @@ export function Load() {
   return (
     <Section
       id="load"
-      title="The TPU keeps speeding up under load; the H100 runs out of memory first"
-      intro="All three in BF16 with their starting settings, before the batch size search, so the peaks here are lower than in the summary. The load is the number of requests kept running at once."
+      title="The TPU scales best with concurrency; memory limits the H100"
+      intro="BF16 results at 1 to 128 concurrent requests, using the initial settings of each accelerator. Peaks are lower than in the summary, which includes later tuning."
     >
       <Tabs defaultValue="tps" className="gap-6">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -58,33 +58,33 @@ export function Load() {
       <Notes
         items={[
           <>
-            <strong>H100, 80 GB:</strong> on Cosmos3-Super only about 24 requests fit in memory, so speed is flat after 32 and the wait for the first
-            token reaches 35 s at 128. Qwen3.8-27B is smaller and about 82 fit.
+            <strong>H100 (80 GB):</strong> about 24 Cosmos3-Super requests fit in memory at once. Beyond 32 concurrent requests, throughput is flat and
+            requests queue, so median TTFT reaches 35 s at 128. For the smaller Qwen3.8-27B, about 82 requests fit.
           </>,
           <>
-            <strong>MI325X, 256 GB:</strong> every request fits. The limit is how fast it processes prompts, about 8,000 tokens per second on
-            Cosmos3-Super, so each running request slows down as more are added.
+            <strong>MI325X (256 GB):</strong> memory is not a limit in this range. Prompt processing is, at about 8,000 tokens/s on Cosmos3-Super, so
+            time per token rises with concurrency.
           </>,
           <>
-            <strong>TPU v6e-4, 128 GB over four chips:</strong> about 124 Cosmos3-Super requests fit. Past 128, both models gain about 3% at 192
-            requests and nothing at 256.
+            <strong>TPU v6e-4 (128 GB across four chips):</strong> about 124 Cosmos3-Super requests fit in memory. Throughput rises by a further 3% at 192
+            concurrent requests on both models and falls at 256.
           </>,
         ]}
       />
 
       <div>
         {MODEL_IDS.map((id) => (
-          <Disclosure key={id} title={`${MODELS[id].short}: all numbers by load`} hint="Speed, first token and time per token">
+          <Disclosure key={id} title={`${MODELS[id].short}: full results by concurrency`} hint="Throughput, TTFT and time per token">
             <DataTable
               minWidth={860}
               spans={[
                 ["", 1],
-                ["Tokens per second", 5],
-                ["First token, s (BF16)", 3],
-                ["Time per token, ms (BF16)", 3],
+                ["Output tokens/s", 5],
+                ["Median TTFT, s (BF16)", 3],
+                ["Median time per token, ms (BF16)", 3],
               ]}
               columns={[
-                { label: "Requests" },
+                { label: "Concurrency" },
                 ...["TPU", "MI325X", "H100", "MI325X FP8", "H100 FP8", "TPU", "MI325X", "H100", "TPU", "MI325X", "H100"].map((label) => ({
                   label,
                   numeric: true,
@@ -105,7 +105,7 @@ export function Load() {
               ]}
             />
             <p className="text-sm text-muted-foreground">
-              A dash means not run. Latencies are medians. MI325X FP8 on Cosmos3-Super ran on vLLM 0.32, the other MI325X runs on 0.34.
+              A dash means the setup was not tested. MI325X results use vLLM 0.34, except Cosmos3-Super in FP8, which uses 0.32.
             </p>
           </Disclosure>
         ))}

@@ -27,11 +27,11 @@ function TuningTable({ rows, hourly }: { rows: TuningRow[]; hourly: number }) {
       minWidth={680}
       columns={[
         { label: "Setup" },
-        { label: "Peak tokens/s", numeric: true },
-        { label: "Requests", numeric: true },
-        { label: "First token", numeric: true },
+        { label: "Peak output tokens/s", numeric: true },
+        { label: "Concurrency", numeric: true },
+        { label: "Median TTFT", numeric: true },
         { label: "Cost per 1M", numeric: true },
-        { label: "Fields matching H100 BF16", numeric: true },
+        { label: "Field agreement with H100 BF16", numeric: true },
       ]}
       groups={[
         {
@@ -65,7 +65,7 @@ function BatchTable({ id }: { id: ModelId }) {
           ["BF16", 2],
           ["FP8", 2],
         ]}
-        columns={[{ label: "Batch, tokens" }, ...COLS.map(([, label]) => ({ label, numeric: true }))]}
+        columns={[{ label: "Batch size" }, ...COLS.map(([, label]) => ({ label, numeric: true }))]}
         groups={[
           {
             rows: batch.map((row) => ({
@@ -83,12 +83,12 @@ export function BatchSize() {
   return (
     <Section
       id="batch"
-      title="Best batch size: 4,096 to 8,192 tokens on the H100, 8,192 on the MI325X"
+      title="Batches above 8,192 tokens bring little or no gain on either GPU"
       intro={
         <>
-          Batch size is vLLM's <code className="text-[0.9em]">--max-num-batched-tokens</code>, the most tokens processed in one step. Each cell shows
-          the best tokens per second over all loads tried, with the median wait for the first token under it. The fastest in each column is bold, and a
-          dash means not run. These runs share one set of settings per GPU, so the later MI325X tuning below is not in them.
+          Batch size here is vLLM's <code className="text-[0.9em]">--max-num-batched-tokens</code>, the maximum number of tokens processed in one step. Each
+          cell shows the highest output tokens/s at any tested concurrency, with median TTFT below it. The highest value in each column is bold, and a dash
+          means the size was not tested. Later MI325X tuning is listed separately below.
         </>
       }
     >
@@ -100,22 +100,27 @@ export function BatchSize() {
       <Notes
         items={[
           <>
-            <strong>H100:</strong> bigger batches take memory away from running requests, so fewer fit and speed drops.
+            <strong>H100:</strong> larger batches reduce the memory available for active requests, which lowers throughput in most cases.
           </>,
           <>
-            <strong>MI325X:</strong> batch size barely changes the speed, but bigger batches make people wait much longer for the first token. More
-            requests at once do not help either: the GPU is already 100% busy at about 1,000 W.
+            <strong>MI325X:</strong> batch size changes BF16 throughput by about 2% or less, but larger batches lengthen TTFT considerably. The GPU is
+            fully utilized at 256 concurrent requests, drawing about 1,000 W.
           </>,
           <>
-            <strong>FP8 is the largest gain on both GPUs,</strong> and it changes more of the output. See <a href="#quality" className="text-foreground underline decoration-neutral-300 underline-offset-4">output quality</a>.
+            <strong>FP8 brings the largest gain on both GPUs,</strong> at the cost of lower{" "}
+            <a href="#quality" className="text-foreground underline decoration-neutral-300 underline-offset-4">
+              output agreement
+            </a>
+            .
           </>,
           <>
-            <strong>Small gaps are noise.</strong> Repeat runs differ by 2 to 3%, and the same settings ran 7% faster on one MI325X VM than on another.
+            <strong>Measurement variation:</strong> repeat runs differ by 2 to 3%. One configuration ran 7% faster on one MI325X virtual machine than on
+            another, so smaller differences should not be treated as meaningful.
           </>,
         ]}
       />
       <div>
-        <Disclosure id="amd" title="MI325X tuning runs" hint="Attention backend, batch size, FP8 type">
+        <Disclosure id="amd" title="MI325X tuning runs" hint="Attention backend, batch size and FP8 mode">
           {MODEL_IDS.map((id) => (
             <div key={id}>
               <h4 className="mb-2 font-medium">{MODELS[id].short}</h4>
@@ -125,27 +130,30 @@ export function BatchSize() {
           <Notes
             items={[
               <>
-                AMD's AITER attention adds 6 to 7% at 128 requests. All the batch size runs above use it.
+                <strong>Attention:</strong> AMD's AITER attention backend raises throughput by 6 to 7% at 128 concurrent requests. All MI325X batch size
+                results use it.
               </>,
               <>
-                <strong>Per-channel FP8 with AMD's own FP8 multiply is the fastest setup.</strong> At 256 requests on the same VM it gave 1,438 tok/s on
-                Qwen3.8-27B, against 1,253 with the older FP8 setting, and 1,268 against 1,145 on Cosmos3-Super. It needs vLLM 0.36 and a small patch in{" "}
+                <strong>FP8 mode:</strong> per-channel FP8 with AMD's optimized FP8 matrix multiply is the fastest setup. At 256 concurrent requests on the
+                same virtual machine, it raises throughput from 1,253 to 1,438 tokens/s on Qwen3.8-27B and from 1,145 to 1,268 on Cosmos3-Super. It requires
+                vLLM 0.36 and a small patch, included in{" "}
                 <Ext href={`${REPO_URL}/blob/main/benchmark/amd-instinct/run_amd.sh`}>run_amd.sh</Ext>.
               </>,
               <>
-                Do not use per-channel FP8 on vLLM 0.34 with its default settings. Qwen3.8-27B then repeats one word, so we dropped those speeds. For the
-                runs shown here we read the answers at every load.
+                <strong>Known issue:</strong> on vLLM 0.34, per-channel FP8 with default settings makes Qwen3.8-27B repeat a single word. Those results are
+                excluded. Outputs from the per-channel results shown here were inspected at every concurrency level.
               </>,
               <>
-                Keeping Qwen3.8-27B's recurrent state in BF16 (<code>--mamba-ssm-cache-dtype bfloat16</code>) brought its BF16 speed to 917 tok/s at 256
-                requests. We did not try that setting on the H100.
+                <strong>Recurrent state:</strong> storing the Qwen3.8-27B recurrent state in BF16 (<code>--mamba-ssm-cache-dtype bfloat16</code>) gives 917
+                tokens/s in BF16 at 256 concurrent requests. This setting was not tested on the H100.
               </>,
               <>
-                In BF16, use vLLM 0.34 rather than 0.32 on AMD. It is no faster, but on 0.32 only 69% of Cosmos3-Super fields matched the H100, against 91% on 0.34.
-                Turning off the AITER kernels on 0.32 raised that to 94%.
+                <strong>vLLM version:</strong> versions 0.32 and 0.34 are equally fast in BF16, but field agreement on Cosmos3-Super is 69% on 0.32 and 91% on
+                0.34. Disabling the AITER kernels on 0.32 raises it to 94%.
               </>,
               <>
-                During the runs the GPU clock was about 1.3 to 1.5 GHz out of 2.1. A plain BF16 matrix multiply reached about 60% of the data sheet peak.
+                <strong>Hardware limit:</strong> the GPU clock ran at about 1.3 to 1.5 GHz, below its 2.1 GHz maximum. A standalone BF16 matrix multiply
+                reached about 60% of the data sheet peak.
               </>,
               <>
                 Raw data: <Ext href={`${REPO_URL}/tree/main/benchmark/results/cosmos3/amd-mi325x`}>Cosmos3-Super</Ext> and{" "}
@@ -154,7 +162,7 @@ export function BatchSize() {
             ]}
           />
         </Disclosure>
-        <Disclosure id="h100" title="H100 tuning runs" hint="Memory share, batch size, FP8">
+        <Disclosure id="h100" title="H100 tuning runs" hint="Memory allocation, batch size and FP8">
           {MODEL_IDS.map((id) => (
             <div key={id}>
               <h4 className="mb-2 font-medium">{MODELS[id].short}</h4>
@@ -164,11 +172,12 @@ export function BatchSize() {
           <Notes
             items={[
               <>
-                Cosmos3-Super in BF16 is short of memory. Giving vLLM 97% of the GPU instead of 95% lifts the peak by 10% on the same vLLM version.
+                <strong>Memory allocation:</strong> on Cosmos3-Super in BF16, giving vLLM 97% of GPU memory instead of 95% raises peak throughput by 10% on the
+                same vLLM version.
               </>,
               <>
-                Settings sized for the MI325X do not start in BF16. Cosmos3-Super has under 1 GiB left for its requests, and Qwen3.8-27B has room for at
-                most 371 of the 512.
+                <strong>MI325X batch settings:</strong> these do not start on the H100 in BF16. Cosmos3-Super has less than 1 GiB left for active requests, and
+                Qwen3.8-27B has room for at most 371 of the 512 configured.
               </>,
               <>
                 Raw data: <Ext href={`${REPO_URL}/tree/main/benchmark/results/cosmos3/h100-tuning`}>Cosmos3-Super</Ext> and{" "}
@@ -177,7 +186,7 @@ export function BatchSize() {
             ]}
           />
         </Disclosure>
-        <Disclosure title="Every batch size run" hint="64 requests and up">
+        <Disclosure title="All batch size results" hint="64 or more concurrent requests">
           {MODEL_IDS.map((id) => (
             <div key={id}>
               <h4 className="mb-2 font-medium">{MODELS[id].short}</h4>
@@ -185,12 +194,12 @@ export function BatchSize() {
                 minWidth={680}
                 columns={[
                   { label: "Setup" },
-                  { label: "Batch, tokens", numeric: true },
-                  { label: "Requests", numeric: true },
-                  { label: "Tokens/s", numeric: true },
+                  { label: "Batch size", numeric: true },
+                  { label: "Concurrency", numeric: true },
+                  { label: "Output tokens/s", numeric: true },
                   { label: "Cost per 1M", numeric: true },
-                  { label: "First token", numeric: true },
-                  { label: "Time per token", numeric: true },
+                  { label: "Median TTFT", numeric: true },
+                  { label: "Median time per token", numeric: true },
                 ]}
                 groups={[
                   {

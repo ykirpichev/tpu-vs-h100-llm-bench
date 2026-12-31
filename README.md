@@ -2,11 +2,11 @@
 
 A TPU Builders study. We served two vision-language models on a 4-chip Cloud TPU v6e with vLLM TorchTPU and on a single NVIDIA H100 with vLLM: NVIDIA's Cosmos3-Super Reasoner, a dense 33B model, and Qwen3.8-27B, a hybrid Gated DeltaNet and full-attention model. Both sides run in BF16 with the same flags, images, prompt and load generator. On Dec 26 we added a single AMD Instinct MI325X for both models, the Qwen3.8-27B H100 baseline, and H100 tuning runs.
 
-**Site (one page):** https://ykirpichev.github.io/tpu-vs-h100-llm-bench/ with the best result of each accelerator first, then load, batch size, prices, output quality and method.
+**Site (one page):** https://ykirpichev.github.io/tpu-vs-h100-llm-bench/ with the key findings and the best result of each accelerator first, then concurrency, batch size, prices, output quality and methodology.
 
-## TLDR
+## Summary
 
-Best result of each accelerator over every batch size and load we tried. The TPU had no batch size search, so it may have some speed left.
+Highest throughput of each accelerator at any batch size and concurrency tested. We did not search for the best batch size on the TPU, so its results may be conservative.
 
 | | Price | Cosmos3-Super tok/s | $/1M | Qwen3.8-27B tok/s | $/1M |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -17,9 +17,9 @@ Best result of each accelerator over every batch size and load we tried. The TPU
 | 1x MI325X FP8 | $3.80/h | 1,268 | $0.83 | 1,489 | $0.71 |
 | 1x H100 FP8 | $3.95/h (GPU only) | 1,003 | $1.09 | 1,192 | $0.92 |
 
-The H100 ran at most 256 requests at once, and the MI325X peaks on Qwen3.8-27B are at 512. At 256 requests the MI325X gives 917 tok/s in BF16 and 1,438 in FP8. The H100 FP8 rows use per-tensor FP8 on vLLM 0.34; per-channel FP8, which the MI325X rows use on vLLM 0.36, was not tried there. See [FP8 and state tuning on the MI325X](#fp8-and-state-tuning-on-the-mi325x-dec-31-2026).
+The H100 was tested up to 256 concurrent requests, and the MI325X peaks on Qwen3.8-27B are at 512. At 256 the MI325X reaches 917 tok/s in BF16 and 1,438 in FP8. The H100 FP8 rows use per-tensor FP8 on vLLM 0.34; per-channel FP8, which the MI325X rows use on vLLM 0.36, was not tested there. See [FP8 and state tuning on the MI325X](#fp8-and-state-tuning-on-the-mi325x-dec-31-2026).
 
-With the starting settings and at most 128 requests at once:
+With the initial settings and at most 128 concurrent requests:
 
 - **Cosmos3-Super:** TPU v6e-4 reaches **1,250 tok/s** (concurrency 128) vs **446 tok/s** on 1× H100 BF16, 2.8×, both measured warm. That is **$0.60 / 1M** output tokens on v6e Spot ($0.671/chip-h → $2.68/h) vs **$2.46 / 1M** on Modal H100 GPU-only ($3.949/h).
 - **Qwen3.8-27B:** TPU v6e-4 reaches **1,474 tok/s** (concurrency 128) → **$0.51 / 1M** on Spot, vs **815 tok/s** and **$1.35 / 1M** on 1× H100 BF16 (Modal GPU-only), 1.8×.

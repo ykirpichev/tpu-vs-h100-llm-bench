@@ -51,21 +51,21 @@ WIDE = "0.97 memory, 16,384-token batch, 256 requests"
 KV = "0.97 memory, 8,192-token batch, 256 requests"
 TUNING = {
     "cosmos3": [
-        ("warm/h100-bf16-v032/result_h100-bf16-v032-warm.json", "BF16, vLLM 0.32 (starting settings)", BASE + ", 128 requests"),
+        ("warm/h100-bf16-v032/result_h100-bf16-v032-warm.json", "BF16, vLLM 0.32 (initial settings)", BASE + ", 128 requests"),
         ("warm/h100-bf16-v034/result_h100-bf16-v034-warm.json", "BF16, vLLM 0.34", BASE + ", 128 requests"),
         ("h100-tuning/bf16kv-v034/result.json", "BF16, more memory", KV),
-        ("h100-tuning/bf16big-v034/result.json", "BF16, AMD-sized batches", BIG),
+        ("h100-tuning/bf16big-v034/result.json", "BF16, MI325X batch settings", BIG),
         ("warm/h100-fp8-v032/result_h100-fp8-v032-warm.json", "FP8, vLLM 0.32", BASE + ", 256 requests"),
         ("h100-tuning/fp8kv-v034/result.json", "FP8, more memory", KV),
-        ("h100-tuning/fp8big-v034/result.json", "FP8, AMD-sized batches", BIG),
+        ("h100-tuning/fp8big-v034/result.json", "FP8, MI325X batch settings", BIG),
     ],
     "qwen38": [
         ("h100-tuning/bf16-v032/result.json", "BF16, vLLM 0.32", BASE + ", 128 requests"),
-        ("h100-tuning/bf16-v034/result.json", "BF16, vLLM 0.34 (starting settings)", BASE + ", 128 requests"),
+        ("h100-tuning/bf16-v034/result.json", "BF16, vLLM 0.34 (initial settings)", BASE + ", 128 requests"),
         ("h100-tuning/bf16wide-v034/result.json", "BF16, bigger batches", WIDE),
-        ("h100-tuning/bf16big-v034/result.json", "BF16, AMD-sized batches", BIG),
+        ("h100-tuning/bf16big-v034/result.json", "BF16, MI325X batch settings", BIG),
         ("h100-tuning/fp8wide-v034/result.json", "FP8, bigger batches", WIDE),
-        ("h100-tuning/fp8big-v034/result.json", "FP8, AMD-sized batches", BIG),
+        ("h100-tuning/fp8big-v034/result.json", "FP8, MI325X batch settings", BIG),
     ],
 }
 

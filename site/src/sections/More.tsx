@@ -10,16 +10,16 @@ import { COLORS, MODEL_IDS, type ModelId } from "@/setups"
 const COTIDAL_URL = "https://cotidal-ai.github.io/tpu-v6e-inference/#warm-up"
 
 const WARM_SERIES: Series[] = [
-  { key: "tpuCold", name: "Nov 5, still compiling (0.32)", color: "#a3a3a3", dashed: true },
-  { key: "tpuWarm032", name: "Warm, 0.32", color: "#84b9f3" },
-  { key: "tpu", name: "Warm, 0.34 (used on this page)", color: COLORS.tpu },
+  { key: "tpuCold", name: "Original, Nov 5 (0.32)", color: "#a3a3a3", dashed: true },
+  { key: "tpuWarm032", name: "Warm server (0.32)", color: "#84b9f3" },
+  { key: "tpu", name: "Warm server (0.34, current)", color: COLORS.tpu },
 ]
 
 const TIMELINE = [
   ["12:13 to 1:01 AM", "Three Spot TPU VMs through the Cloud TPU API", "Each was preempted after 4 to 16 minutes."],
-  ["1:02 to 2:15 AM", "On-demand v6e-4 in 13 Cloud TPU zones, then GKE in 5 zones", "No capacity, no quota or a permission error everywhere."],
-  ["2:28 to 3:12 AM", "GKE Flex-start node pool in us-central1", "Queued without getting a node."],
-  ["2:58 to 3:50 AM", "GKE Spot node pool in us-east1-d", "Ready in about 8 minutes and never preempted. The full sweep ran."],
+  ["1:02 to 2:15 AM", "On-demand v6e-4 in 13 Cloud TPU zones, then GKE in 5 zones", "No zone had capacity, quota and access."],
+  ["2:28 to 3:12 AM", "GKE Flex-start node pool in us-central1", "Queued; no node was allocated."],
+  ["2:58 to 3:50 AM", "GKE Spot node pool in us-east1-d", "Ready in about 8 minutes. The full run completed without preemption."],
 ]
 
 function peak(id: ModelId, key: keyof Level) {
@@ -30,20 +30,20 @@ export function More() {
   const spend = Object.entries(STUDY_SPEND)
   const levels = MODEL_IDS.map((id) => results[id].levels.filter((l) => l.concurrency <= 128))
   return (
-    <Section id="more" title="More detail">
+    <Section id="more" title="Supplementary material">
       <div>
-        <Disclosure id="update" title="Correction: our first TPU numbers were too low" hint="Dec 19, 2026">
+        <Disclosure id="update" title="Correction: initial TPU results understated throughput" hint="Dec 19, 2026">
           <p className="max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
-            TorchTPU compiles a program the first time it sees each batch shape, and our Nov 5 runs were scored while it was still compiling.{" "}
-            <span className="font-medium text-foreground">Ivan Bogatyy (Cotidal)</span> reproduced our Qwen3.8-27B run, spotted the problem and measured
-            about 1,450 tok/s once everything was compiled (<Ext href={COTIDAL_URL}>Cotidal's numbers</Ext>). Thank you, Ivan. Every TPU number on this page now
-            comes from a warm server.
+            TorchTPU compiles a program the first time it encounters each batch shape, and the original Nov 5 runs were scored while compilation was still in
+            progress. <span className="font-medium text-foreground">Ivan Bogatyy (Cotidal)</span> identified the problem after reproducing the Qwen3.8-27B run
+            and measured about 1,450 tokens/s on a fully compiled server (<Ext href={COTIDAL_URL}>published results</Ext>). We thank Ivan for the
+            correction. All other TPU results on this page were measured on a warm server.
           </p>
           <Legend series={WARM_SERIES} />
           <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
             {MODEL_IDS.map((id, i) => (
               <figure key={id}>
-                <figcaption className="mb-2 font-medium">{MODELS[id].short}, tokens per second</figcaption>
+                <figcaption className="mb-2 font-medium">{MODELS[id].short}, output tokens/s</figcaption>
                 <LoadChart levels={levels[i]} series={WARM_SERIES} unit="tok/s" ticks={[0, 500, 1000, 1500]} />
               </figure>
             ))}
@@ -52,9 +52,9 @@ export function More() {
             minWidth={560}
             spans={[["", 1], ...MODEL_IDS.map((m): [string, number] => [MODELS[m].short, 2])]}
             columns={[
-              { label: "Peak up to 128 requests" },
+              { label: "Peak at up to 128 concurrent requests" },
               ...MODEL_IDS.flatMap(() => [
-                { label: "Tokens/s", numeric: true },
+                { label: "Output tokens/s", numeric: true },
                 { label: "Spot cost per 1M", numeric: true },
               ]),
             ]}
@@ -70,14 +70,15 @@ export function More() {
           <Notes
             items={[
               <>
-                <strong>Why 0.34 is faster:</strong> both images ship the same jax, libtpu, torch and torch_tpu. The main change is the model runner, which
-                is the likely cause but not one we isolated.
+                <strong>vLLM version:</strong> the 0.32 and 0.34 images contain the same jax, libtpu, torch and torch_tpu versions. The main difference is the
+                model runner, which is the likely reason that 0.34 is faster. We did not isolate the cause.
               </>,
               <>
-                <strong>The H100 does not have this problem.</strong> vLLM on GPU compiles before it reports ready, so warm and cold runs agree within 1 to 3%.
+                <strong>H100:</strong> not affected. vLLM on GPU compiles before it reports ready, and warm and cold runs agree within 1 to 3%.
               </>,
               <>
-                <strong>Two replicas of two chips each cannot start on a v6e-4.</strong> torch_tpu 0.2.0 only knows slices of 1, 4 and 8 chips.
+                <strong>Multiple replicas:</strong> a v6e-4 cannot run two replicas of two chips each, because torch_tpu 0.2.0 supports only slices of 1, 4 and 8
+                chips.
               </>,
               <>
                 Raw data: <Ext href={`${REPO_URL}/tree/main/benchmark/results/cosmos3/warm`}>Cosmos3-Super</Ext> and{" "}
@@ -87,54 +88,60 @@ export function More() {
           />
         </Disclosure>
 
-        <Disclosure id="capacity" title="Getting a TPU was harder than running it" hint="Nov 5, 2026">
+        <Disclosure id="capacity" title="TPU capacity and provisioning" hint="Nov 5, 2026">
           <DataTable
             minWidth={600}
-            columns={[{ label: "Pacific time", className: "w-40 whitespace-nowrap" }, { label: "What we tried" }, { label: "What happened" }]}
+            columns={[{ label: "Pacific time", className: "w-40 whitespace-nowrap" }, { label: "Attempt" }, { label: "Outcome" }]}
             groups={[{ rows: TIMELINE.map((t) => ({ key: t[0], cells: t })) }]}
           />
           <Notes
             items={[
               <>
-                <code>race.sh</code> waited on a Flex-start and a Spot cluster at once, kept the first to get a node and deleted the other.
+                <strong>Parallel provisioning:</strong> <code>race.sh</code> requests a Flex-start and a Spot cluster together, keeps the first to receive a node
+                and deletes the other.
               </>,
               <>
-                <code>drive_gke_resumable.sh</code> runs one load level at a time and copies each result off the pod, so a preemption loses only the level in
-                progress.
+                <strong>Preemption handling:</strong> <code>drive_gke_resumable.sh</code> runs one concurrency level at a time and saves each result, so a
+                preemption loses only the level in progress.
               </>,
-              <>Server start took about 12 minutes, about 6.5 of them compiling. The Qwen3.8-27B server was ready after 431 s.</>,
+              <>
+                <strong>Startup time:</strong> about 12 minutes for Cosmos3-Super, including about 6.5 minutes of compilation, and about 7 minutes for
+                Qwen3.8-27B.
+              </>,
             ]}
           />
         </Disclosure>
 
-        <Disclosure id="lessons" title="Lessons for TPU builders">
+        <Disclosure id="lessons" title="Recommendations for TPU deployments">
           <Notes
             items={[
               <>
-                <strong>Prefer GKE Spot over bare Spot TPU VMs.</strong> Ours held a node for the whole job, while three VMs were preempted within 16 minutes.
+                <strong>Consider GKE Spot node pools before standalone Spot TPU VMs.</strong> In this study one GKE node ran the full job, while three
+                standalone VMs were preempted within 16 minutes.
               </>,
               <>
-                <strong>Design for preemption.</strong> Save results after each step, and make drivers resume instead of restart.
+                <strong>Plan for preemption.</strong> Save results after each step and let jobs resume from the last one.
               </>,
               <>
-                <strong>Warm up before you measure.</strong> Run one unscored pass over every load level and check the compile counters.
+                <strong>Warm up before measuring.</strong> Run an unscored pass over every concurrency level and confirm that no compilation occurs during
+                scoring.
               </>,
               <>
-                <strong>Cache compilation</strong> on a persistent disk or GCS before you rely on Spot.
+                <strong>Persist the compilation cache</strong> on a disk or in Cloud Storage to shorten restarts.
               </>,
               <>
-                <strong>Check the model path rules.</strong> vllm-torchtpu turns on some patches by path or architecture name.
+                <strong>Check model path rules.</strong> vllm-torchtpu enables some patches based on the model path or architecture name.
               </>,
               <>
-                <strong>Compare at the same precision.</strong> Setting TPU BF16 against GPU FP8 mixes a hardware question with a numerics one.
+                <strong>Compare at equal precision.</strong> Comparing TPU BF16 with GPU FP8 combines hardware and numerical differences.
               </>,
             ]}
           />
         </Disclosure>
 
-        <Disclosure id="reproduce" title="Run it yourself">
+        <Disclosure id="reproduce" title="Reproducing the results">
           <p className="max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
-            Everything is in the <Ext href={`${REPO_URL}/tree/main/benchmark`}>benchmark folder</Ext>. You need a Google Cloud project with Spot TPU v6e
+            Scripts, configurations and raw results are in the <Ext href={`${REPO_URL}/tree/main/benchmark`}>benchmark folder</Ext>. Requirements are a Google Cloud project with Spot TPU v6e
             quota, <code>gcloud</code> and <code>kubectl</code>, a Modal account for the H100, and a one-GPU ROCm VM for the MI325X.
           </p>
           <Code title="1. Stage the kit (downloads the 64 test images)">{`git clone ${REPO_URL}.git && cd tpu-vs-h100-llm-bench
@@ -163,9 +170,9 @@ modal run --detach modal_app.py --mode suite --suite-name h100-batch   # batch s
   benchmark/results/result_v6e-4-bf16.json benchmark/results/result_h100_fp8.json`}</Code>
         </Disclosure>
 
-        <Disclosure id="spend" title="What the study cost" hint={STUDY_SPEND.total.label}>
+        <Disclosure id="spend" title="Cost of the study" hint={STUDY_SPEND.total.label}>
           <DataTable
-            columns={[{ label: "Estimate from logs and list prices, not an invoice" }, { label: "USD", numeric: true }]}
+            columns={[{ label: "Estimated from logs and list prices" }, { label: "USD", numeric: true }]}
             groups={[
               {
                 rows: spend.map(([k, s]) => ({
