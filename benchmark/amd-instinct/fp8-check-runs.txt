@@ -1,0 +1,8 @@
+# Are the FP8 outputs right under load? The client now keeps the answers of every level. bf16b8k_state is the reference.
+# On Dec 30, ptpcb8k_hip_state wrote one word over and over, so no per-channel FP8 speed counts until its text is read.
+qwen38:bf16b8k_state:v0.34.0:1,256
+qwen38:ptpcb8k_state:v0.34.0:1,64,128,256,512
+qwen38:fp8b8k:v0.34.0:1,256
+qwen38:ptpcb8k_hip:v0.34.0:1,256
+cosmos3:fp8b8k:v0.34.0:1,256
+cosmos3:ptpcb8k:v0.34.0:1,256
