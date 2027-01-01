@@ -21,6 +21,7 @@ MODELS = {
         "cold": "result_v6e-4-bf16.json",
         "h100": "warm/h100-bf16-v032/result_h100-bf16-v032-warm.json",
         "fp8": "warm/h100-fp8-v032/result_h100-fp8-v032-warm.json",
+        "fp8Quality": "h100-tuning/ptpcb4k-v036/result.json",
         "h100v034": "warm/h100-bf16-v034/result_h100-bf16-v034-warm.json",
         "amd": "amd-mi325x/bf16-v034/result_bf16-v034.json",
         "amd032": "amd-mi325x/bf16-v032/result_bf16-v032.json",
@@ -35,6 +36,7 @@ MODELS = {
         "cold": "result_qwen38-v6e-4-bf16.json",
         "h100": "h100-tuning/bf16-v034/result.json",
         "fp8": "h100-tuning/fp8wide-v034/result.json",
+        "fp8Quality": "spec-decoding/h100-ptpcspec-v036/result.json",
         "h100v032": "h100-tuning/bf16-v032/result.json",
         "amd": "amd-mi325x/bf16-v034/result_bf16-v034.json",
         "amdFp8Quality": "amd-mi325x/ptpcb8k_hip_state-v036/result_ptpcb8k_hip_state-v036.json",
@@ -49,6 +51,7 @@ BASE = "0.95 memory, 8,192-token batch"
 BIG = "0.95 memory, 32,768-token batch, 512 requests"
 WIDE = "0.97 memory, 16,384-token batch, 256 requests"
 KV = "0.97 memory, 8,192-token batch, 256 requests"
+SMALL = "0.97 memory, 4,096-token batch"
 TUNING = {
     "cosmos3": [
         ("warm/h100-bf16-v032/result_h100-bf16-v032-warm.json", "BF16, vLLM 0.32 (initial settings)", BASE + ", 128 requests"),
@@ -57,6 +60,9 @@ TUNING = {
         ("h100-tuning/bf16big-v034/result.json", "BF16, MI325X batch settings", BIG),
         ("warm/h100-fp8-v032/result_h100-fp8-v032-warm.json", "FP8, vLLM 0.32", BASE + ", 256 requests"),
         ("h100-tuning/fp8kv-v034/result.json", "FP8, more memory", KV),
+        ("h100-tuning/fp8b4k-v036/result.json", "FP8, smaller batches, vLLM 0.36", SMALL + ", 256 requests"),
+        ("h100-tuning/ptpcb4k-v036/result.json", "Per-channel FP8, smaller batches, vLLM 0.36", SMALL + ", 512 requests"),
+        ("h100-tuning/ptpcb8k-v036/result.json", "Per-channel FP8, vLLM 0.36", "0.97 memory, 8,192-token batch, 512 requests"),
         ("h100-tuning/fp8big-v034/result.json", "FP8, MI325X batch settings", BIG),
     ],
     "qwen38": [
@@ -64,7 +70,10 @@ TUNING = {
         ("h100-tuning/bf16-v034/result.json", "BF16, vLLM 0.34 (initial settings)", BASE + ", 128 requests"),
         ("h100-tuning/bf16wide-v034/result.json", "BF16, bigger batches", WIDE),
         ("h100-tuning/bf16big-v034/result.json", "BF16, MI325X batch settings", BIG),
+        ("h100-tuning/bf16b4k_state-v036/result.json", "BF16, smaller batches, BF16 recurrent state, vLLM 0.36", SMALL + ", 512 requests"),
         ("h100-tuning/fp8wide-v034/result.json", "FP8, bigger batches", WIDE),
+        ("h100-tuning/fp8b8k-v036/result.json", "FP8, vLLM 0.36", KV),
+        ("h100-tuning/ptpcb4k_state-v036/result.json", "Per-channel FP8, smaller batches, BF16 recurrent state, vLLM 0.36", SMALL + ", 512 requests"),
         ("h100-tuning/fp8big-v034/result.json", "FP8, MI325X batch settings", BIG),
     ],
 }
@@ -90,8 +99,19 @@ TUNED = {
 }
 
 
+# Tuned H100 runs from Dec 31 on vLLM 0.36, handled like TUNED: (setup, folder, batch size).
+H100_TUNED = {
+    "cosmos3": [("h100Fp8", "ptpcb4k-v036", 4096), ("h100Fp8", "fp8b4k-v036", 4096), ("h100Fp8", "ptpcb8k-v036", 8192)],
+    "qwen38": [("h100", "bf16b4k_state-v036", 4096), ("h100Fp8", "ptpcb4k_state-v036", 4096), ("h100Fp8", "fp8b8k-v036", 8192)],
+}
+
 # Batch size table: --max-num-batched-tokens -> result folders (globs) under <model>/. The best level of any match wins.
 # vLLM 0.34, prompt caching off; the MI325X runs use AITER attention and one VM.
+# The TPU folders are paths under <model>/, because its runs are spread over several studies.
+TPU_BATCH = {
+    "cosmos3": {4096: ["warm/cosmos3-warm-v034", "tpu-batch/b4k-v034"]},
+    "qwen38": {4096: ["warm/qwen38-warm-v034", "warm/qwen38-warm-v034-hiconc", "spec-decoding/tpu-b4k-v034"], 8192: ["tpu-batch/b8k-v034"]},
+}
 BATCH = {
     2048: {"h100": ["bf16b2k"], "h100Fp8": ["fp8b2k"], "amd": ["bf16b2k"], "amdFp8": ["fp8b2k"]},
     4096: {"h100": ["bf16b4k"], "h100Fp8": ["fp8b4k"], "amd": ["bf16b4k"], "amdFp8": ["fp8b4k"]},
@@ -111,6 +131,10 @@ def batch_levels(model, gpu, variants):
         for f in glob.glob(os.path.join(d, "result*.json")):
             levels += [point(l) for l in json.load(open(f))["levels"]]
     return levels, tried
+
+
+def tpu_levels(model, tokens):
+    return [point(l) for d in TPU_BATCH[model].get(tokens, []) for f in glob.glob(os.path.join(RES, model, d, "result*.json")) for l in json.load(open(f))["levels"]]
 
 
 def point(l):
@@ -134,6 +158,8 @@ def batch_table(model):
     rows = []
     for tokens, cols in BATCH.items():
         row = {k: batch_cell(model, gpu_of(k), v) for k, v in cols.items()}
+        tpu = tpu_levels(model, tokens)
+        row["tpu"] = fastest(tpu) if tpu else None
         if any(row.values()):
             rows.append({"tokens": tokens, **row})
     return rows
@@ -141,7 +167,7 @@ def batch_table(model):
 
 def batch_runs(model):
     """Every level at 64 or more requests from the batch size search, for the full table."""
-    return [
+    return [{"setup": "tpu", "tokens": t, **p} for t in TPU_BATCH[model] for p in tpu_levels(model, t) if p["at"] >= 64] + [
         {"setup": k, "tokens": tokens, **p}
         for k in ("h100", "amd", "h100Fp8", "amdFp8")
         for tokens, cols in BATCH.items()
@@ -154,14 +180,17 @@ def amd_result(run):
     return f"amd-mi325x/{run}/result_{run}.json"
 
 
-def best_results(model, tpu_levels):
-    """Fastest level of any run per setup. The TPU only ever ran with a 4,096-token batch."""
-    best = {"tpu": {"tokens": 4096, **fastest([point(l) for l in tpu_levels])}}
+def best_results(model):
+    """Fastest level of any run per setup."""
+    best = {"tpu": fastest([{"tokens": t, **p} for t in TPU_BATCH[model] for p in tpu_levels(model, t)])}
     for k in ("h100", "h100Fp8", "amd", "amdFp8"):
         points = [{"tokens": t, **p} for t, cols in BATCH.items() for p in batch_levels(model, gpu_of(k), cols[k])[0]]
         for setup, run, *_ in TUNED[model]:
             if setup == k:
                 points += [{"tokens": 8192, **point(l)} for l in json.load(open(os.path.join(RES, model, amd_result(run))))["levels"]]
+        for setup, run, tokens in H100_TUNED[model]:
+            if setup == k:
+                points += [{"tokens": tokens, **point(l)} for l in json.load(open(os.path.join(RES, model, "h100-tuning", run, "result.json")))["levels"]]
         best[k] = fastest(points)
     return best
 
@@ -174,7 +203,9 @@ def tuning_table(model, runs, ref):
         if os.path.exists(full):
             top = fastest([point(l) for l in json.load(open(full))["levels"]])
             row.update(peak=top["tps"], at=top["at"], ttft=top["ttft"], tpot=top["tpot"])
-            if os.path.realpath(full) != os.path.realpath(ref):
+            if not json.load(open(full))["samples"]:
+                row["agreement"] = "not measured"  # no run at concurrency 1
+            elif os.path.realpath(full) != os.path.realpath(ref):
                 row["agreement"] = compare(ref, full)["field_agreement"]
         rows.append(row)
     return rows
@@ -226,7 +257,7 @@ for model, cfg in MODELS.items():
         if cold_path:  # Nov 5 run on vLLM TorchTPU v0.32.0, for the version comparison
             quality["tpu032"] = strip(compare(bp, cold_path))
         if fp:
-            quality["fp8"] = strip(compare(bp, fp))
+            quality["fp8"] = strip(compare(bp, load(model, "fp8Quality")[1]))
         for key, path in (("amd", ap), ("amdFp8", load(model, "amdFp8Quality")[1]), ("amd032", load(model, "amd032")[1]),
                           ("h100v034", load(model, "h100v034")[1]), ("h100v032", load(model, "h100v032")[1])):
             if path:
@@ -242,7 +273,29 @@ for model, cfg in MODELS.items():
     amd_tuning = [(amd_result(d), name, settings) for d, name, settings in AMD_TUNING + [t[1:] for t in TUNED[model]]]
     prompt_tokens = next((l["mean_prompt_tokens"] for l in t["levels"] if l.get("mean_prompt_tokens")), None)
     out[model] = {"levels": rows, "quality": quality, "examples": examples, "promptTokens": prompt_tokens, "h100Tuning": tuning_table(model, TUNING[model], bp), "amdTuning": tuning_table(model, amd_tuning, bp),
-                  "batch": batch_table(model), "batchRuns": batch_runs(model), "best": best_results(model, T.values())}
+                  "batch": batch_table(model), "batchRuns": batch_runs(model), "best": best_results(model)}
+
+# Speculative decoding on Qwen3.8-27B: {accelerator}-{run}{suffix}, one server per draft length. Missing folders are left out.
+SPEC = [
+    ("tpu", "bf16", "tpu-b4k%s-v034"),
+    ("amd", "bf16", "mi325x-bf16b8k_state%s-v036"),
+    ("h100", "bf16", "h100-bf16spec%s-v036"),
+    ("amd", "fp8", "mi325x-ptpcb8k_hip_state%s-v036"),
+    ("h100", "fp8", "h100-ptpcspec%s-v036"),
+]
+spec = []
+for gpu, precision, pattern in SPEC:
+    path = lambda n: os.path.join(RES, "qwen38", "spec-decoding", pattern % (f"_mtp{n}" if n else ""), "result.json")
+    for n in (0, 1, 3):
+        if not os.path.exists(path(n)):
+            continue
+        d = json.load(open(path(n)))
+        spec.append({
+            "gpu": gpu, "precision": precision, "draft": n,
+            "levels": [{**point(l), "acceptance": r3(l.get("spec_decode", {}).get("acceptance")),
+                        "tokensPerStep": r3(l.get("spec_decode", {}).get("tokens_per_step"))} for l in d["levels"]],
+            "agreement": compare(path(0), path(n))["field_agreement"] if n else None,
+        })
 
 ts = "// Generated by site/scripts/gen-data.py from benchmark/results/<model>/*.json\n\n"
 ts += "export type Level = {\n  concurrency: number\n" + "".join(
@@ -257,10 +310,13 @@ ts += ("export type TuningRow = { name: string; settings: string; peak: number |
 ts += 'export type BatchCell = Point | "did not start" | null\n'
 ts += "export type Setup = \"tpu\" | \"h100\" | \"h100Fp8\" | \"amd\" | \"amdFp8\"\n"
 ts += "export type Point = { tps: number; at: number; ttft: number; tpot: number }\n"
-ts += "export type BatchRow = { tokens: number; h100: BatchCell; h100Fp8: BatchCell; amd: BatchCell; amdFp8: BatchCell }\n\n"
+ts += "export type BatchRow = { tokens: number; tpu: BatchCell; h100: BatchCell; h100Fp8: BatchCell; amd: BatchCell; amdFp8: BatchCell }\n\n"
 ts += ("export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality; h100v032?: Quality }; examples: Example[]; "
        "promptTokens: number | null; h100Tuning: TuningRow[]; amdTuning: TuningRow[]; batch: BatchRow[]; "
        "batchRuns: ({ setup: Setup; tokens: number } & Point)[]; best: Record<Setup, { tokens: number } & Point> }\n\n")
-ts += "export const results: Record<\"cosmos3\" | \"qwen38\", ModelData> = " + json.dumps(out, indent=2) + "\n"
+ts += "export const results: Record<\"cosmos3\" | \"qwen38\", ModelData> = " + json.dumps(out, indent=2) + "\n\n"
+ts += ('export type SpecRun = { gpu: "tpu" | "amd" | "h100"; precision: "bf16" | "fp8"; draft: number; agreement: string | null; '
+       "levels: (Point & { acceptance: number | null; tokensPerStep: number | null })[] }\n\n")
+ts += "export const specRuns: SpecRun[] = " + json.dumps(spec, indent=2) + "\n"
 open(os.path.join(ROOT, "site", "src", "data.ts"), "w").write(ts)
 print("models:", list(out))

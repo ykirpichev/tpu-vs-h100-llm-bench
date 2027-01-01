@@ -1,0 +1,7 @@
+# Speculative decoding off, then 1 and 3 draft tokens, on one VM. BF16 first (the TPU runs BF16 too), then the best FP8.
+qwen38:bf16b8k_state:v0.36.0:1,16,128,256
+qwen38:bf16b8k_state_mtp1:v0.36.0:1,16,128,256
+qwen38:bf16b8k_state_mtp3:v0.36.0:1,16,128,256
+qwen38:ptpcb8k_hip_state:v0.36.0:1,16,128,256
+qwen38:ptpcb8k_hip_state_mtp1:v0.36.0:1,16,128,256
+qwen38:ptpcb8k_hip_state_mtp3:v0.36.0:1,16,128,256

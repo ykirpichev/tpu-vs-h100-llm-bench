@@ -64,7 +64,7 @@ export function Summary() {
         Cloud TPU v6e-4, one NVIDIA H100 and one AMD Instinct MI325X. All three run vLLM. Each request combines one image with a fixed text prompt and
         generates 150 tokens.
       </p>
-      <p className="mt-3 text-sm text-muted-foreground">Results last updated Dec 31, 2026</p>
+      <p className="mt-3 text-sm text-muted-foreground">Results last updated Jan 1, 2027</p>
 
       <h2 className="mt-10 text-xl font-semibold">Key findings</h2>
       <ul className="mt-3 max-w-3xl list-disc space-y-2.5 pl-5 text-base leading-relaxed text-pretty marker:text-neutral-400 [&_strong]:font-semibold">
@@ -80,7 +80,16 @@ export function Summary() {
         <li>
           <strong>FP8 lowers GPU cost further, with a change in output.</strong> The MI325X reaches {cost("cosmos3", amdFp8)} and{" "}
           {cost("qwen38", amdFp8)}, and the H100 {cost("cosmos3", h100Fp8)} and {cost("qwen38", h100Fp8)}. FP8 outputs match the H100 BF16 reference
-          less often, and the MI325X received more FP8 tuning than the H100.
+          less often, and both GPUs use the same FP8 method on Qwen3.8-27B.
+        </li>
+        <li>
+          <strong>Speculative decoding speeds up light loads, not peak throughput.</strong> On Qwen3.8-27B it is 2 to 2.4 times faster for a single
+          request on the GPUs and 1.6 times faster on the TPU. At 256 concurrent requests the GPUs stay within 5%, and the TPU is 28% slower. The results
+          above have it off. See the{" "}
+          <a href={`${import.meta.env.BASE_URL}speculative-decoding/`} className="underline decoration-neutral-300 underline-offset-4 hover:decoration-current">
+            follow-up study
+          </a>
+          .
         </li>
       </ul>
 
@@ -151,13 +160,15 @@ export function Summary() {
           <Notes
             items={[
               <>
-                <strong>Tuning effort differs.</strong> We searched for the best batch size on both GPUs but not on the TPU, whose results may therefore be
-                conservative. In FP8, the MI325X uses per-channel quantization on vLLM 0.36 and the H100 uses per-tensor quantization on vLLM 0.34. We did
-                not test per-channel FP8 on the H100.
+                <strong>Tuning effort differs.</strong> We searched for the best batch size on both GPUs. On the TPU we tested only 4,096 and 8,192 tokens on
+                Qwen3.8-27B and 4,096 on Cosmos3-Super, so its results may be conservative. On Qwen3.8-27B, the best FP8 result on each GPU uses per-channel quantization on vLLM 0.36. On Cosmos3-Super, per-channel FP8 did not
+                make the H100 faster, so its best result uses per-tensor FP8 on vLLM 0.34. The MI325X also uses AMD's optimized FP8 matrix multiply, which
+                needs a small patch.
               </>,
               <>
-                <strong>Maximum concurrency differs.</strong> The H100 and the TPU were tested up to 256 concurrent requests and the MI325X up to 1,024. At
-                256 on Qwen3.8-27B, the MI325X reaches 917 tokens/s in BF16 and 1,438 in FP8, against 845 and 1,192 on the H100.
+                <strong>Maximum concurrency differs.</strong> The TPU was tested up to 256 concurrent requests, the H100 up to 512 on Qwen3.8-27B, and the
+                MI325X up to 1,024. The H100 gains less than 1% from 256 to 512 because the extra requests queue, so its median TTFT there is 31 to 64 s. At
+                256 on Qwen3.8-27B, the MI325X reaches 917 tokens/s in BF16 and 1,438 in FP8, against 913 and 1,326 on the H100.
               </>,
               <>
                 <strong>Prices cover different things.</strong> The H100 price is Modal's rate for the GPU alone. The MI325X price includes the whole

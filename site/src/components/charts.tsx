@@ -1,7 +1,6 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 
 import { Swatch } from "@/components/page"
-import type { Level } from "@/data"
 import { fmt } from "@/format"
 import type { Row } from "@/setups"
 
@@ -33,7 +32,7 @@ export function Bars({ groups, max, format }: { groups: BarGroup[]; max: number;
   )
 }
 
-export type Series = { key: keyof Level; name: string; color: string; dashed?: boolean }
+export type Series<K extends string = string> = { key: K; name: string; color: string; dashed?: boolean }
 
 export function Legend({ series }: { series: Series[] }) {
   return (
@@ -55,7 +54,7 @@ export function ticksFor(top: number): number[] {
   return Array.from({ length: Math.ceil(top / step) + 1 }, (_, i) => i * step)
 }
 
-export function LoadChart({ levels, series, unit, digits = 0, ticks }: { levels: Level[]; series: Series[]; unit: string; digits?: number; ticks: number[] }) {
+export function LoadChart({ levels, series, unit, digits = 0, ticks }: { levels: { concurrency: number }[]; series: Series[]; unit: string; digits?: number; ticks: number[] }) {
   return (
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">

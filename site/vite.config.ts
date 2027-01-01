@@ -9,6 +9,11 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
+  build: {
+    rollupOptions: {
+      input: [path.resolve(import.meta.dirname, 'index.html'), path.resolve(import.meta.dirname, 'speculative-decoding/index.html')],
+    },
+  },
   server: { host: '0.0.0.0', port: 5717 },
   preview: { host: '0.0.0.0', port: 5717 },
 })

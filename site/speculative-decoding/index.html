@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Speculative decoding on and off for Qwen3.8-27B with vLLM: output tokens/s, time per token and time to first token by number of concurrent requests."
+    />
+    <title>Speculative decoding for Qwen3.8-27B: faster light loads, unchanged peak</title>
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Speculative decoding for Qwen3.8-27B: faster light loads, unchanged peak" />
+    <meta property="og:description" content="Measured with vLLM's built-in draft layer support on several accelerators, at 1 to 256 concurrent requests." />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/spec.tsx"></script>
+  </body>
+</html>

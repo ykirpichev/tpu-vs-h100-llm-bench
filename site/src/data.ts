@@ -30,7 +30,7 @@ export type TuningRow = { name: string; settings: string; peak: number | null; a
 export type BatchCell = Point | "did not start" | null
 export type Setup = "tpu" | "h100" | "h100Fp8" | "amd" | "amdFp8"
 export type Point = { tps: number; at: number; ttft: number; tpot: number }
-export type BatchRow = { tokens: number; h100: BatchCell; h100Fp8: BatchCell; amd: BatchCell; amdFp8: BatchCell }
+export type BatchRow = { tokens: number; tpu: BatchCell; h100: BatchCell; h100Fp8: BatchCell; amd: BatchCell; amdFp8: BatchCell }
 
 export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality; h100v032?: Quality }; examples: Example[]; promptTokens: number | null; h100Tuning: TuningRow[]; amdTuning: TuningRow[]; batch: BatchRow[]; batchRuns: ({ setup: Setup; tokens: number } & Point)[]; best: Record<Setup, { tokens: number } & Point> }
 
@@ -215,10 +215,10 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
       },
       "fp8": {
         "images": 24,
-        "exact_match": "1/24",
-        "mean_char_similarity": 0.804,
-        "mean_identical_prefix_frac": 0.366,
-        "field_agreement": "172/233 (73.8%)"
+        "exact_match": "2/24",
+        "mean_char_similarity": 0.743,
+        "mean_identical_prefix_frac": 0.458,
+        "field_agreement": "175/229 (76.4%)"
       },
       "amd": {
         "images": 24,
@@ -324,6 +324,33 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "agreement": "197/248 (79.4%)"
       },
       {
+        "name": "FP8, smaller batches, vLLM 0.36",
+        "settings": "0.97 memory, 4,096-token batch, 256 requests",
+        "peak": 992.543,
+        "at": 256,
+        "ttft": 21.916,
+        "tpot": 97.249,
+        "agreement": "not measured"
+      },
+      {
+        "name": "Per-channel FP8, smaller batches, vLLM 0.36",
+        "settings": "0.97 memory, 4,096-token batch, 512 requests",
+        "peak": 992.128,
+        "at": 128,
+        "ttft": 4.201,
+        "tpot": 93.255,
+        "agreement": "175/229 (76.4%)"
+      },
+      {
+        "name": "Per-channel FP8, vLLM 0.36",
+        "settings": "0.97 memory, 8,192-token batch, 512 requests",
+        "peak": 952.749,
+        "at": 128,
+        "ttft": 4.777,
+        "tpot": 93.074,
+        "agreement": "not measured"
+      },
+      {
         "name": "FP8, MI325X batch settings",
         "settings": "0.95 memory, 32,768-token batch, 512 requests",
         "peak": 870.962,
@@ -396,7 +423,13 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "tpot": 95.429
         },
         "amd": null,
-        "amdFp8": null
+        "amdFp8": null,
+        "tpu": {
+          "tps": 1282.725,
+          "at": 192,
+          "ttft": 8.324,
+          "tpot": 85.723
+        }
       },
       {
         "tokens": 8192,
@@ -423,7 +456,8 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "at": 256,
           "ttft": 2.443,
           "tpot": 216.963
-        }
+        },
+        "tpu": null
       },
       {
         "tokens": 16384,
@@ -440,7 +474,8 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "ttft": 5.679,
           "tpot": 308.807
         },
-        "amdFp8": null
+        "amdFp8": null,
+        "tpu": null
       },
       {
         "tokens": 32768,
@@ -457,10 +492,67 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "at": 256,
           "ttft": 7.154,
           "tpot": 186.69
-        }
+        },
+        "tpu": null
       }
     ],
     "batchRuns": [
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1205.33,
+        "at": 64,
+        "ttft": 0.878,
+        "tpot": 46.477
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1250.208,
+        "at": 128,
+        "ttft": 2.001,
+        "tpot": 83.457
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1282.725,
+        "at": 192,
+        "ttft": 8.324,
+        "tpot": 85.723
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1084.126,
+        "at": 256,
+        "ttft": 16.731,
+        "tpot": 86.602
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1191.643,
+        "at": 64,
+        "ttft": 0.888,
+        "tpot": 47.015
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1233.914,
+        "at": 128,
+        "ttft": 2.016,
+        "tpot": 84.428
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1270.575,
+        "at": 192,
+        "ttft": 8.394,
+        "tpot": 86.44
+      },
       {
         "setup": "h100",
         "tokens": 4096,
@@ -849,9 +941,9 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
       "fp8": {
         "images": 24,
         "exact_match": "0/24",
-        "mean_char_similarity": 0.425,
-        "mean_identical_prefix_frac": 0.117,
-        "field_agreement": "115/173 (66.5%)"
+        "mean_char_similarity": 0.519,
+        "mean_identical_prefix_frac": 0.132,
+        "field_agreement": "121/176 (68.8%)"
       },
       "amd": {
         "images": 24,
@@ -932,6 +1024,15 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "agreement": null
       },
       {
+        "name": "BF16, smaller batches, BF16 recurrent state, vLLM 0.36",
+        "settings": "0.97 memory, 4,096-token batch, 512 requests",
+        "peak": 915.944,
+        "at": 512,
+        "ttft": 63.627,
+        "tpot": 118.764,
+        "agreement": "not measured"
+      },
+      {
         "name": "FP8, bigger batches",
         "settings": "0.97 memory, 16,384-token batch, 256 requests",
         "peak": 1138.257,
@@ -939,6 +1040,24 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "ttft": 4.109,
         "tpot": 84.843,
         "agreement": "115/173 (66.5%)"
+      },
+      {
+        "name": "FP8, vLLM 0.36",
+        "settings": "0.97 memory, 8,192-token batch, 256 requests",
+        "peak": 1197.918,
+        "at": 256,
+        "ttft": 8.507,
+        "tpot": 140.222,
+        "agreement": "not measured"
+      },
+      {
+        "name": "Per-channel FP8, smaller batches, BF16 recurrent state, vLLM 0.36",
+        "settings": "0.97 memory, 4,096-token batch, 512 requests",
+        "peak": 1337.013,
+        "at": 512,
+        "ttft": 31.125,
+        "tpot": 168.983,
+        "agreement": "not measured"
       },
       {
         "name": "FP8, MI325X batch settings",
@@ -1017,7 +1136,13 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         },
         "h100Fp8": null,
         "amd": null,
-        "amdFp8": null
+        "amdFp8": null,
+        "tpu": {
+          "tps": 1522.094,
+          "at": 192,
+          "ttft": 1.101,
+          "tpot": 116.138
+        }
       },
       {
         "tokens": 8192,
@@ -1044,6 +1169,12 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "at": 256,
           "ttft": 2.136,
           "tpot": 195.878
+        },
+        "tpu": {
+          "tps": 1481.106,
+          "at": 192,
+          "ttft": 1.741,
+          "tpot": 116.388
         }
       },
       {
@@ -1066,7 +1197,8 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "ttft": 4.592,
           "tpot": 262.728
         },
-        "amdFp8": null
+        "amdFp8": null,
+        "tpu": null
       },
       {
         "tokens": 32768,
@@ -1093,7 +1225,8 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "at": 256,
           "ttft": 6.213,
           "tpot": 170.779
-        }
+        },
+        "tpu": null
       },
       {
         "tokens": 65536,
@@ -1105,10 +1238,99 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "ttft": 80.02,
           "tpot": 658.857
         },
-        "amdFp8": null
+        "amdFp8": null,
+        "tpu": null
       }
     ],
     "batchRuns": [
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1292.09,
+        "at": 64,
+        "ttft": 0.823,
+        "tpot": 42.691
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1474.122,
+        "at": 128,
+        "ttft": 1.051,
+        "tpot": 78.829
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1475.205,
+        "at": 128,
+        "ttft": 1.056,
+        "tpot": 79.096
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1522.094,
+        "at": 192,
+        "ttft": 1.101,
+        "tpot": 116.138
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1464.901,
+        "at": 256,
+        "ttft": 3.532,
+        "tpot": 147.852
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1467.437,
+        "at": 128,
+        "ttft": 1.054,
+        "tpot": 79.344
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1508.217,
+        "at": 192,
+        "ttft": 1.11,
+        "tpot": 117.342
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1457.93,
+        "at": 256,
+        "ttft": 3.513,
+        "tpot": 147.054
+      },
+      {
+        "setup": "tpu",
+        "tokens": 8192,
+        "tps": 1459.671,
+        "at": 128,
+        "ttft": 1.626,
+        "tpot": 75.64
+      },
+      {
+        "setup": "tpu",
+        "tokens": 8192,
+        "tps": 1481.106,
+        "at": 192,
+        "ttft": 1.741,
+        "tpot": 116.388
+      },
+      {
+        "setup": "tpu",
+        "tokens": 8192,
+        "tps": 796.345,
+        "at": 256,
+        "ttft": 9.165,
+        "tpot": 255.149
+      },
       {
         "setup": "h100",
         "tokens": 4096,
@@ -1360,17 +1582,17 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
       },
       "h100": {
         "tokens": 4096,
-        "tps": 845.297,
-        "at": 256,
-        "ttft": 30.604,
-        "tpot": 98.108
+        "tps": 915.944,
+        "at": 512,
+        "ttft": 63.627,
+        "tpot": 118.764
       },
       "h100Fp8": {
-        "tokens": 8192,
-        "tps": 1192.093,
-        "at": 256,
-        "ttft": 8.572,
-        "tpot": 140.819
+        "tokens": 4096,
+        "tps": 1337.013,
+        "at": 512,
+        "ttft": 31.125,
+        "tpot": 168.983
       },
       "amd": {
         "tokens": 8192,
@@ -1389,3 +1611,584 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
     }
   }
 }
+
+export type SpecRun = { gpu: "tpu" | "amd" | "h100"; precision: "bf16" | "fp8"; draft: number; agreement: string | null; levels: (Point & { acceptance: number | null; tokensPerStep: number | null })[] }
+
+export const specRuns: SpecRun[] = [
+  {
+    "gpu": "tpu",
+    "precision": "bf16",
+    "draft": 0,
+    "levels": [
+      {
+        "tps": 75.753,
+        "at": 1,
+        "ttft": 0.13,
+        "tpot": 12.41,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 721.853,
+        "at": 16,
+        "ttft": 0.766,
+        "tpot": 17.513,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 1467.437,
+        "at": 128,
+        "ttft": 1.054,
+        "tpot": 79.344,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 1508.217,
+        "at": 192,
+        "ttft": 1.11,
+        "tpot": 117.342,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 1457.93,
+        "at": 256,
+        "ttft": 3.513,
+        "tpot": 147.054,
+        "acceptance": null,
+        "tokensPerStep": null
+      }
+    ],
+    "agreement": null
+  },
+  {
+    "gpu": "tpu",
+    "precision": "bf16",
+    "draft": 1,
+    "levels": [
+      {
+        "tps": 125.006,
+        "at": 1,
+        "ttft": 0.13,
+        "tpot": 7.171,
+        "acceptance": 0.891,
+        "tokensPerStep": 1.891
+      },
+      {
+        "tps": 899.678,
+        "at": 16,
+        "ttft": 0.527,
+        "tpot": 14.069,
+        "acceptance": 0.886,
+        "tokensPerStep": 1.886
+      },
+      {
+        "tps": 962.911,
+        "at": 128,
+        "ttft": 2.081,
+        "tpot": 120.313,
+        "acceptance": 0.885,
+        "tokensPerStep": 1.885
+      },
+      {
+        "tps": 1054.933,
+        "at": 256,
+        "ttft": 17.222,
+        "tpot": 114.969,
+        "acceptance": 0.887,
+        "tokensPerStep": 1.887
+      }
+    ],
+    "agreement": "162/193 (83.9%)"
+  },
+  {
+    "gpu": "amd",
+    "precision": "bf16",
+    "draft": 0,
+    "levels": [
+      {
+        "tps": 72.534,
+        "at": 1,
+        "ttft": 0.174,
+        "tpot": 12.731,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 475.599,
+        "at": 16,
+        "ttft": 1.494,
+        "tpot": 23.466,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 845.309,
+        "at": 128,
+        "ttft": 2.274,
+        "tpot": 134.998,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 894.329,
+        "at": 256,
+        "ttft": 3.056,
+        "tpot": 266.519,
+        "acceptance": null,
+        "tokensPerStep": null
+      }
+    ],
+    "agreement": null
+  },
+  {
+    "gpu": "amd",
+    "precision": "bf16",
+    "draft": 1,
+    "levels": [
+      {
+        "tps": 106.231,
+        "at": 1,
+        "ttft": 0.174,
+        "tpot": 8.288,
+        "acceptance": 0.893,
+        "tokensPerStep": 1.893
+      },
+      {
+        "tps": 598.807,
+        "at": 16,
+        "ttft": 0.997,
+        "tpot": 19.694,
+        "acceptance": 0.884,
+        "tokensPerStep": 1.884
+      },
+      {
+        "tps": 870.939,
+        "at": 128,
+        "ttft": 3.12,
+        "tpot": 124.554,
+        "acceptance": 0.885,
+        "tokensPerStep": 1.885
+      },
+      {
+        "tps": 897.65,
+        "at": 256,
+        "ttft": 3.193,
+        "tpot": 257.163,
+        "acceptance": 0.886,
+        "tokensPerStep": 1.886
+      }
+    ],
+    "agreement": "168/201 (83.6%)"
+  },
+  {
+    "gpu": "amd",
+    "precision": "bf16",
+    "draft": 3,
+    "levels": [
+      {
+        "tps": 144.176,
+        "at": 1,
+        "ttft": 0.18,
+        "tpot": 5.721,
+        "acceptance": 0.722,
+        "tokensPerStep": 3.165
+      },
+      {
+        "tps": 665.689,
+        "at": 16,
+        "ttft": 0.934,
+        "tpot": 16.854,
+        "acceptance": 0.723,
+        "tokensPerStep": 3.168
+      },
+      {
+        "tps": 875.735,
+        "at": 128,
+        "ttft": 3.15,
+        "tpot": 121.72,
+        "acceptance": 0.724,
+        "tokensPerStep": 3.171
+      },
+      {
+        "tps": 892.155,
+        "at": 256,
+        "ttft": 4.061,
+        "tpot": 250.121,
+        "acceptance": 0.724,
+        "tokensPerStep": 3.172
+      }
+    ],
+    "agreement": "179/207 (86.5%)"
+  },
+  {
+    "gpu": "h100",
+    "precision": "bf16",
+    "draft": 0,
+    "levels": [
+      {
+        "tps": 48.735,
+        "at": 1,
+        "ttft": 0.149,
+        "tpot": 19.639,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 459.722,
+        "at": 16,
+        "ttft": 1.522,
+        "tpot": 24.283,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 878.072,
+        "at": 128,
+        "ttft": 4.136,
+        "tpot": 111.264,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 882.76,
+        "at": 256,
+        "ttft": 24.237,
+        "tpot": 111.328,
+        "acceptance": null,
+        "tokensPerStep": null
+      }
+    ],
+    "agreement": null
+  },
+  {
+    "gpu": "h100",
+    "precision": "bf16",
+    "draft": 1,
+    "levels": [
+      {
+        "tps": 84.442,
+        "at": 1,
+        "ttft": 0.15,
+        "tpot": 10.935,
+        "acceptance": 0.9,
+        "tokensPerStep": 1.9
+      },
+      {
+        "tps": 623.385,
+        "at": 16,
+        "ttft": 0.982,
+        "tpot": 17.661,
+        "acceptance": 0.895,
+        "tokensPerStep": 1.895
+      },
+      {
+        "tps": 911.832,
+        "at": 128,
+        "ttft": 11.428,
+        "tpot": 61.988,
+        "acceptance": 0.889,
+        "tokensPerStep": 1.889
+      },
+      {
+        "tps": 914.316,
+        "at": 256,
+        "ttft": 32.097,
+        "tpot": 63.545,
+        "acceptance": 0.888,
+        "tokensPerStep": 1.888
+      }
+    ],
+    "agreement": "176/205 (85.9%)"
+  },
+  {
+    "gpu": "h100",
+    "precision": "bf16",
+    "draft": 3,
+    "levels": [
+      {
+        "tps": 118.83,
+        "at": 1,
+        "ttft": 0.153,
+        "tpot": 7.495,
+        "acceptance": 0.717,
+        "tokensPerStep": 3.15
+      },
+      {
+        "tps": 708.397,
+        "at": 16,
+        "ttft": 0.694,
+        "tpot": 15.709,
+        "acceptance": 0.725,
+        "tokensPerStep": 3.175
+      },
+      {
+        "tps": 884.304,
+        "at": 128,
+        "ttft": 15.259,
+        "tpot": 40.262,
+        "acceptance": 0.726,
+        "tokensPerStep": 3.178
+      },
+      {
+        "tps": 879.5,
+        "at": 256,
+        "ttft": 36.808,
+        "tpot": 42.215,
+        "acceptance": 0.724,
+        "tokensPerStep": 3.171
+      }
+    ],
+    "agreement": "180/204 (88.2%)"
+  },
+  {
+    "gpu": "amd",
+    "precision": "fp8",
+    "draft": 0,
+    "levels": [
+      {
+        "tps": 89.019,
+        "at": 1,
+        "ttft": 0.121,
+        "tpot": 10.528,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 739.169,
+        "at": 16,
+        "ttft": 0.845,
+        "tpot": 15.522,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 1315.241,
+        "at": 128,
+        "ttft": 1.398,
+        "tpot": 87.006,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 1391.524,
+        "at": 256,
+        "ttft": 1.904,
+        "tpot": 171.679,
+        "acceptance": null,
+        "tokensPerStep": null
+      }
+    ],
+    "agreement": null
+  },
+  {
+    "gpu": "amd",
+    "precision": "fp8",
+    "draft": 1,
+    "levels": [
+      {
+        "tps": 147.804,
+        "at": 1,
+        "ttft": 0.119,
+        "tpot": 6.046,
+        "acceptance": 0.904,
+        "tokensPerStep": 1.904
+      },
+      {
+        "tps": 930.173,
+        "at": 16,
+        "ttft": 0.601,
+        "tpot": 12.804,
+        "acceptance": 0.896,
+        "tokensPerStep": 1.896
+      },
+      {
+        "tps": 1379.813,
+        "at": 128,
+        "ttft": 1.936,
+        "tpot": 78.839,
+        "acceptance": 0.894,
+        "tokensPerStep": 1.894
+      },
+      {
+        "tps": 1416.566,
+        "at": 256,
+        "ttft": 2.013,
+        "tpot": 163.945,
+        "acceptance": 0.896,
+        "tokensPerStep": 1.896
+      }
+    ],
+    "agreement": "146/187 (78.1%)"
+  },
+  {
+    "gpu": "amd",
+    "precision": "fp8",
+    "draft": 3,
+    "levels": [
+      {
+        "tps": 203.157,
+        "at": 1,
+        "ttft": 0.123,
+        "tpot": 4.158,
+        "acceptance": 0.739,
+        "tokensPerStep": 3.218
+      },
+      {
+        "tps": 1048.886,
+        "at": 16,
+        "ttft": 0.555,
+        "tpot": 11.47,
+        "acceptance": 0.753,
+        "tokensPerStep": 3.259
+      },
+      {
+        "tps": 1383.733,
+        "at": 128,
+        "ttft": 1.973,
+        "tpot": 76.411,
+        "acceptance": 0.745,
+        "tokensPerStep": 3.234
+      },
+      {
+        "tps": 1404.493,
+        "at": 256,
+        "ttft": 3.102,
+        "tpot": 155.897,
+        "acceptance": 0.746,
+        "tokensPerStep": 3.237
+      }
+    ],
+    "agreement": "140/189 (74.1%)"
+  },
+  {
+    "gpu": "h100",
+    "precision": "fp8",
+    "draft": 0,
+    "levels": [
+      {
+        "tps": 75.928,
+        "at": 1,
+        "ttft": 0.121,
+        "tpot": 12.44,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 673.517,
+        "at": 16,
+        "ttft": 1.187,
+        "tpot": 15.859,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 1269.915,
+        "at": 128,
+        "ttft": 1.462,
+        "tpot": 89.779,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 1315.275,
+        "at": 256,
+        "ttft": 4.341,
+        "tpot": 159.243,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 1323.595,
+        "at": 512,
+        "ttft": 32.14,
+        "tpot": 161.931,
+        "acceptance": null,
+        "tokensPerStep": null
+      }
+    ],
+    "agreement": null
+  },
+  {
+    "gpu": "h100",
+    "precision": "fp8",
+    "draft": 1,
+    "levels": [
+      {
+        "tps": 125.584,
+        "at": 1,
+        "ttft": 0.119,
+        "tpot": 7.153,
+        "acceptance": 0.901,
+        "tokensPerStep": 1.901
+      },
+      {
+        "tps": 861.297,
+        "at": 16,
+        "ttft": 0.84,
+        "tpot": 12.795,
+        "acceptance": 0.894,
+        "tokensPerStep": 1.894
+      },
+      {
+        "tps": 1337.907,
+        "at": 128,
+        "ttft": 1.989,
+        "tpot": 82.2,
+        "acceptance": 0.891,
+        "tokensPerStep": 1.891
+      },
+      {
+        "tps": 1275.244,
+        "at": 256,
+        "ttft": 14.921,
+        "tpot": 101.947,
+        "acceptance": 0.892,
+        "tokensPerStep": 1.892
+      }
+    ],
+    "agreement": "134/184 (72.8%)"
+  },
+  {
+    "gpu": "h100",
+    "precision": "fp8",
+    "draft": 3,
+    "levels": [
+      {
+        "tps": 169.59,
+        "at": 1,
+        "ttft": 0.119,
+        "tpot": 5.062,
+        "acceptance": 0.744,
+        "tokensPerStep": 3.231
+      },
+      {
+        "tps": 958.18,
+        "at": 16,
+        "ttft": 0.687,
+        "tpot": 11.036,
+        "acceptance": 0.735,
+        "tokensPerStep": 3.206
+      },
+      {
+        "tps": 1256.781,
+        "at": 128,
+        "ttft": 5.602,
+        "tpot": 59.514,
+        "acceptance": 0.744,
+        "tokensPerStep": 3.232
+      },
+      {
+        "tps": 1259.686,
+        "at": 256,
+        "ttft": 20.701,
+        "tpot": 63.083,
+        "acceptance": 0.741,
+        "tokensPerStep": 3.223
+      }
+    ],
+    "agreement": "133/178 (74.7%)"
+  }
+]

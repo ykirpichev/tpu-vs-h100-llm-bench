@@ -1,8 +1,8 @@
 /** List prices per hour used in the summary. The full list, with sources, is TIERS below. */
 export const HOURLY = {
-  tpuSpot: 2.684448,
+  tpuSpot: 2.525412,
   tpuOnDemand: 10.8,
-  h100: 3.949,
+  h100: 4.29,
   mi325x: 3.8,
 }
 
@@ -24,9 +24,9 @@ export const TIERS: PriceTier[] = [
     group: "tpu",
     label: "Spot",
     hourly: HOURLY.tpuSpot,
-    unit: "$0.67 per chip-hour",
+    unit: "$0.63 per chip-hour",
     region: "us-east1",
-    source: "https://cloud.google.com/tpu/pricing · SKU 9A7C-D787-1EFD",
+    source: "https://cloud.google.com/spot-vms/pricing",
   },
   {
     id: "tpu-od",
@@ -74,13 +74,13 @@ export const TIERS: PriceTier[] = [
     hourly: HOURLY.h100,
     unit: "One H100, without CPU or memory",
     region: "Modal",
-    source: "Modal list price",
+    source: "https://modal.com/pricing",
   },
   {
     id: "modal-full",
     group: "h100-modal",
     label: "Full container",
-    hourly: 5.73,
+    hourly: 6.07,
     unit: "One H100, 16 vCPU and 128 GiB of memory",
     region: "Modal",
     source: "Modal list prices for the container used in this study",
@@ -173,5 +173,10 @@ export const STUDY_SPEND = {
     label: "≈ $16.50",
     detail: "H100 on Modal: Qwen3.8-27B, tuning and batch size search, 172 minutes (Dec 26)",
   },
-  total: { usd: 73.51, label: "≈ $73.50", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
+  followUp: {
+    usd: 23.0,
+    label: "≈ $23.00",
+    detail: "Speculative decoding and per-channel FP8: H100 on Modal, 111 minutes, MI325X, 60 minutes, and TPU Spot, about 165 minutes (Dec 31 and Jan 1)",
+  },
+  total: { usd: 96.51, label: "≈ $96.50", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
 } as const

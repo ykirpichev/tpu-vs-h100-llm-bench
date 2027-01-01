@@ -25,7 +25,7 @@ export function Prices() {
     <Section
       id="pricing"
       title="Cost per million output tokens by pricing tier"
-      intro="Each cost is the hourly list price divided by the best BF16 throughput from the summary. TPU and H100 prices are from Nov 5, 2026, and the MI325X price is from Dec 26, 2026."
+      intro="Each cost is the hourly list price divided by the best BF16 throughput from the summary. TPU, Modal and DigitalOcean prices are from Dec 31, 2026, and Google Cloud H100 prices are from Nov 5, 2026."
     >
       <DataTable
         minWidth={760}

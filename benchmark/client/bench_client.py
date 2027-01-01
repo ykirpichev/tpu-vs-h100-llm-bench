@@ -10,6 +10,7 @@ import base64
 import glob
 import json
 import os
+import re
 import statistics
 import time
 
@@ -139,6 +140,26 @@ def summarize(results, wall, conc):
     }
 
 
+SPEC_COUNTERS = ("drafts", "draft_tokens", "accepted_tokens")
+
+
+async def spec_counters(bases):
+    """Speculative decoding counters summed over all servers, or None when the server has none."""
+    total, found = dict.fromkeys(SPEC_COUNTERS, 0.0), False
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as s:
+            for base in bases:
+                async with s.get(base + "/metrics") as r:
+                    for line in (await r.text()).splitlines():
+                        for k in SPEC_COUNTERS:
+                            if re.match(rf"vllm:spec_decode_num_{k}(_total)?[{{ ]", line):
+                                total[k] += float(line.split()[-1])
+                                found = True
+    except Exception:
+        return None
+    return total if found else None
+
+
 async def wait_ready(base, timeout_s):
     t0 = time.time()
     async with aiohttp.ClientSession() as s:
@@ -165,8 +186,14 @@ async def main_async(a):
         n_req = max(a.min_requests, a.rounds * conc)
         for _ in range(a.warmup_rounds):  # unscored warmup
             await run_level(url, model, prompt, images, conc, conc, extra)
+        before = await spec_counters(bases)
         res, wall = await run_level(url, model, prompt, images, conc, n_req, extra)
+        after = await spec_counters(bases)
         summ = summarize(res, wall, conc)
+        if before and after and after["drafts"] > before["drafts"]:
+            d = {k: after[k] - before[k] for k in SPEC_COUNTERS}
+            summ["spec_decode"] = {**d, "acceptance": d["accepted_tokens"] / d["draft_tokens"],
+                                   "tokens_per_step": 1 + d["accepted_tokens"] / d["drafts"]}
         print(json.dumps(summ), flush=True)
         report["levels"].append(summ)
         # Keep one answer per image from every level: some FP8 kernels only go wrong when requests are batched.
