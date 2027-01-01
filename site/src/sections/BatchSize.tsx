@@ -43,7 +43,7 @@ function TuningTable({ rows, hourly }: { rows: TuningRow[]; hourly: number }) {
               fmt(r.at),
               fmtSeconds(r.ttft),
               r.peak == null ? "–" : fmtMoney(perMillion(hourly, r.peak)),
-              r.agreement ? fmtShare(r.agreement) : r.peak == null ? "–" : "reference",
+              r.agreement === "not measured" ? r.agreement : r.agreement ? fmtShare(r.agreement) : r.peak == null ? "–" : "reference",
             ],
           })),
         },
@@ -88,7 +88,7 @@ export function BatchSize() {
         <>
           Batch size here is vLLM's <code className="text-[0.9em]">--max-num-batched-tokens</code>, the maximum number of tokens processed in one step. Each
           cell shows the highest output tokens/s at any tested concurrency, with median TTFT below it. The highest value in each column is bold, and a dash
-          means the size was not tested. Later MI325X tuning is listed separately below.
+          means the size was not tested. Later tuning on vLLM 0.36 is listed separately below.
         </>
       }
     >
@@ -145,7 +145,7 @@ export function BatchSize() {
               </>,
               <>
                 <strong>Recurrent state:</strong> storing the Qwen3.8-27B recurrent state in BF16 (<code>--mamba-ssm-cache-dtype bfloat16</code>) gives 917
-                tokens/s in BF16 at 256 concurrent requests. This setting was not tested on the H100.
+                tokens/s in BF16 at 256 concurrent requests. On the H100, the same setting on vLLM 0.36 with a 4,096-token batch gives 913.
               </>,
               <>
                 <strong>vLLM version:</strong> versions 0.32 and 0.34 are equally fast in BF16, but field agreement on Cosmos3-Super is 69% on 0.32 and 91% on
@@ -162,7 +162,7 @@ export function BatchSize() {
             ]}
           />
         </Disclosure>
-        <Disclosure id="h100" title="H100 tuning runs" hint="Memory allocation, batch size and FP8">
+        <Disclosure id="h100" title="H100 tuning runs" hint="Memory allocation, batch size and FP8 mode">
           {MODEL_IDS.map((id) => (
             <div key={id}>
               <h4 className="mb-2 font-medium">{MODELS[id].short}</h4>
@@ -178,6 +178,10 @@ export function BatchSize() {
               <>
                 <strong>MI325X batch settings:</strong> these do not start on the H100 in BF16. Cosmos3-Super has less than 1 GiB left for active requests, and
                 Qwen3.8-27B has room for at most 371 of the 512 configured.
+              </>,
+              <>
+                <strong>Per-channel FP8:</strong> on vLLM 0.36 it raises Qwen3.8-27B from 1,198 to 1,337 tokens/s, in a setup that also uses a smaller batch and
+                the BF16 recurrent state. On Cosmos3-Super it brings no gain: 992 tokens/s against 993 for per-tensor FP8 on the same version.
               </>,
               <>
                 Raw data: <Ext href={`${REPO_URL}/tree/main/benchmark/results/cosmos3/h100-tuning`}>Cosmos3-Super</Ext> and{" "}

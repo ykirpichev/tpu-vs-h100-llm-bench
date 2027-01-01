@@ -9,7 +9,7 @@ import { COLORS, MODEL_IDS, type ModelId } from "@/setups"
 
 const COTIDAL_URL = "https://cotidal-ai.github.io/tpu-v6e-inference/#warm-up"
 
-const WARM_SERIES: Series[] = [
+const WARM_SERIES: Series<keyof Level>[] = [
   { key: "tpuCold", name: "Original, Nov 5 (0.32)", color: "#a3a3a3", dashed: true },
   { key: "tpuWarm032", name: "Warm server (0.32)", color: "#84b9f3" },
   { key: "tpu", name: "Warm server (0.34, current)", color: COLORS.tpu },

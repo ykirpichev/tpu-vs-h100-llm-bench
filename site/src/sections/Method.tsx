@@ -12,9 +12,9 @@ const head = (name: string, color: string) => (
 const SETUP: [string, string, string, string][] = [
   ["Hardware", "TPU v6e-4 (Trillium), 4 chips, 128 GB HBM", "1x AMD Instinct MI325X, 256 GB HBM3E", "1x NVIDIA H100, 80 GB"],
   ["Environment", "Google Kubernetes Engine, ct6e-standard-4t Spot, us-east1-d", "DigitalOcean VM, 20 vCPU, 160 GB RAM, nyc2", "Modal container, 16 vCPU, 128 GiB RAM"],
-  ["vLLM image", "vllm/vllm-torchtpu:v0.34.0", "vllm/vllm-openai-rocm, v0.34.0 for BF16 and v0.36.0 for the best FP8 results", "vllm/vllm-openai, v0.32.0 for Cosmos3-Super and v0.34.0 for Qwen3.8-27B and tuning"],
+  ["vLLM image", "vllm/vllm-torchtpu:v0.34.0", "vllm/vllm-openai-rocm, v0.34.0 for BF16 and v0.36.0 for the best FP8 results", "vllm/vllm-openai, v0.32.0 to v0.36.0; v0.36.0 for per-channel FP8 and the best Qwen3.8-27B results"],
   ["Initial settings", "4,096-token batch, 128 requests (256 on Cosmos3-Super and above 128), 90% of memory", "8,192-token batch, 256 requests, 95% of memory", "8,192-token batch, 128 requests (256 in FP8), 95% of memory"],
-  ["Hourly price", "$2.68/h Spot, $10.80/h on-demand", "$3.80/h for the whole VM", "$3.95/h GPU only ($5.73/h for the container as run)"],
+  ["Hourly price", "$2.53/h Spot, $10.80/h on-demand", "$3.80/h for the whole VM", "$4.29/h GPU only ($6.07/h for the container as run)"],
 ]
 
 export function Method() {
@@ -65,7 +65,7 @@ export function Method() {
               <>Outputs end at 150 tokens, so the agreement check covers only the first three sections of each report.</>,
               <>
                 On the H100, Qwen3.8-27B in BF16 and Cosmos3-Super in FP8 were fastest at the smallest batch size tested (4,096 tokens), so a smaller one could be
-                slightly faster. Qwen3.8-27B in FP8 was not tested below 8,192.
+                slightly faster. Qwen3.8-27B in FP8 was fastest at 4,096 too, and no smaller size was tested.
               </>,
               <>List prices change, and Spot prices change often.</>,
             ]}

@@ -6,7 +6,7 @@ import { fmt } from "@/format"
 import { MODELS } from "@/models"
 import { COLORS, MODEL_IDS } from "@/setups"
 
-const series = (tpu: keyof Level, amd: keyof Level, h100: keyof Level): Series[] => [
+const series = (tpu: keyof Level, amd: keyof Level, h100: keyof Level): Series<keyof Level>[] => [
   { key: tpu, name: "TPU v6e-4", color: COLORS.tpu },
   { key: amd, name: "MI325X", color: COLORS.amd },
   { key: h100, name: "H100", color: COLORS.h100 },
