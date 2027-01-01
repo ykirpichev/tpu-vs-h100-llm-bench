@@ -58,6 +58,6 @@ export PATH=/root/work/venv/bin:$PATH
 git clone -b "$BRANCH" https://github.com/ykirpichev/tpu-vs-h100-llm-bench /root/work/repo || { echo CONTROLLER_FAILED; exit 1; }
 bash /root/work/repo/benchmark/stage.sh || { echo CONTROLLER_FAILED; exit 1; }
 # us-east5 and the other regions cost more than twice as much on Spot (Dec 31, 2026).
-SWEEP=spec TPU_BUDGET_S=15300 STOCK_WAIT_S=10800 POOL_TIMEOUT_S=900 ZONES="us-east1-d us-central1-b us-south1-a" \
+SWEEP=spec TPU_BUDGET_S=15300 STOCK_WAIT_S=10800 POOL_TIMEOUT_S=2400 ZONES="us-east1-d us-central1-b us-south1-a" \
   bash /root/work/repo/benchmark/tpu-gke/run_warm_sweeps.sh
 echo CONTROLLER_DONE
