@@ -4,7 +4,7 @@
 # The VM bills until it is DESTROYED. Destroy it from outside once DONE or FAILED appears.
 set -uo pipefail
 export HOME=/root DEBIAN_FRONTEND=noninteractive WORK=/mnt/bench
-BRANCH=claude/project-thread-4ur26y
+BRANCH=main
 mkdir -p "$WORK/results" "$WORK/public"
 exec > "$WORK/results/boot.log" 2>&1
 set -x
@@ -21,6 +21,6 @@ command -v docker > /dev/null || curl -fsSL https://get.docker.com | sh || fail 
 ls -l /dev/kfd /dev/dri || fail "no AMD GPU device"
 git clone -b "$BRANCH" https://github.com/ykirpichev/tpu-vs-h100-llm-bench "$WORK/repo" || fail "clone"
 # RUNS_FILE is empty for the default runs; set it to a file in this directory for another list.
-RUNS_FILE=spec-runs.txt
+RUNS_FILE=
 [ -n "$RUNS_FILE" ] && export RUNS_PATH="benchmark/amd-instinct/$RUNS_FILE"
 bash "$WORK/repo/benchmark/amd-instinct/run_amd.sh"

@@ -64,7 +64,7 @@ export function Summary() {
         Cloud TPU v6e-4, one NVIDIA H100 and one AMD Instinct MI325X. All three run vLLM. Each request combines one image with a fixed text prompt and
         generates 150 tokens.
       </p>
-      <p className="mt-3 text-sm text-muted-foreground">Results last updated Dec 31, 2026</p>
+      <p className="mt-3 text-sm text-muted-foreground">Results last updated Jan 1, 2027</p>
 
       <h2 className="mt-10 text-xl font-semibold">Key findings</h2>
       <ul className="mt-3 max-w-3xl list-disc space-y-2.5 pl-5 text-base leading-relaxed text-pretty marker:text-neutral-400 [&_strong]:font-semibold">
@@ -84,7 +84,8 @@ export function Summary() {
         </li>
         <li>
           <strong>Speculative decoding speeds up light loads, not peak throughput.</strong> On Qwen3.8-27B it is 2 to 2.4 times faster for a single
-          request and within 5% at 256 concurrent requests. The results above have it off. See the{" "}
+          request on the GPUs and 1.6 times faster on the TPU. At 256 concurrent requests the GPUs stay within 5%, and the TPU is 28% slower. The results
+          above have it off. See the{" "}
           <a href={`${import.meta.env.BASE_URL}speculative-decoding/`} className="underline decoration-neutral-300 underline-offset-4 hover:decoration-current">
             follow-up study
           </a>
@@ -159,8 +160,8 @@ export function Summary() {
           <Notes
             items={[
               <>
-                <strong>Tuning effort differs.</strong> We searched for the best batch size on both GPUs but not on the TPU, whose results may therefore be
-                conservative. On Qwen3.8-27B, the best FP8 result on each GPU uses per-channel quantization on vLLM 0.36. On Cosmos3-Super, per-channel FP8 did not
+                <strong>Tuning effort differs.</strong> We searched for the best batch size on both GPUs. On the TPU we tested only 4,096 and 8,192 tokens on
+                Qwen3.8-27B and 4,096 on Cosmos3-Super, so its results may be conservative. On Qwen3.8-27B, the best FP8 result on each GPU uses per-channel quantization on vLLM 0.36. On Cosmos3-Super, per-channel FP8 did not
                 make the H100 faster, so its best result uses per-tensor FP8 on vLLM 0.34. The MI325X also uses AMD's optimized FP8 matrix multiply, which
                 needs a small patch.
               </>,

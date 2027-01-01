@@ -116,29 +116,33 @@ export function SpecPage() {
       <main className="mx-auto max-w-5xl px-4 sm:px-6">
         <section className="pt-12 pb-12 sm:pt-16 sm:pb-16">
           <h1 className="max-w-4xl text-3xl font-semibold tracking-tight text-balance sm:text-[2.75rem] sm:leading-[1.1]">
-            Speculative decoding speeds up light loads and leaves peak throughput unchanged
+            Speculative decoding speeds up light loads but not peak throughput
           </h1>
           <p className="mt-5 max-w-3xl text-lg leading-relaxed text-pretty">
             With speculative decoding, a small draft layer proposes the next tokens and the full model checks them in one step. This follow-up to the{" "}
             <a href={import.meta.env.BASE_URL} className="underline decoration-neutral-300 underline-offset-4 hover:decoration-current">
               main study
             </a>{" "}
-            measures Qwen3.8-27B with the draft layer that ships with the model, off and with 1 or 3 draft tokens, on the same type of hardware.
+            measures Qwen3.8-27B with the draft layer that ships with the model, off and with 1 or 3 draft tokens, on a TPU v6e-4, an H100 and an MI325X.
           </p>
-          <p className="mt-3 text-sm text-muted-foreground">Measured Dec 31, 2026</p>
+          <p className="mt-3 text-sm text-muted-foreground">Measured Dec 31, 2026 and Jan 1, 2027</p>
 
           <h2 className="mt-10 text-xl font-semibold">Key findings</h2>
           <ul className="mt-3 max-w-3xl list-disc space-y-2.5 pl-5 text-base leading-relaxed text-pretty marker:text-neutral-400 [&_strong]:font-semibold">
             <li>
-              <strong>One request at a time: 2.0 to 2.4 times faster</strong> with 3 draft tokens. The MI325X in FP8 rises from 89 to 203 tokens/s and the
-              H100 in FP8 from 76 to 170.
+              <strong>One request at a time: 2.0 to 2.4 times faster on the GPUs</strong> with 3 draft tokens. The MI325X in FP8 rises from 89 to 203 tokens/s and the
+              H100 in FP8 from 76 to 170. The TPU, with 1 draft token, rises from 76 to 125.
             </li>
             <li>
-              <strong>16 concurrent requests: 1.4 to 1.5 times faster</strong> with 3 draft tokens.
+              <strong>16 concurrent requests: 1.4 to 1.5 times faster on the GPUs</strong> with 3 draft tokens, and 1.25 times on the TPU with 1.
             </li>
             <li>
-              <strong>128 or more concurrent requests: within about 5% of the speed without it,</strong> in both directions. The GPU is already fully used, so
+              <strong>128 or more concurrent requests: no gain on the GPUs.</strong> They stay within about 5% in both directions. The GPU is already fully used, so
               checking draft tokens takes time away from other requests.
+            </li>
+            <li>
+              <strong>On the TPU it lowers throughput under heavy load:</strong> by 34% at 128 concurrent requests and by 28% at 256. Fewer requests fit in
+              memory, which explains part of the loss at 256. We did not isolate the cause at 128.
             </li>
             <li>
               <strong>On the H100 it lengthens the wait under heavy load.</strong> Draft tokens take up cache memory, so fewer requests run at once and the
@@ -233,6 +237,10 @@ export function SpecPage() {
               <>
                 <strong>GPUs:</strong> vLLM 0.36, 8,192-token batch, BF16 recurrent state, per-channel FP8. All MI325X runs used one virtual machine. The H100
                 runs used Modal containers, which can be different machines.
+              </>,
+              <>
+                <strong>TPU:</strong> vLLM TorchTPU 0.34, BF16, 4,096-token batch. With 3 draft tokens the server ran out of memory at startup, so that result
+                is missing. vLLM did not compile new programs during the scored levels.
               </>,
               <>
                 <strong>Limits:</strong> each setup ran once, and repeat runs differ by 2 to 3%. The short, structured reports are easy to predict, so less

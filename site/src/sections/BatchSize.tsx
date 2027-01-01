@@ -7,6 +7,7 @@ import { HOURLY, perMillion } from "@/pricing"
 import { MODEL_IDS, type ModelId } from "@/setups"
 
 const COLS = [
+  ["tpu", "TPU"],
   ["amd", "MI325X"],
   ["h100", "H100"],
   ["amdFp8", "MI325X"],
@@ -59,10 +60,10 @@ function BatchTable({ id }: { id: ModelId }) {
     <div className="min-w-0">
       <h3 className="mb-3 font-medium">{MODELS[id].short}</h3>
       <DataTable
-        minWidth={420}
+        minWidth={480}
         spans={[
           ["", 1],
-          ["BF16", 2],
+          ["BF16", 3],
           ["FP8", 2],
         ]}
         columns={[{ label: "Batch size" }, ...COLS.map(([, label]) => ({ label, numeric: true }))]}
@@ -92,13 +93,18 @@ export function BatchSize() {
         </>
       }
     >
-      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
+      <div className="space-y-10">
         {MODEL_IDS.map((id) => (
           <BatchTable key={id} id={id} />
         ))}
       </div>
       <Notes
         items={[
+          <>
+            <strong>TPU:</strong> on Qwen3.8-27B, 8,192 tokens is no faster than 4,096 at 128 and 192 concurrent requests. At 256 it reached only 796
+            tokens/s, but that level ran on a newly restarted server, so the result is not conclusive. Other sizes, and larger batches on
+            Cosmos3-Super, were not measured because the Spot time ran out.
+          </>,
           <>
             <strong>H100:</strong> larger batches reduce the memory available for active requests, which lowers throughput in most cases.
           </>,
@@ -214,7 +220,7 @@ export function BatchSize() {
                         fmt(r.tokens),
                         fmt(r.at),
                         fmt(r.tps),
-                        fmtMoney(perMillion(r.setup.startsWith("amd") ? HOURLY.mi325x : HOURLY.h100, r.tps)),
+                        fmtMoney(perMillion(r.setup === "tpu" ? HOURLY.tpuSpot : r.setup.startsWith("amd") ? HOURLY.mi325x : HOURLY.h100, r.tps)),
                         fmtSeconds(r.ttft),
                         `${fmt(r.tpot)} ms`,
                       ],

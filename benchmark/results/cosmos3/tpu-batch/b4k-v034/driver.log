@@ -1,0 +1,19 @@
+03:42:54 pod requested (vllm/vllm-torchtpu:v0.34.0)
+03:43:14 pod running on gke-tpu-9a4f8264-qxzx
+03:43:57 weights downloaded in 38 s
+03:44:12 serve started
+03:46:15 bring-up interrupted, retrying
+03:46:35 pod requested (vllm/vllm-torchtpu:v0.34.0)
+04:01:40 pod running on gke-tpu-9a4f8264-qxzx
+04:02:34 weights downloaded in 40 s
+04:02:49 serve started
+04:11:27 server ready after 518 s
+04:11:27 warm pass start (levels 64 128 192, unscored)
+04:15:49 warm pass done in 262 s: "out_tok_per_s": 442.96455776363524 "out_tok_per_s": 695.0501327029142 "out_tok_per_s": 763.4626302450633 
+04:15:49 level 64 start
+04:16:23 level 64 done: {"concurrency": 64, "requests": 192, "ok": 192, "errors": 0, "error_sample": [], "wall_s": 24.168307975999937, "req_per_s": 7.944288039968019, "out_tok_per_s": 1191.643205995203, "mean_prompt_tokens":
+04:16:23 level 128 start
+04:17:27 level 128 done: {"concurrency": 128, "requests": 384, "ok": 384, "errors": 0, "error_sample": [], "wall_s": 46.680717849000075, "req_per_s": 8.226094578111237, "out_tok_per_s": 1233.9141867166857, "mean_prompt_tokens
+04:17:28 level 192 start
+04:19:00 level 192 done: {"concurrency": 192, "requests": 576, "ok": 576, "errors": 0, "error_sample": [], "wall_s": 68.00071901499996, "req_per_s": 8.470498670358808, "out_tok_per_s": 1270.574800553821, "mean_prompt_tokens":
+04:19:00 all levels done

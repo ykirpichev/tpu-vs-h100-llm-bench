@@ -30,7 +30,7 @@ export type TuningRow = { name: string; settings: string; peak: number | null; a
 export type BatchCell = Point | "did not start" | null
 export type Setup = "tpu" | "h100" | "h100Fp8" | "amd" | "amdFp8"
 export type Point = { tps: number; at: number; ttft: number; tpot: number }
-export type BatchRow = { tokens: number; h100: BatchCell; h100Fp8: BatchCell; amd: BatchCell; amdFp8: BatchCell }
+export type BatchRow = { tokens: number; tpu: BatchCell; h100: BatchCell; h100Fp8: BatchCell; amd: BatchCell; amdFp8: BatchCell }
 
 export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality; h100v032?: Quality }; examples: Example[]; promptTokens: number | null; h100Tuning: TuningRow[]; amdTuning: TuningRow[]; batch: BatchRow[]; batchRuns: ({ setup: Setup; tokens: number } & Point)[]; best: Record<Setup, { tokens: number } & Point> }
 
@@ -423,7 +423,13 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "tpot": 95.429
         },
         "amd": null,
-        "amdFp8": null
+        "amdFp8": null,
+        "tpu": {
+          "tps": 1282.725,
+          "at": 192,
+          "ttft": 8.324,
+          "tpot": 85.723
+        }
       },
       {
         "tokens": 8192,
@@ -450,7 +456,8 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "at": 256,
           "ttft": 2.443,
           "tpot": 216.963
-        }
+        },
+        "tpu": null
       },
       {
         "tokens": 16384,
@@ -467,7 +474,8 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "ttft": 5.679,
           "tpot": 308.807
         },
-        "amdFp8": null
+        "amdFp8": null,
+        "tpu": null
       },
       {
         "tokens": 32768,
@@ -484,10 +492,67 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "at": 256,
           "ttft": 7.154,
           "tpot": 186.69
-        }
+        },
+        "tpu": null
       }
     ],
     "batchRuns": [
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1205.33,
+        "at": 64,
+        "ttft": 0.878,
+        "tpot": 46.477
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1250.208,
+        "at": 128,
+        "ttft": 2.001,
+        "tpot": 83.457
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1282.725,
+        "at": 192,
+        "ttft": 8.324,
+        "tpot": 85.723
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1084.126,
+        "at": 256,
+        "ttft": 16.731,
+        "tpot": 86.602
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1191.643,
+        "at": 64,
+        "ttft": 0.888,
+        "tpot": 47.015
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1233.914,
+        "at": 128,
+        "ttft": 2.016,
+        "tpot": 84.428
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1270.575,
+        "at": 192,
+        "ttft": 8.394,
+        "tpot": 86.44
+      },
       {
         "setup": "h100",
         "tokens": 4096,
@@ -1071,7 +1136,13 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         },
         "h100Fp8": null,
         "amd": null,
-        "amdFp8": null
+        "amdFp8": null,
+        "tpu": {
+          "tps": 1522.094,
+          "at": 192,
+          "ttft": 1.101,
+          "tpot": 116.138
+        }
       },
       {
         "tokens": 8192,
@@ -1098,6 +1169,12 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "at": 256,
           "ttft": 2.136,
           "tpot": 195.878
+        },
+        "tpu": {
+          "tps": 1481.106,
+          "at": 192,
+          "ttft": 1.741,
+          "tpot": 116.388
         }
       },
       {
@@ -1120,7 +1197,8 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "ttft": 4.592,
           "tpot": 262.728
         },
-        "amdFp8": null
+        "amdFp8": null,
+        "tpu": null
       },
       {
         "tokens": 32768,
@@ -1147,7 +1225,8 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "at": 256,
           "ttft": 6.213,
           "tpot": 170.779
-        }
+        },
+        "tpu": null
       },
       {
         "tokens": 65536,
@@ -1159,10 +1238,99 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
           "ttft": 80.02,
           "tpot": 658.857
         },
-        "amdFp8": null
+        "amdFp8": null,
+        "tpu": null
       }
     ],
     "batchRuns": [
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1292.09,
+        "at": 64,
+        "ttft": 0.823,
+        "tpot": 42.691
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1474.122,
+        "at": 128,
+        "ttft": 1.051,
+        "tpot": 78.829
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1475.205,
+        "at": 128,
+        "ttft": 1.056,
+        "tpot": 79.096
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1522.094,
+        "at": 192,
+        "ttft": 1.101,
+        "tpot": 116.138
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1464.901,
+        "at": 256,
+        "ttft": 3.532,
+        "tpot": 147.852
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1467.437,
+        "at": 128,
+        "ttft": 1.054,
+        "tpot": 79.344
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1508.217,
+        "at": 192,
+        "ttft": 1.11,
+        "tpot": 117.342
+      },
+      {
+        "setup": "tpu",
+        "tokens": 4096,
+        "tps": 1457.93,
+        "at": 256,
+        "ttft": 3.513,
+        "tpot": 147.054
+      },
+      {
+        "setup": "tpu",
+        "tokens": 8192,
+        "tps": 1459.671,
+        "at": 128,
+        "ttft": 1.626,
+        "tpot": 75.64
+      },
+      {
+        "setup": "tpu",
+        "tokens": 8192,
+        "tps": 1481.106,
+        "at": 192,
+        "ttft": 1.741,
+        "tpot": 116.388
+      },
+      {
+        "setup": "tpu",
+        "tokens": 8192,
+        "tps": 796.345,
+        "at": 256,
+        "ttft": 9.165,
+        "tpot": 255.149
+      },
       {
         "setup": "h100",
         "tokens": 4096,
@@ -1447,6 +1615,94 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
 export type SpecRun = { gpu: "tpu" | "amd" | "h100"; precision: "bf16" | "fp8"; draft: number; agreement: string | null; levels: (Point & { acceptance: number | null; tokensPerStep: number | null })[] }
 
 export const specRuns: SpecRun[] = [
+  {
+    "gpu": "tpu",
+    "precision": "bf16",
+    "draft": 0,
+    "levels": [
+      {
+        "tps": 75.753,
+        "at": 1,
+        "ttft": 0.13,
+        "tpot": 12.41,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 721.853,
+        "at": 16,
+        "ttft": 0.766,
+        "tpot": 17.513,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 1467.437,
+        "at": 128,
+        "ttft": 1.054,
+        "tpot": 79.344,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 1508.217,
+        "at": 192,
+        "ttft": 1.11,
+        "tpot": 117.342,
+        "acceptance": null,
+        "tokensPerStep": null
+      },
+      {
+        "tps": 1457.93,
+        "at": 256,
+        "ttft": 3.513,
+        "tpot": 147.054,
+        "acceptance": null,
+        "tokensPerStep": null
+      }
+    ],
+    "agreement": null
+  },
+  {
+    "gpu": "tpu",
+    "precision": "bf16",
+    "draft": 1,
+    "levels": [
+      {
+        "tps": 125.006,
+        "at": 1,
+        "ttft": 0.13,
+        "tpot": 7.171,
+        "acceptance": 0.891,
+        "tokensPerStep": 1.891
+      },
+      {
+        "tps": 899.678,
+        "at": 16,
+        "ttft": 0.527,
+        "tpot": 14.069,
+        "acceptance": 0.886,
+        "tokensPerStep": 1.886
+      },
+      {
+        "tps": 962.911,
+        "at": 128,
+        "ttft": 2.081,
+        "tpot": 120.313,
+        "acceptance": 0.885,
+        "tokensPerStep": 1.885
+      },
+      {
+        "tps": 1054.933,
+        "at": 256,
+        "ttft": 17.222,
+        "tpot": 114.969,
+        "acceptance": 0.887,
+        "tokensPerStep": 1.887
+      }
+    ],
+    "agreement": "162/193 (83.9%)"
+  },
   {
     "gpu": "amd",
     "precision": "bf16",
