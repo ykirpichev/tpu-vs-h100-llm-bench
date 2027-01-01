@@ -10,6 +10,8 @@ CLOSE_AT=$(date -d "${CLOSE_AT:?UTC time}" +%s) || exit 1
 CLUSTER=${CLUSTER:-cosmos-spot}
 RULE=${RULE:-bench-controller-http}
 EVERY=${EVERY:-60}
+OLD_VM=${OLD_VM:-}       # optional: once this VM is gone, also remove its rule OLD_RULE
+OLD_RULE=${OLD_RULE:-}
 LOG=${LOG:-/tmp/bench/out/guard.log}
 PROJECT=${PROJECT:-$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/project/project-id)}
 [ -n "$PROJECT" ] || exit 1
@@ -20,6 +22,12 @@ say() { [ "$*" = "$last" ] || log "$*"; last="$*"; }   # log changes only
 log "guard started"
 while :; do
   now=$(date +%s)
+  if [ -n "$OLD_VM" ] && [ -n "$OLD_RULE" ] \
+     && vm=$(gcloud compute instances list --project "$PROJECT" --filter "name=$OLD_VM" --format 'value(name)' 2>> "$LOG") && [ -z "$vm" ] \
+     && rule=$(gcloud compute firewall-rules list --project "$PROJECT" --filter "name=$OLD_RULE" --format 'value(name)' 2>> "$LOG"); then
+    if [ -z "$rule" ]; then log "$OLD_VM and $OLD_RULE are gone"; OLD_VM=""
+    else gcloud compute firewall-rules delete "$OLD_RULE" --project "$PROJECT" --quiet >> "$LOG" 2>&1; fi
+  fi
   running=0; pgrep -f '[r]un_warm_sweeps.sh' > /dev/null && running=1
   if [ $running = 1 ] && [ "$now" -ge "$STOP_AT" ]; then
     log "time limit passed, stopping the sweep"
