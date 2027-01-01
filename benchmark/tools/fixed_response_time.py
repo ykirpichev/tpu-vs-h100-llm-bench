@@ -16,7 +16,7 @@ SKIP = ("cache", "v6e", "warm-v032/result_", "warm_pass", "amd-mi325x/bf16-v032"
 
 
 def setup(p):
-    if "cosmos3-warm" in p or "qwen38-warm" in p: return "TPU v6e-4", "BF16"
+    if "cosmos3-warm" in p or "qwen38-warm" in p or "tpu-" in p: return "TPU v6e-4", "BF16"
     return ("MI325X" if "mi325x" in p else "H100"), ("FP8" if "fp8" in p or "ptpc" in p else "BF16")
 
 

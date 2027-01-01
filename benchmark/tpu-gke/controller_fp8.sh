@@ -11,10 +11,12 @@
 # Output is served on port 80 to requests that carry the header "x-bench-key: <random string>".
 set -uo pipefail
 export HOME=/root DEBIAN_FRONTEND=noninteractive
-START_AT="2027-01-01 05:10 UTC"   # the speculative decoding job has the Spot TPU until about 05:05
-STOP_AT="2027-01-01 11:20 UTC"    # sweep and cluster end here whatever happens
-CLOSE_AT="2027-01-01 12:10 UTC"   # firewall rule removed, before the VM deletes itself
 mkdir -p /tmp/bench/out /root/work
+[ -s /root/work/boot ] || date +%s > /root/work/boot   # first boot; the limits below survive a restart
+T0=$(cat /root/work/boot)
+GIVE_UP=$((T0 + 7200))          # stop waiting for another TPU job in this project
+STOP_AT="@$((T0 + 27000))"      # 7.5 h: sweep and cluster end here whatever happens
+CLOSE_AT="@$((T0 + 30000))"     # 8 h 20 min: firewall rule removed, before the VM deletes itself
 exec >> /tmp/bench/out/controller.log 2>&1
 set -x
 md() { curl -s -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/$1"; }
@@ -68,12 +70,11 @@ export PATH=/root/work/venv/bin:$PATH
 bash /root/work/repo/benchmark/stage.sh || { echo CONTROLLER_FAILED; exit 1; }
 echo CONTROLLER_READY
 { set +x; } 2>/dev/null
-# Wait for the start time, and until the other job's cluster and TPU are gone. Give up at 07:10.
+# Wait until no other job's cluster or TPU is left.
 while :; do
   now=$(date +%s)
-  [ "$now" -gt "$(date -d "2027-01-01 07:10 UTC" +%s)" ] && { echo "CONTROLLER_FAILED: the other TPU job is still there"; exit 1; }
-  if [ "$now" -ge "$(date -d "$START_AT" +%s)" ] \
-     && c=$(gcloud container clusters list --project "$PROJECT" --filter name=cosmos-spot --format 'value(name)') && [ -z "$c" ] \
+  [ "$now" -gt "$GIVE_UP" ] && { echo "CONTROLLER_FAILED: the other TPU job is still there"; exit 1; }
+  if c=$(gcloud container clusters list --project "$PROJECT" --filter name=cosmos-spot --format 'value(name)') && [ -z "$c" ] \
      && t=$(gcloud compute instances list --project "$PROJECT" --filter 'machineType~ct6e' --format 'value(name)') && [ -z "$t" ]; then break; fi
   sleep 60
 done
