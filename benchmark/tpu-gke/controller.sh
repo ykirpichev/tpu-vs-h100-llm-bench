@@ -10,7 +10,7 @@
 # Output is served on port 80 to requests that carry the header "x-bench-key: <random string>".
 set -uo pipefail
 export HOME=/root DEBIAN_FRONTEND=noninteractive
-BRANCH=claude/project-thread-4ur26y
+BRANCH=main
 mkdir -p /tmp/bench/out /root/work
 exec >> /tmp/bench/out/controller.log 2>&1
 set -x

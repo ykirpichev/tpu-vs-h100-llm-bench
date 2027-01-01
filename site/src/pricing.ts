@@ -174,9 +174,9 @@ export const STUDY_SPEND = {
     detail: "H100 on Modal: Qwen3.8-27B, tuning and batch size search, 172 minutes (Dec 26)",
   },
   followUp: {
-    usd: 15.0,
-    label: "≈ $15.00",
-    detail: "Speculative decoding and per-channel FP8: H100 on Modal, 111 minutes, and MI325X, 60 minutes (Dec 31)",
+    usd: 23.0,
+    label: "≈ $23.00",
+    detail: "Speculative decoding and per-channel FP8: H100 on Modal, 111 minutes, MI325X, 60 minutes, and TPU Spot, about 165 minutes (Dec 31 and Jan 1)",
   },
-  total: { usd: 88.51, label: "≈ $88.50", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
+  total: { usd: 96.51, label: "≈ $96.50", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
 } as const

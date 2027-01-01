@@ -107,6 +107,11 @@ H100_TUNED = {
 
 # Batch size table: --max-num-batched-tokens -> result folders (globs) under <model>/. The best level of any match wins.
 # vLLM 0.34, prompt caching off; the MI325X runs use AITER attention and one VM.
+# The TPU folders are paths under <model>/, because its runs are spread over several studies.
+TPU_BATCH = {
+    "cosmos3": {4096: ["warm/cosmos3-warm-v034", "tpu-batch/b4k-v034"]},
+    "qwen38": {4096: ["warm/qwen38-warm-v034", "warm/qwen38-warm-v034-hiconc", "spec-decoding/tpu-b4k-v034"], 8192: ["tpu-batch/b8k-v034"]},
+}
 BATCH = {
     2048: {"h100": ["bf16b2k"], "h100Fp8": ["fp8b2k"], "amd": ["bf16b2k"], "amdFp8": ["fp8b2k"]},
     4096: {"h100": ["bf16b4k"], "h100Fp8": ["fp8b4k"], "amd": ["bf16b4k"], "amdFp8": ["fp8b4k"]},
@@ -126,6 +131,10 @@ def batch_levels(model, gpu, variants):
         for f in glob.glob(os.path.join(d, "result*.json")):
             levels += [point(l) for l in json.load(open(f))["levels"]]
     return levels, tried
+
+
+def tpu_levels(model, tokens):
+    return [point(l) for d in TPU_BATCH[model].get(tokens, []) for f in glob.glob(os.path.join(RES, model, d, "result*.json")) for l in json.load(open(f))["levels"]]
 
 
 def point(l):
@@ -149,6 +158,8 @@ def batch_table(model):
     rows = []
     for tokens, cols in BATCH.items():
         row = {k: batch_cell(model, gpu_of(k), v) for k, v in cols.items()}
+        tpu = tpu_levels(model, tokens)
+        row["tpu"] = fastest(tpu) if tpu else None
         if any(row.values()):
             rows.append({"tokens": tokens, **row})
     return rows
@@ -156,7 +167,7 @@ def batch_table(model):
 
 def batch_runs(model):
     """Every level at 64 or more requests from the batch size search, for the full table."""
-    return [
+    return [{"setup": "tpu", "tokens": t, **p} for t in TPU_BATCH[model] for p in tpu_levels(model, t) if p["at"] >= 64] + [
         {"setup": k, "tokens": tokens, **p}
         for k in ("h100", "amd", "h100Fp8", "amdFp8")
         for tokens, cols in BATCH.items()
@@ -169,9 +180,9 @@ def amd_result(run):
     return f"amd-mi325x/{run}/result_{run}.json"
 
 
-def best_results(model, tpu_levels):
-    """Fastest level of any run per setup. The TPU only ever ran with a 4,096-token batch."""
-    best = {"tpu": {"tokens": 4096, **fastest([point(l) for l in tpu_levels])}}
+def best_results(model):
+    """Fastest level of any run per setup."""
+    best = {"tpu": fastest([{"tokens": t, **p} for t in TPU_BATCH[model] for p in tpu_levels(model, t)])}
     for k in ("h100", "h100Fp8", "amd", "amdFp8"):
         points = [{"tokens": t, **p} for t, cols in BATCH.items() for p in batch_levels(model, gpu_of(k), cols[k])[0]]
         for setup, run, *_ in TUNED[model]:
@@ -262,7 +273,7 @@ for model, cfg in MODELS.items():
     amd_tuning = [(amd_result(d), name, settings) for d, name, settings in AMD_TUNING + [t[1:] for t in TUNED[model]]]
     prompt_tokens = next((l["mean_prompt_tokens"] for l in t["levels"] if l.get("mean_prompt_tokens")), None)
     out[model] = {"levels": rows, "quality": quality, "examples": examples, "promptTokens": prompt_tokens, "h100Tuning": tuning_table(model, TUNING[model], bp), "amdTuning": tuning_table(model, amd_tuning, bp),
-                  "batch": batch_table(model), "batchRuns": batch_runs(model), "best": best_results(model, T.values())}
+                  "batch": batch_table(model), "batchRuns": batch_runs(model), "best": best_results(model)}
 
 # Speculative decoding on Qwen3.8-27B: {accelerator}-{run}{suffix}, one server per draft length. Missing folders are left out.
 SPEC = [
@@ -299,7 +310,7 @@ ts += ("export type TuningRow = { name: string; settings: string; peak: number |
 ts += 'export type BatchCell = Point | "did not start" | null\n'
 ts += "export type Setup = \"tpu\" | \"h100\" | \"h100Fp8\" | \"amd\" | \"amdFp8\"\n"
 ts += "export type Point = { tps: number; at: number; ttft: number; tpot: number }\n"
-ts += "export type BatchRow = { tokens: number; h100: BatchCell; h100Fp8: BatchCell; amd: BatchCell; amdFp8: BatchCell }\n\n"
+ts += "export type BatchRow = { tokens: number; tpu: BatchCell; h100: BatchCell; h100Fp8: BatchCell; amd: BatchCell; amdFp8: BatchCell }\n\n"
 ts += ("export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality; h100v032?: Quality }; examples: Example[]; "
        "promptTokens: number | null; h100Tuning: TuningRow[]; amdTuning: TuningRow[]; batch: BatchRow[]; "
        "batchRuns: ({ setup: Setup; tokens: number } & Point)[]; best: Record<Setup, { tokens: number } & Point> }\n\n")
