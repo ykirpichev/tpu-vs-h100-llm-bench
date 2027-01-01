@@ -82,6 +82,7 @@ run_one() {
     #   rust   VLLM_USE_RUST_FRONTEND=1
     #   nofuse no fused norm/activation + FP8 quantization kernels
     #   nograph no graph capture
+    #   mtpN   speculative decoding with N tokens from the built-in draft layer (Qwen3.8-27B only)
     bf16b*k|bf16b*k_*|fp8b*k|fp8b*k_*|ptpcb*k|ptpcb*k_*|ckptb*k|ckptb*k_*|bf16b*kblas)
       local k=${variant%%_*} opt
       k=${k%blas}; k=${k#fp8b}; k=${k#ptpcb}; k=${k#ckptb}; k=${k#bf16b}; k=${k%k}
@@ -99,6 +100,7 @@ run_one() {
           nograph) vargs="$vargs -cc.cudagraph_mode=NONE" ;;
           kvfp8) vargs="$vargs --kv-cache-dtype fp8" ;;
           tgemm) patch_tgemm=1 ;;
+          mtp[1-9]) vargs="$vargs --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":${opt#mtp}}'" ;;
           *) log "unknown option $opt in $variant"; return 1 ;;
         esac
       done ;;

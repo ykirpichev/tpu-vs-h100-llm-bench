@@ -41,6 +41,9 @@ export default function App() {
                 {label}
               </a>
             ))}
+            <a href={`${import.meta.env.BASE_URL}speculative-decoding/`} className="py-3 hover:text-foreground">
+              Follow-up: speculative decoding
+            </a>
           </nav>
           <a href={REPO_URL} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1.5 hover:underline">
             <GithubMark className="size-4" />

@@ -11,7 +11,7 @@ const ROWS: { key: keyof ModelData["quality"]; name: string; detail?: string }[]
   { key: "tpu", name: "TPU v6e-4, BF16", detail: "TorchTPU 0.34" },
   { key: "amd", name: "MI325X, BF16", detail: "vLLM 0.34" },
   { key: "amdFp8", name: "MI325X, FP8", detail: "Per-channel, vLLM 0.36" },
-  { key: "fp8", name: "H100, FP8", detail: "Per-tensor, vLLM 0.32 for Cosmos3-Super, 0.34 for Qwen3.8-27B" },
+  { key: "fp8", name: "H100, FP8", detail: "Per-channel, vLLM 0.36" },
 ]
 const H100_REPEAT: Record<ModelId, keyof ModelData["quality"]> = { cosmos3: "h100v034", qwen38: "h100v032" }
 
@@ -114,8 +114,8 @@ export function Quality() {
             not meaningful.
           </>,
           <>
-            <strong>FP8 rows use different runs.</strong> The MI325X row is its fastest setup. The H100 row is from an earlier run, because outputs were not
-            saved for its fastest one.
+            <strong>FP8 rows use per-channel quantization on both GPUs.</strong> On Qwen3.8-27B the H100 row comes from a run with an 8,192-token batch. Its
+            fastest run used 4,096 tokens and has no single-request outputs to compare. The sample outputs below show the earlier per-tensor FP8.
           </>,
         ]}
       />
