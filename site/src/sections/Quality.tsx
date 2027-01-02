@@ -10,6 +10,7 @@ import { COLORS, MODEL_IDS, type ModelId } from "@/setups"
 const ROWS: { key: keyof ModelData["quality"]; name: string; detail?: string }[] = [
   { key: "tpu", name: "TPU v6e-4, BF16", detail: "TorchTPU 0.34" },
   { key: "amd", name: "MI325X, BF16", detail: "vLLM 0.34" },
+  { key: "tpuInt8", name: "TPU v6e-4, INT8", detail: "TorchTPU 0.34" },
   { key: "amdFp8", name: "MI325X, FP8", detail: "Per-channel, vLLM 0.36" },
   { key: "fp8", name: "H100, FP8", detail: "Per-channel, vLLM 0.36" },
 ]
@@ -112,6 +113,10 @@ export function Quality() {
           <>
             <strong>Qwen3.8-27B varies more between runs.</strong> Two H100 runs in BF16 agree on only 72% of fields, so small differences on this model are
             not meaningful.
+          </>,
+          <>
+            <strong>INT8 on the TPU has the lowest agreement on Qwen3.8-27B,</strong> 65% against 69 to 72% for FP8 on the GPUs. Its reports read normally at
+            every load tested. Check accuracy on your own task before using it.
           </>,
           <>
             <strong>FP8 rows use per-channel quantization on both GPUs.</strong> On Qwen3.8-27B the H100 row comes from a run with an 8,192-token batch. Its

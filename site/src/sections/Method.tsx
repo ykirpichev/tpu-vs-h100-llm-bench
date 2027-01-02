@@ -61,7 +61,7 @@ export function Method() {
             items={[
               <>Most setups were run once, with one type of request: a single image and a 150-token response.</>,
               <>A four-chip TPU is compared with single GPUs, so cost per token is a fairer basis for comparison than throughput.</>,
-              <>FP8 is reported separately because TPU v6e has no FP8 hardware and NVIDIA validates Cosmos3-Super only in BF16.</>,
+              <>8-bit results are reported separately because the formats differ, INT8 on the TPU and FP8 on the GPUs, and NVIDIA validates Cosmos3-Super only in BF16.</>,
               <>Outputs end at 150 tokens, so the agreement check covers only the first three sections of each report.</>,
               <>
                 On the H100, Qwen3.8-27B in BF16 and Cosmos3-Super in FP8 were fastest at the smallest batch size tested (4,096 tokens), so a smaller one could be

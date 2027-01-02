@@ -178,5 +178,10 @@ export const STUDY_SPEND = {
     label: "≈ $23.00",
     detail: "Speculative decoding and per-channel FP8: H100 on Modal, 111 minutes, MI325X, 60 minutes, and TPU Spot, about 165 minutes (Dec 31 and Jan 1)",
   },
-  total: { usd: 96.51, label: "≈ $96.50", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
+  tpuInt8: {
+    usd: 6.04,
+    label: "≈ $6.00",
+    detail: "INT8 and BF16 comparison on TPU Spot, 143 minutes (Jan 1)",
+  },
+  total: { usd: 102.55, label: "≈ $102.50", detail: "Sum of the estimates above; labeled estimate, not a billing export" },
 } as const
