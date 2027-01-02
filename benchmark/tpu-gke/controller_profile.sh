@@ -5,7 +5,7 @@
 #
 #   gcloud compute instances create bench-prof --zone us-east1-c --machine-type e2-small --tags bench-prof \
 #     --image-family debian-12 --image-project debian-cloud --boot-disk-size 30GB --scopes cloud-platform \
-#     --max-run-duration 9h --instance-termination-action DELETE \
+#     --max-run-duration 14h --instance-termination-action DELETE \
 #     --metadata bench-key=<random string> --metadata-from-file startup-script=benchmark/tpu-gke/controller_profile.sh
 #
 # Output is served on port 80 to requests that carry the header "x-bench-key: <random string>".
@@ -15,8 +15,8 @@ mkdir -p /tmp/bench/out /root/work
 [ -s /root/work/boot ] || date +%s > /root/work/boot   # first boot; the limits below survive a restart
 T0=$(cat /root/work/boot)
 GIVE_UP=$((T0 + 7200))          # stop waiting for another TPU job in this project
-STOP_AT="@$((T0 + 27000))"      # 7.5 h: sweep and cluster end here whatever happens
-CLOSE_AT="@$((T0 + 30000))"     # 8 h 20 min: firewall rule removed, before the VM deletes itself
+STOP_AT="@$((T0 + 43200))"      # 12 h: sweep and cluster end here whatever happens
+CLOSE_AT="@$((T0 + 46800))"     # 13 h: firewall rule removed, before the VM deletes itself
 exec >> /tmp/bench/out/controller.log 2>&1
 set -x
 md() { curl -s -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/$1"; }
@@ -87,7 +87,8 @@ while :; do
   sleep 60
 done
 set -x
-# 2.5 h of TPU time is about $6.30 at $2.53/h, which leaves room in the $7 limit for the cluster and its deletion.
-CLUSTER=bench-prof SWEEP=profile TPU_BUDGET_S=9000 STOCK_WAIT_S=7200 POOL_TIMEOUT_S=2400 ZONES="us-east1-d us-central1-b us-south1-a" \
+# 2 h 15 min of TPU time is about $5.70 at $2.53/h. The rest of the $7 limit covers up to 8 h of looking for a Spot TPU
+# with a small cluster (about $0.15/h). ct6e-standard-4t does not exist in us-south1, and us-east5 costs 2.6 times as much.
+CLUSTER=bench-prof SWEEP=profile TPU_BUDGET_S=8100 STOCK_WAIT_S=28800 POOL_TIMEOUT_S=2400 ZONES="us-east1-d us-central1-b" \
   bash /root/work/repo/benchmark/tpu-gke/run_warm_sweeps.sh
 echo CONTROLLER_DONE
