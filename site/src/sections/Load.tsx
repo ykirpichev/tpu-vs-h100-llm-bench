@@ -1,7 +1,7 @@
 import { Legend, LoadChart, ticksFor, type Series } from "@/components/charts"
-import { DataTable, Disclosure, Notes, Section } from "@/components/page"
+import { DataTable, Disclosure, Notes, Section, Swatch } from "@/components/page"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { results, type Level } from "@/data"
+import { ANSWER_TIMES, results, type BestSetup, type Level } from "@/data"
 import { fmt } from "@/format"
 import { MODELS } from "@/models"
 import { COLORS, MODEL_IDS } from "@/setups"
@@ -16,6 +16,25 @@ const METRICS = [
   { id: "tps", label: "Output tokens/s", unit: "tok/s", digits: 0, series: series("tpu", "amd", "h100") },
   { id: "ttft", label: "Median TTFT (s)", unit: "s", digits: 2, series: series("tpuTtft", "amdTtft", "h100Ttft") },
   { id: "tpot", label: "Time per token (ms)", unit: "ms", digits: 1, series: series("tpuTpot", "amdTpot", "h100Tpot") },
+]
+
+const ANSWER_GROUPS: { label: string; rows: { setup: BestSetup; name: string; color: string }[] }[] = [
+  {
+    label: "BF16",
+    rows: [
+      { setup: "tpu", name: "TPU v6e-4", color: COLORS.tpu },
+      { setup: "amd", name: "MI325X", color: COLORS.amd },
+      { setup: "h100", name: "H100", color: COLORS.h100 },
+    ],
+  },
+  {
+    label: "8-bit",
+    rows: [
+      { setup: "tpuInt8", name: "TPU v6e-4, INT8", color: COLORS.tpu },
+      { setup: "amdFp8", name: "MI325X, FP8", color: COLORS.amd },
+      { setup: "h100Fp8", name: "H100, FP8", color: COLORS.h100 },
+    ],
+  },
 ]
 
 /** All three accelerators were measured up to 128 requests. */
@@ -67,10 +86,45 @@ export function Load() {
           </>,
           <>
             <strong>TPU v6e-4 (128 GB across four chips):</strong> about 124 Cosmos3-Super requests fit in memory. Throughput rises by a further 3% at 192
-            concurrent requests on both models and falls at 256.
+            concurrent requests on both models and falls at 256. In a repeat run on Jan 1, Qwen3.8-27B slowed to 934 tokens/s at 192 in BF16 and 957 in
+            INT8. The cause is not known.
           </>,
         ]}
       />
+
+      <div>
+        <h3 className="mb-1 text-lg font-semibold">Throughput at a fixed answer time</h3>
+        <p className="mb-4 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
+          The highest output tokens/s at which the mean time for a complete 150-token answer stays within 5, 10 or 20 seconds. It uses the best settings
+          measured for each accelerator, without speculative decoding.
+        </p>
+        <DataTable
+          minWidth={620}
+          spans={[["", 1], ...MODEL_IDS.map((m): [string, number] => [MODELS[m].short, ANSWER_TIMES.length])]}
+          columns={[
+            { label: "Mean answer time within" },
+            ...MODEL_IDS.flatMap(() => ANSWER_TIMES.map((t) => ({ label: `${t} s`, numeric: true }))),
+          ]}
+          groups={ANSWER_GROUPS.map((g) => ({
+            label: g.label,
+            rows: g.rows.map((r) => ({
+              key: r.setup,
+              cells: [
+                <span className="font-medium">
+                  <Swatch color={r.color} />
+                  {r.name}
+                </span>,
+                ...MODEL_IDS.flatMap((m) => ANSWER_TIMES.map((_, i) => fmt(results[m].fixedTime[r.setup]?.[i]))),
+              ],
+            })),
+          }))}
+        />
+        <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          Values between two measured loads are interpolated. Leaving out a measured load and predicting it this way is typically off by 1 to 4% and by up to
+          15%, or up to 21% below 16 concurrent requests. Some tuned GPU settings were measured at too few loads to interpolate, such as the fastest MI325X FP8
+          settings on Cosmos3-Super (1 and 256 requests only). Slower settings stand in for them, so those GPU values are conservative.
+        </p>
+      </div>
 
       <div>
         {MODEL_IDS.map((id) => (

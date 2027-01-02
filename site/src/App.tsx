@@ -65,7 +65,7 @@ export default function App() {
       <footer className="border-t">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:justify-between sm:px-6">
           <p>
-            A TPU Builders study, Nov 4 to Dec 31, 2026. Test images: Argoverse 2 (CC BY-NC-SA 4.0). Models: nvidia/Cosmos3-Super (OpenMDW-1.1),
+            A TPU Builders study, Nov 4, 2026 to Jan 1, 2027. Test images: Argoverse 2 (CC BY-NC-SA 4.0). Models: nvidia/Cosmos3-Super (OpenMDW-1.1),
             Qwen/Qwen3.8-27B.
           </p>
           <a href={REPO_URL} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1 hover:text-foreground">

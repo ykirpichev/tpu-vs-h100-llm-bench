@@ -29,10 +29,13 @@ export type TuningRow = { name: string; settings: string; peak: number | null; a
 
 export type BatchCell = Point | "did not start" | null
 export type Setup = "tpu" | "h100" | "h100Fp8" | "amd" | "amdFp8"
+export type BestSetup = Setup | "tpuInt8"
+export type Best = { tokens: number } & Point
+export const ANSWER_TIMES = [5, 10, 20]
 export type Point = { tps: number; at: number; ttft: number; tpot: number }
 export type BatchRow = { tokens: number; tpu: BatchCell; h100: BatchCell; h100Fp8: BatchCell; amd: BatchCell; amdFp8: BatchCell }
 
-export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality; h100v032?: Quality }; examples: Example[]; promptTokens: number | null; h100Tuning: TuningRow[]; amdTuning: TuningRow[]; batch: BatchRow[]; batchRuns: ({ setup: Setup; tokens: number } & Point)[]; best: Record<Setup, { tokens: number } & Point> }
+export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; tpuInt8?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality; h100v032?: Quality }; examples: Example[]; promptTokens: number | null; h100Tuning: TuningRow[]; amdTuning: TuningRow[]; batch: BatchRow[]; batchRuns: ({ setup: Setup; tokens: number } & Point)[]; best: Record<Setup, Best> & { tpuInt8?: Best }; fixedTime: Partial<Record<BestSetup, (number | null)[]>> }
 
 export const results: Record<"cosmos3" | "qwen38", ModelData> = {
   "cosmos3": {
@@ -758,6 +761,33 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "ttft": 2.11,
         "tpot": 188.694
       }
+    },
+    "fixedTime": {
+      "tpu": [
+        913,
+        1233,
+        1279
+      ],
+      "amd": [
+        314,
+        512,
+        655
+      ],
+      "h100": [
+        233,
+        445,
+        472
+      ],
+      "amdFp8": [
+        615,
+        794,
+        1015
+      ],
+      "h100Fp8": [
+        666,
+        970,
+        1003
+      ]
     }
   },
   "qwen38": {
@@ -958,6 +988,13 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "mean_char_similarity": 0.543,
         "mean_identical_prefix_frac": 0.132,
         "field_agreement": "128/177 (72.3%)"
+      },
+      "tpuInt8": {
+        "images": 24,
+        "exact_match": "0/24",
+        "mean_char_similarity": 0.393,
+        "mean_identical_prefix_frac": 0.048,
+        "field_agreement": "111/171 (64.9%)"
       },
       "h100v032": {
         "images": 24,
@@ -1607,7 +1644,46 @@ export const results: Record<"cosmos3" | "qwen38", ModelData> = {
         "at": 512,
         "ttft": 2.388,
         "tpot": 323.038
+      },
+      "tpuInt8": {
+        "tokens": 4096,
+        "tps": 1629.321,
+        "at": 128,
+        "ttft": 0.792,
+        "tpot": 71.69
       }
+    },
+    "fixedTime": {
+      "tpu": [
+        1083,
+        1405,
+        1522
+      ],
+      "tpuInt8": [
+        1424,
+        1604,
+        1629
+      ],
+      "amd": [
+        343,
+        712,
+        850
+      ],
+      "h100": [
+        386,
+        739,
+        873
+      ],
+      "amdFp8": [
+        1001,
+        1277,
+        1403
+      ],
+      "h100Fp8": [
+        900,
+        1178,
+        1299
+      ]
     }
   }
 }

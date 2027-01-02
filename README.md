@@ -12,12 +12,14 @@ Highest throughput of each accelerator at any batch size and concurrency tested,
 | --- | --- | ---: | ---: | ---: | ---: |
 | TPU v6e-4 BF16 | $2.53/h Spot | 1,283 | **$0.55** | 1,522 | **$0.46** |
 | TPU v6e-4 BF16 | $10.80/h on-demand | 1,283 | $2.34 | 1,522 | $1.97 |
+| TPU v6e-4 INT8 | $2.53/h Spot | – | – | 1,629 | **$0.43** |
+| TPU v6e-4 INT8 | $10.80/h on-demand | – | – | 1,629 | $1.84 |
 | 1x MI325X BF16 | $3.80/h | 748 | $1.41 | 942 | $1.12 |
 | 1x H100 BF16 | $4.29/h (GPU only) | 471 | $2.53 | 916 | $1.30 |
 | 1x MI325X FP8 | $3.80/h | 1,268 | $0.83 | 1,489 | $0.71 |
 | 1x H100 FP8 | $4.29/h (GPU only) | 1,003 | $1.19 | 1,337 | $0.89 |
 
-The Qwen3.8-27B peaks on both GPUs are at 512 concurrent requests, where the H100 queues most of them (median time to first token 31 to 64 s). At 256 the H100 reaches 913 tok/s in BF16 and 1,326 in FP8, and the MI325X 917 and 1,438. Speculative decoding is off in this table; see [Speculative decoding](#speculative-decoding-dec-31-2026-and-jan-1-2027). The sections below use the prices of their own dates.
+The Qwen3.8-27B peaks on both GPUs are at 512 concurrent requests, where the H100 queues most of them (median time to first token 31 to 64 s). At 256 the H100 reaches 913 tok/s in BF16 and 1,326 in FP8, and the MI325X 917 and 1,438. INT8 on the TPU was measured on Qwen3.8-27B only; see [8-bit on the TPU](#8-bit-on-the-tpu-jan-1-2027). Speculative decoding is off in this table; see [Speculative decoding](#speculative-decoding-dec-31-2026-and-jan-1-2027). The sections below use the prices of their own dates.
 
 With the initial settings and at most 128 concurrent requests:
 
@@ -26,7 +28,7 @@ With the initial settings and at most 128 concurrent requests:
 - **H100 tuning (new, Dec 26):** small batches are fastest. The best BF16 results are 845 tok/s on Qwen and 471 on Cosmos; FP8 reaches **1,192** and **1,003**, with noticeably different outputs. See [Results: tuning the H100](#results-tuning-the-h100-dec-26-2026) and [Best batch size](#best-batch-size-h100-and-mi325x-dec-26-2026).
 - **AMD MI325X (new, Dec 26):** one GPU reaches **644 tok/s** on Cosmos3-Super ($1.64 / 1M) and **737 tok/s** on Qwen3.8-27B ($1.43 / 1M) in BF16 at $3.80/h on-demand, with the same settings as the H100. With the best batch size that becomes 748 and 878 tok/s in BF16, and 1,093 and 1,216 tok/s in FP8. Later tuning raised FP8 to **1,268** ($0.83 / 1M) and **1,489 tok/s** ($0.71 / 1M). See [Results: AMD Instinct MI325X](#results-amd-instinct-mi325x-dec-26-2026).
 - **Updated Dec 19, 2026:** the first published numbers (828 and 644 tok/s) were measured while TorchTPU was still compiling. All TPU numbers now come from a warmed-up server on vLLM TorchTPU 0.34. See [Update: warm XLA cache](#update-warm-xla-cache-dec-19-2026).
-- **Overall study spend (estimate):** **≈ $96.50** — Cosmos TPU ≈ $3.40, Qwen TPU ≈ $1.31, Cosmos H100 Modal ≈ $2.03 (Nov 5), ≈ $7.00 of Spot v6e-4 for the Dec 19 TPU re-runs, ≈ $5.50 of Modal H100 for the Dec 20 H100 re-runs, ≈ $37.80 for the Dec 26 to 31 AMD runs, ≈ $16.50 of Modal H100 for the Dec 26 Qwen baseline, H100 tuning and batch size search, and ≈ $23 for the speculative decoding and tuning runs of Dec 31 and Jan 1. Estimates from logs and result JSON × list prices, not a billing export.
+- **Overall study spend (estimate):** **≈ $102.50** — Cosmos TPU ≈ $3.40, Qwen TPU ≈ $1.31, Cosmos H100 Modal ≈ $2.03 (Nov 5), ≈ $7.00 of Spot v6e-4 for the Dec 19 TPU re-runs, ≈ $5.50 of Modal H100 for the Dec 20 H100 re-runs, ≈ $37.80 for the Dec 26 to 31 AMD runs, ≈ $16.50 of Modal H100 for the Dec 26 Qwen baseline, H100 tuning and batch size search, ≈ $23 for the speculative decoding and tuning runs of Dec 31 and Jan 1, and ≈ $6 for the 8-bit TPU runs of Jan 1. Estimates from logs and result JSON × list prices, not a billing export.
 
 ## Update: warm XLA cache (Dec 19, 2026)
 
@@ -300,6 +302,43 @@ Qwen3.8-27B with its built-in draft layer: `--speculative-config '{"method":"mtp
 
 Raw data is in `benchmark/results/qwen38/spec-decoding/`. The runs are `benchmark/amd-instinct/spec-runs.txt`, the Modal suite `h100-spec`, and `SWEEP=spec` in `benchmark/tpu-gke/run_warm_sweeps.sh`, which `controller.sh` runs from a small VM with `guard.sh` as a second cleanup.
 
+## 8-bit on the TPU (Jan 1, 2027)
+
+Qwen3.8-27B on one Spot v6e-4, vLLM TorchTPU 0.34, 4,096-token batch. INT8 loads `Qwen/Qwen3.8-27B-FP8` with `REQUANTIZE_WEIGHT_DTYPE=int8`. Output tok/s, both runs on the same machine:
+
+| Concurrency | BF16 | INT8 | Gain |
+| ---: | ---: | ---: | ---: |
+| 1 | 76 | 134 | +76% |
+| 16 | 728 | 1,018 | +40% |
+| 32 | 1,031 | 1,293 | +25% |
+| 64 | 1,287 | 1,502 | +17% |
+| 128 | 1,472 | 1,629 | +11% |
+| 192 ¹ | 934 | 957 | +2% |
+| 256 ¹ | 882 | 1,095 | +24% |
+
+¹ Not conclusive. Both runs slowed sharply, while the earlier BF16 runs reached 1,508 to 1,522 at 192. The INT8 server was lost at 192 and both INT8 levels ran after a restart. The cause is not known.
+
+- INT8 output matches H100 BF16 on 64.9% of fields, against 69 to 72% for FP8 on the GPUs and 80.5% for the TPU in BF16. The reports read normally at every load.
+- Converting BF16 weights to FP8 at load (`QUANTIZE_ON_LOAD_PREFIXES=layers`) ran out of TPU memory at startup on both models, at 90% of memory. Cosmos3-Super therefore has no 8-bit TPU result.
+- The Cosmos3-Super BF16 control repeats the earlier results: 1,244 at 128 requests and 1,271 at 192.
+
+Raw data is in `benchmark/results/<model>/tpu-8bit/`. The runs are `SWEEP=fp8` in `benchmark/tpu-gke/run_warm_sweeps.sh`, started by `controller_fp8.sh`.
+
+## Throughput at a fixed answer time
+
+Highest output tok/s with a mean time for a complete 150-token answer of at most 5, 10 or 20 s, best settings measured, without speculative decoding:
+
+| Setup | Cosmos3-Super, 5 s | 10 s | 20 s | Qwen3.8-27B, 5 s | 10 s | 20 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| TPU v6e-4 BF16 | 913 | 1,233 | 1,279 | 1,083 | 1,405 | 1,522 |
+| MI325X BF16 | 314 | 512 | 655 | 343 | 712 | 850 |
+| H100 BF16 | 233 | 445 | 472 | 386 | 739 | 873 |
+| TPU v6e-4 INT8 | – | – | – | 1,424 | 1,604 | 1,629 |
+| MI325X FP8 | 615 | 794 | 1,015 | 1,001 | 1,277 | 1,403 |
+| H100 FP8 | 666 | 970 | 1,003 | 900 | 1,178 | 1,299 |
+
+Values between two measured loads are interpolated; leaving out a measured load and predicting it is typically off by 1 to 4% and by up to 15% (up to 21% below 16 requests). Gaps of more than 8x between loads are left out. That excludes some tuned GPU settings, such as the fastest MI325X FP8 settings on Cosmos3-Super (measured only at 1 and 256 requests), so those GPU values are conservative. Recompute with `python3 benchmark/tools/fixed_response_time.py benchmark/results`.
+
 ## Repository layout
 
 ```
@@ -314,6 +353,7 @@ benchmark/
   h100-modal/              modal_app.py for the H100 side, with an unattended tuning suite; results_app.py serves its results
   amd-instinct/            run_amd.sh for a one-GPU ROCm VM, and cloud-init.sh to run it at first boot
   tools/compare_quality.py compares greedy outputs between backends
+  tools/fixed_response_time.py computes throughput at a fixed answer time
   results/                 raw sweep JSON for every backend (outputs are in the `samples` field);
                            <model>/warm/ holds the Dec 19 warm re-runs
 site/                      the study website (Vite, React, Tailwind, shadcn/ui, Recharts)

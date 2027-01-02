@@ -5,8 +5,8 @@
 #   PROJECT=my-project bash benchmark/tpu-gke/run_warm_sweeps.sh
 set -u
 PROJECT=${PROJECT:?set PROJECT to your GCP project id}
-CLUSTER=cosmos-spot
-SWEEP=${SWEEP:-dec19}   # dec19 or spec, see the bottom
+CLUSTER=${CLUSTER:-cosmos-spot}
+SWEEP=${SWEEP:-dec19}   # dec19, spec or fp8, see the bottom
 ZONES=${ZONES:-"us-east1-d us-east5-b us-east5-a us-central1-b us-south1-a"}
 LOG=/tmp/bench/orchestrate.log
 DRIVER=/tmp/bench/k8s/drive_gke_resumable.sh
@@ -105,5 +105,14 @@ run qwen38-b16k qwen38 $V MAX_NUM_SEQS=256 MAX_BATCHED=16384 "LEVELS=128 192 256
 run cosmos3-b16k cosmos3 $V MAX_NUM_SEQS=256 MAX_BATCHED=16384 "LEVELS=64 128 192"
 run qwen38-b2k qwen38 $V MAX_NUM_SEQS=256 MAX_BATCHED=2048 "LEVELS=128 192 256"
 run cosmos3-b2k cosmos3 $V MAX_NUM_SEQS=256 MAX_BATCHED=2048 "LEVELS=64 128 192"
+elif [ "$SWEEP" = fp8 ]; then
+# 8-bit against a BF16 control on the same machine. "layers" matches the language model only; the vision tower uses "blocks".
+V="TPU_IMAGE=vllm/vllm-torchtpu:v0.34.0"
+L="LEVELS=1 16 32 64 128 192 256"
+run qwen38-fp8 qwen38 $V MAX_NUM_SEQS=256 "$L" TPU_ENV=QUANTIZE_ON_LOAD_PREFIXES=layers
+run qwen38-bf16 qwen38 $V MAX_NUM_SEQS=256 "$L"
+run cosmos3-fp8 cosmos3 $V MAX_NUM_SEQS=256 "$L" TPU_ENV=QUANTIZE_ON_LOAD_PREFIXES=layers
+run cosmos3-bf16 cosmos3 $V MAX_NUM_SEQS=256 "$L"
+run qwen38-int8 qwen38-fp8ckpt $V MAX_NUM_SEQS=256 "$L" TPU_ENV=REQUANTIZE_WEIGHT_DTYPE=int8
 fi
 log "TPU wall time $(( $(date +%s) - TPU_START )) s"

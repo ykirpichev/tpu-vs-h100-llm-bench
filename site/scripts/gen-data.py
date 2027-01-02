@@ -11,6 +11,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "benchmark", "tools"))
 from compare_quality import compare  # noqa: E402
+from fixed_response_time import TARGETS, table as fixed_time_table  # noqa: E402
 
 RES = os.path.join(ROOT, "benchmark", "results")
 
@@ -33,6 +34,7 @@ MODELS = {
         "tpu": "warm/qwen38-warm-v034/result_qwen38-warm-v034.json",
         "tpuHi": "warm/qwen38-warm-v034-hiconc/result_qwen38-warm-v034-hiconc.json",
         "tpu032": "warm/qwen38-warm-v032/result_qwen38-warm-v032.json",
+        "tpuInt8": "tpu-8bit/tpu-int8-v034/result.json",
         "cold": "result_qwen38-v6e-4-bf16.json",
         "h100": "h100-tuning/bf16-v034/result.json",
         "fp8": "h100-tuning/fp8wide-v034/result.json",
@@ -192,7 +194,24 @@ def best_results(model):
             if setup == k:
                 points += [{"tokens": tokens, **point(l)} for l in json.load(open(os.path.join(RES, model, "h100-tuning", run, "result.json")))["levels"]]
         best[k] = fastest(points)
+    int8 = load(model, "tpuInt8")[0]
+    if int8:
+        best["tpuInt8"] = fastest([{"tokens": 4096, **point(l)} for l in int8["levels"]])
     return best
+
+
+FIXED_TIME = fixed_time_table(RES + "/")
+FIXED_SETUPS = {("TPU v6e-4", "BF16"): "tpu", ("MI325X", "BF16"): "amd", ("H100", "BF16"): "h100",
+                ("TPU v6e-4", "INT8"): "tpuInt8", ("MI325X", "FP8"): "amdFp8", ("H100", "FP8"): "h100Fp8"}
+
+
+def fixed_time(model):
+    """Highest output tokens/s within each mean answer time, per setup, without speculative decoding. Wide gaps between loads are left out."""
+    rows = {}
+    for r in FIXED_TIME:
+        if r["model"] == model and not r["speculative"] and "solid" in r:
+            rows.setdefault(FIXED_SETUPS[r["accel"], r["precision"]], {})[r["target_s"]] = r["solid"]["tps"]
+    return {k: [v.get(t) for t in TARGETS] for k, v in rows.items()}
 
 
 def tuning_table(model, runs, ref):
@@ -258,7 +277,7 @@ for model, cfg in MODELS.items():
             quality["tpu032"] = strip(compare(bp, cold_path))
         if fp:
             quality["fp8"] = strip(compare(bp, load(model, "fp8Quality")[1]))
-        for key, path in (("amd", ap), ("amdFp8", load(model, "amdFp8Quality")[1]), ("amd032", load(model, "amd032")[1]),
+        for key, path in (("amd", ap), ("amdFp8", load(model, "amdFp8Quality")[1]), ("amd032", load(model, "amd032")[1]), ("tpuInt8", load(model, "tpuInt8")[1]),
                           ("h100v034", load(model, "h100v034")[1]), ("h100v032", load(model, "h100v032")[1])):
             if path:
                 quality[key] = strip(compare(bp, path))
@@ -273,7 +292,7 @@ for model, cfg in MODELS.items():
     amd_tuning = [(amd_result(d), name, settings) for d, name, settings in AMD_TUNING + [t[1:] for t in TUNED[model]]]
     prompt_tokens = next((l["mean_prompt_tokens"] for l in t["levels"] if l.get("mean_prompt_tokens")), None)
     out[model] = {"levels": rows, "quality": quality, "examples": examples, "promptTokens": prompt_tokens, "h100Tuning": tuning_table(model, TUNING[model], bp), "amdTuning": tuning_table(model, amd_tuning, bp),
-                  "batch": batch_table(model), "batchRuns": batch_runs(model), "best": best_results(model)}
+                  "batch": batch_table(model), "batchRuns": batch_runs(model), "best": best_results(model), "fixedTime": fixed_time(model)}
 
 # Speculative decoding on Qwen3.8-27B: {accelerator}-{run}{suffix}, one server per draft length. Missing folders are left out.
 SPEC = [
@@ -309,11 +328,15 @@ ts += ("export type TuningRow = { name: string; settings: string; peak: number |
        "ttft: number | null; tpot: number | null; agreement: string | null }\n\n")
 ts += 'export type BatchCell = Point | "did not start" | null\n'
 ts += "export type Setup = \"tpu\" | \"h100\" | \"h100Fp8\" | \"amd\" | \"amdFp8\"\n"
+ts += "export type BestSetup = Setup | \"tpuInt8\"\n"
+ts += "export type Best = { tokens: number } & Point\n"
+ts += f"export const ANSWER_TIMES = {json.dumps(TARGETS)}\n"
 ts += "export type Point = { tps: number; at: number; ttft: number; tpot: number }\n"
 ts += "export type BatchRow = { tokens: number; tpu: BatchCell; h100: BatchCell; h100Fp8: BatchCell; amd: BatchCell; amdFp8: BatchCell }\n\n"
-ts += ("export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality; h100v032?: Quality }; examples: Example[]; "
+ts += ("export type ModelData = { levels: Level[]; quality: { tpu?: Quality; tpu032?: Quality; tpuInt8?: Quality; fp8?: Quality; amd?: Quality; amdFp8?: Quality; amd032?: Quality; h100v034?: Quality; h100v032?: Quality }; examples: Example[]; "
        "promptTokens: number | null; h100Tuning: TuningRow[]; amdTuning: TuningRow[]; batch: BatchRow[]; "
-       "batchRuns: ({ setup: Setup; tokens: number } & Point)[]; best: Record<Setup, { tokens: number } & Point> }\n\n")
+       "batchRuns: ({ setup: Setup; tokens: number } & Point)[]; best: Record<Setup, Best> & { tpuInt8?: Best }; "
+       "fixedTime: Partial<Record<BestSetup, (number | null)[]>> }\n\n")
 ts += "export const results: Record<\"cosmos3\" | \"qwen38\", ModelData> = " + json.dumps(out, indent=2) + "\n\n"
 ts += ('export type SpecRun = { gpu: "tpu" | "amd" | "h100"; precision: "bf16" | "fp8"; draft: number; agreement: string | null; '
        "levels: (Point & { acceptance: number | null; tokensPerStep: number | null })[] }\n\n")
