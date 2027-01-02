@@ -16,7 +16,7 @@ SKIP = ("cache", "v6e", "warm-v032/result_", "warm_pass", "amd-mi325x/bf16-v032"
 
 
 def setup(p):
-    if "cosmos3-warm" in p or "qwen38-warm" in p or "tpu-" in p: return "TPU v6e-4", "BF16"
+    if "cosmos3-warm" in p or "qwen38-warm" in p or "tpu-" in p: return "TPU v6e-4", ("INT8" if "int8" in p else "BF16")
     return ("MI325X" if "mi325x" in p else "H100"), ("FP8" if "fp8" in p or "ptpc" in p else "BF16")
 
 
@@ -43,7 +43,7 @@ for model in ("qwen38", "cosmos3"):
         if any(s in p for s in SKIP): continue
         runs[p] = json.load(open(f))["levels"]
     for spec in (False, True):
-        for s in (("TPU v6e-4", "BF16"), ("MI325X", "BF16"), ("H100", "BF16"), ("MI325X", "FP8"), ("H100", "FP8")):
+        for s in (("TPU v6e-4", "BF16"), ("TPU v6e-4", "INT8"), ("MI325X", "BF16"), ("H100", "BF16"), ("MI325X", "FP8"), ("H100", "FP8")):
             mine = {p: l for p, l in runs.items() if setup(p) == s and ("mtp" in p) == spec}
             for t in TARGETS:
                 c = [(at(l, t), p) for p, l in mine.items()]
