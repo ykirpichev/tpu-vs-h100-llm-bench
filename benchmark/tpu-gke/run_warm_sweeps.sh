@@ -6,7 +6,7 @@
 set -u
 PROJECT=${PROJECT:?set PROJECT to your GCP project id}
 CLUSTER=${CLUSTER:-cosmos-spot}
-SWEEP=${SWEEP:-dec19}   # dec19, spec or fp8, see the bottom
+SWEEP=${SWEEP:-dec19}   # dec19, spec, fp8 or profile, see the bottom
 ZONES=${ZONES:-"us-east1-d us-east5-b us-east5-a us-central1-b us-south1-a"}
 LOG=/tmp/bench/orchestrate.log
 DRIVER=/tmp/bench/k8s/drive_gke_resumable.sh
@@ -18,7 +18,7 @@ log() { echo "$(date -u +%T) $*" | tee -a "$LOG"; }
 cleanup() {
   trap - EXIT INT TERM
   [ -n "${WATCHDOG:-}" ] && kill "$WATCHDOG" 2>/dev/null
-  pkill -f drive_gke_resumable.sh 2>/dev/null
+  pkill -f 'drive_(gke_resumable|profile).sh' 2>/dev/null
   if [ -n "$ZONE" ]; then
     log "deleting cluster $CLUSTER in $ZONE"
     for i in 1 2 3; do
@@ -67,7 +67,7 @@ TPU_START=$(date +%s)
 echo "$TPU_START" > /tmp/bench/tpu_start
 
 # hard budget watchdog: kill everything (trap deletes cluster) after TPU_BUDGET_S
-( sleep "$TPU_BUDGET_S"; echo "$(date -u +%T) BUDGET REACHED, aborting" >> "$LOG"; pkill -f drive_gke_resumable.sh; kill -TERM $$ ) &
+( sleep "$TPU_BUDGET_S"; echo "$(date -u +%T) BUDGET REACHED, aborting" >> "$LOG"; pkill -f 'drive_(gke_resumable|profile).sh'; kill -TERM $$ ) &
 WATCHDOG=$!
 
 gcloud container clusters get-credentials $CLUSTER --project=$PROJECT --location=$ZONE >>"$LOG" 2>&1
@@ -114,5 +114,13 @@ run qwen38-bf16 qwen38 $V MAX_NUM_SEQS=256 "$L"
 run cosmos3-fp8 cosmos3 $V MAX_NUM_SEQS=256 "$L" TPU_ENV=QUANTIZE_ON_LOAD_PREFIXES=layers
 run cosmos3-bf16 cosmos3 $V MAX_NUM_SEQS=256 "$L"
 run qwen38-int8 qwen38-fp8ckpt $V MAX_NUM_SEQS=256 "$L" TPU_ENV=REQUANTIZE_WEIGHT_DTYPE=int8
+elif [ "$SWEEP" = profile ]; then
+# Where the time goes: traces and per-step times. Most useful first.
+DRIVER=/tmp/bench/k8s/drive_profile.sh
+run prof-qwen38-bf16 qwen38 "SCENARIOS=c128 c1 c16 prefill64 decode128 text128 c192 c256"
+run prof-cosmos3-bf16 cosmos3 "SCENARIOS=c128 c1"
+run prof-qwen38-int8 qwen38-fp8ckpt "SCENARIOS=c128 c1 c192" TPU_ENV=REQUANTIZE_WEIGHT_DTYPE=int8
+run prof-qwen38-linear qwen38 "SCENARIOS=c128 c16 c64" TPU_ENV=TPU_TOKEN_BUCKET_LINEAR=1
+run prof-qwen38-tiling qwen38 "SCENARIOS=c128 c1" TPU_ENV=TPU_ENABLE_GDN_DYNAMIC_TILING=1
 fi
 log "TPU wall time $(( $(date +%s) - TPU_START )) s"

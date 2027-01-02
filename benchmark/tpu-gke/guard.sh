@@ -31,7 +31,7 @@ while :; do
   running=0; pgrep -f '[r]un_warm_sweeps.sh' > /dev/null && running=1
   if [ $running = 1 ] && [ "$now" -ge "$STOP_AT" ]; then
     log "time limit passed, stopping the sweep"
-    pkill -TERM -f '[r]un_warm_sweeps.sh'; pkill -f '[d]rive_gke_resumable.sh'
+    pkill -TERM -f '[r]un_warm_sweeps.sh'; pkill -f '[d]rive_(gke_resumable|profile).sh'
     running=0
   fi
   if [ $running = 1 ]; then
