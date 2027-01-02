@@ -1,0 +1,5 @@
+19:09:20 pod requested (vllm/vllm-torchtpu:v0.34.0)
+19:09:40 pod running on gke-tpu-4e252750-fw28
+19:10:23 weights downloaded in 38 s
+19:10:38 serve started
+19:26:37 vllm failed, see vllm_fail.log
